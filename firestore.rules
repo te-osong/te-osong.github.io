@@ -15,7 +15,7 @@ service cloud.firestore {
     // 매출요약 — 매출현황 시트의 스크립트가 보낸다(비밀값의 해시로 확인). 승인된 사용자만 읽기
     match /meta/sales {
       allow read: if isActive();
-      allow create, update: if request.resource.data.k is string && hashing.sha256(request.resource.data.k).toHexString() == 'c3b5a9eaec9aeb4c4372464a10fab6a97ab51a17ecbe61f6672052159c1aec00';
+      allow create, update: if request.resource.data.k is string && hashing.sha256(request.resource.data.k).toHexString().lower() == 'c3b5a9eaec9aeb4c4372464a10fab6a97ab51a17ecbe61f6672052159c1aec00';
       allow delete: if false;
     }
     // 직원 — 본인 문서는 '승인 대기'로만 만들 수 있고, 승인·중지는 사장만

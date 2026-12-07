@@ -167,14 +167,25 @@ const PSTY={need:['#fff','#c81e1e','주문 필요'],ordered:['#fff','#b45309','�
 const PM_ORDER=/연료\s*필터|점화\s*플러그|플러그|점화\s*코일|인젝터|벨트|베어링|쇼바|쇽\s*업|로어암|부싱|마운트|라디에이터|워터\s*펌프|디스크|로터|캘리퍼/;
 const PM_NONE=/오일|브레이크\s*액|패드|라이닝|냉각수|부동액|워셔액|와이퍼|에어컨\s*필터|위치\s*교환|얼라인|밸런스|펑크|점검/;
 const PM_ARRIVE=/타이어|배터리|밧데리|\d{3}\/\d{2}\s*Z?R?\s*\d{2}/;
+// 수입차: 엔진오일도 오일필터·에어필터를 주문해야 한다(마이클·렌탈 제외)
+const PM_IMPORT=/수입|벤츠|메르세데스|benz|bmw|비엠|아우디|audi|폭스바겐|폴크스바겐|volkswagen|볼보|volvo|미니\s*쿠퍼|mini|렉서스|lexus|토요타|도요타|toyota|혼다|honda|닛산|nissan|인피니티|포르쉐|porsche|재규어|랜드로버|레인지로버|디스커버리|지프|jeep|포드|ford|링컨|캐딜락|에스컬레이드|테슬라|tesla|푸조|시트로엥|마세라티|벤틀리|페라리|람보르기니|롤스로이스|크라이슬러|닷지|[A-Z]\s?클래스|[1-8]\s?시리즈|\bX[1-7]\b|\bQ[2-8]\b|\bA[3-8]\b|\bGL[ABCES]\b|티구안|골프|파사트|아테온|투아렉|XC[469]0|S[69]0|캠리|라브4|프리우스|시에나|어코드|CR-?V|오딧세이|ES\s?300|RX\s?[34]50|NX\s?[23]00|카이엔|마칸|파나메라|익스플로러|머스탱|랭글러|체로키|모델\s?[3YSX]/i;
+// 넥센 타이어는 매장 재고로 본다. 그 밖의 브랜드(또는 브랜드를 알 수 없는 타이어)는 다른 업체에 주문·배송
+const PM_NEXEN=/넥센|nexen|엔페라|엔프리즈|엔블루|로디안|윈가드|슈프림|스프린트|\bAU[57]\b|\bSU1\b|\bRU[15]\b|\bAH[58]\b|\bNPS\b|\bGTX\b|\bIQ\b|아이큐|\bT1\b|\bCP672\b|\bSH9\b|\bHTX\b|\bRH5\b|\bWH62\b|\bTA51\b|\bWG\s?SPORT|\bWU7\b|\bNPRIZ|N'?\s?FERA|N'?\s?PRIZ|N'?\s?BLUE|ROADIAN|WINGUARD/i;
+const PM_OTHERTIRE=/한국타이어|금호|kumho|hankook|미쉐린|michelin|콘티넨탈|continental|피렐리|pirelli|브리지스톤|bridgestone|굿이어|goodyear|던롭|dunlop|요코하마|yokohama|라우펜|laufenn|마제스티|솔루스|크루젠|엑스타|키너지|벤투스|다이나프로|아이온/i;
 function autoMode(r){
  if(r.kind==='inquiry')return 'none';
- const w=String(r.work||''), svc=w.replace(/타이어\s*위치\s*교환|펑크\s*(수리)?|휠?\s*얼라인먼트|휠\s*밸런스/g,'');
+ const w=String(r.work||''), svc=w.replace(/타이어\s*위치\s*교환|펑크\s*(수리)?|휠?\s*얼라인먼트|휠\s*밸런스/g,''), mine=r.platform==='mycle';
  if(r.platform==='rental'||/렌탈|알뜰케어/.test(w))return 'arrive';
  if(PM_ORDER.test(w))return 'order';
- if(PM_ARRIVE.test(svc))return (r.platform==='mycle'||/렌탈|알뜰케어|대리점/.test(w))?'arrive':'order';
+ if(PM_ARRIVE.test(svc)){
+  if(mine)return 'arrive';
+  if(/배터리|밧데리/.test(svc))return 'order';
+  return (PM_NEXEN.test(w)&&!PM_OTHERTIRE.test(w))?'none':'order';
+ }
+ const pureSvc=!svc.trim()||(/점검/.test(svc)&&!/오일|필터|패드|플러그|교체|교환/.test(svc));
+ if(!mine&&!pureSvc&&PM_IMPORT.test((r.carModel||'')+' '+w))return 'order';
  if(PM_NONE.test(w))return 'none';
- return r.platform==='mycle'?'none':'order';
+ return mine?'none':'order';
 }
 const pMode=r=>r.pmode||autoMode(r);
 const pOf=r=>{const m=pMode(r);if(m==='none')return 'none';if(m==='arrive')return r.parts==='arrived'?'arrived':'ordered';return (r.parts==='ordered'||r.parts==='arrived')?r.parts:'need'};
