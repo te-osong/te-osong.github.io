@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function shopExists() { return exists(/databases/$(db)/documents/meta/shop); }
+    function isOwner() { return signedIn() && shopExists() && get(/databases/$(db)/documents/meta/shop).data.ownerUid == request.auth.uid; }
+    function isActive() { return signedIn() && exists(/databases/$(db)/documents/staff/$(request.auth.uid)) && get(/databases/$(db)/documents/staff/$(request.auth.uid)).data.status == 'active'; }
+
+    // 매장 정보 — 최초 가입자가 사장(개설자). 이후 변경 불가
+    match /meta/shop {
+      allow read: if signedIn();
+      allow create: if signedIn() && !shopExists() && request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+    // 직원 — 본인 문서는 '승인 대기'로만 만들 수 있고, 승인·중지는 사장만
+    match /staff/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isOwner());
+      allow create: if signedIn() && request.auth.uid == uid && (
+        (isOwner() && request.resource.data.status == 'active' && request.resource.data.role == 'owner') ||
+        (request.resource.data.status == 'pending' && request.resource.data.role == 'staff'));
+      allow update: if isOwner() && uid != request.auth.uid;
+      allow delete: if false;
+    }
+    // 예약 — 승인된 직원만 읽기·쓰기
+    match /reservations/{id} {
+      allow read, write: if isActive();
+    }
+  }
+}

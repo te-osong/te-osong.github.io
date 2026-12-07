@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#d9541a">
+<title>타이어이글스 예약</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f2f4f6;--card:#fff;--ink:#191f28;--sub:#6b7684;--line:#e5e8eb;--brand:#d9541a;--brand-ink:#c2410c;--brand-soft:#fdeee4;--warn-bg:#fff4e0;--warn:#b45309;--danger:#c81e1e}
+@media (prefers-color-scheme:dark){:root{--bg:#111418;--card:#1c2026;--ink:#f2f4f6;--sub:#a3acb8;--line:#2e343c;--brand:#e8662a;--brand-ink:#ff9a62;--brand-soft:#3a2416;--warn-bg:#3a2c12;--warn:#fbbf24;--danger:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:96px}
+.bar{display:flex;align-items:center;gap:10px;padding:18px 20px 12px}
+.bar h1{font-size:21px;margin:0;font-weight:800;flex:1}
+.bar .back{font-size:24px;width:40px;height:40px;border-radius:12px;margin-left:-8px}
+.bar .txt{font-weight:700;color:var(--brand-ink);padding:8px 4px}
+.note{margin:0 16px 12px;padding:12px 14px;border-radius:14px;background:var(--warn-bg);color:var(--warn);font-size:14px;font-weight:600}
+.card{background:var(--card);border-radius:22px;padding:20px;margin:0 16px 12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 16px 12px}
+.grid2 .card{margin:0;text-align:left;display:block;width:100%}
+.stat h2{margin:0 0 4px;font-size:19px;font-weight:800}
+.stat p{margin:0;color:var(--sub);font-size:14px;min-height:40px}
+.stat .num{display:block;text-align:right;font-size:44px;font-weight:800;color:var(--brand);line-height:1.1;margin-top:8px}
+.stat .cap{display:block;text-align:right;font-size:14px;color:var(--sub);font-weight:600}
+.sec{margin:22px 20px 10px;font-size:17px;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.badge{display:inline-block;font-size:12.5px;font-weight:800;padding:3px 9px;border-radius:8px;white-space:nowrap}
+.chip{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;padding:7px 10px;border-radius:12px;background:var(--bg)}
+.chip b{font-size:15px}
+.row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:13px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0;padding-top:0}.row:last-child{padding-bottom:0}
+.row .t{font-weight:800;min-width:48px}
+.row .w{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .w small{color:var(--sub)}
+.row .arr{color:var(--sub)}
+.done{opacity:.55}.cancel .w,.cancel .t{text-decoration:line-through;opacity:.55}
+.empty{color:var(--sub);text-align:center;padding:18px 0;font-size:15px}
+.search{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card)}
+.strip{display:flex;gap:4px;overflow-x:auto;padding:4px 12px 14px;scroll-snap-type:x proximity}
+.day{flex:0 0 52px;text-align:center;padding:6px 0;border-radius:16px;scroll-snap-align:center}
+.day .dw{display:block;font-size:13px;color:var(--sub);font-weight:600;margin-bottom:6px}
+.day .dd{display:block;font-size:18px;font-weight:800;height:44px;line-height:44px;border-radius:14px}
+.day .ct{display:block;font-size:11px;color:var(--brand-ink);font-weight:800;height:14px}
+.day.today .dw{color:var(--brand-ink)}
+.day.on .dd{background:var(--brand);color:#fff}
+.rc{display:block;width:100%;text-align:left}
+.rc .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:17px;font-weight:800}
+.rc .work{font-size:20px;font-weight:800;margin:8px 0 2px}
+.rc .memo{color:var(--sub);font-size:14.5px}
+.rc hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.rc .plate{color:var(--brand-ink);font-weight:800;font-size:18px}
+.rc .who{color:var(--sub);font-weight:600;font-size:15px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.btn{padding:14px;border-radius:14px;font-weight:800;font-size:16px;border:1.5px solid var(--line);background:var(--card)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.red{color:var(--danger)}
+.btn:disabled{opacity:.45}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;background:#333d4b;color:#fff;font-weight:800;font-size:17px;padding:16px 28px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25);white-space:nowrap}
+dl.info{margin:0;display:grid;grid-template-columns:84px 1fr;row-gap:16px}
+dl.info dt{color:var(--sub);font-weight:700;font-size:15px}
+dl.info dd{margin:0;font-weight:700;font-size:16.5px;word-break:break-all}
+dl.info a{color:inherit}
+.f{display:block;margin-bottom:16px}
+.f span{display:block;font-weight:800;font-size:15px;margin-bottom:6px}
+.f em{color:var(--danger);font-style:normal}
+.f input,.f select,.f textarea{width:100%;padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card)}
+.f textarea{min-height:76px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pick button{padding:11px 6px;border-radius:12px;border:1.5px solid var(--line);font-weight:800;font-size:14px;background:var(--card)}
+.pick button.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-ink)}
+.err{color:var(--danger);font-weight:700;font-size:14px;margin:0 0 12px}
+.dim{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sheet{background:var(--card);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:24px 20px 28px}
+.sheet h3{margin:0 0 6px;font-size:18px}.sheet p{margin:0;color:var(--sub)}
+.foot{margin:18px 20px;color:var(--sub);font-size:13px}
+</style>
+</head>
+<body>
+<div class="app"><div id="view"></div></div>
+<div id="modal"></div>
+<script src="firebase-config.js"></script>
+<script type="module">
+import * as F from "./fb.js"; window.__fb=F;
+
+const P={
+ place:{n:'스마트플레이스',c:'#0a6b35',b:'#dff5e7'},
+ store:{n:'스마트스토어',c:'#0b6170',b:'#dcf2f5'},
+ mycle:{n:'마이클',c:'#1257b8',b:'#e1edfc'},
+ rental:{n:'온라인렌탈·전문점장착',s:'온라인렌탈',c:'#5b21b6',b:'#ede5fb'},
+ walkin:{n:'현장예약',c:'#b23c0a',b:'#fdeadd'},
+ phone:{n:'전화예약',c:'#333d4b',b:'#e5e8eb'}
+};
+const PK=Object.keys(P), DW=['일','월','화','수','목','금','토'];
+const S={user:null,me:null,staff:[],install:null,view:'login',date:ymd(new Date()),id:null,q:'',rows:[],loaded:false,dbOk:null,stale:false,form:null,err:''};
+let fb=null, unsubR=null, unsubS=null, unsubMe=null;
+
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function addDays(s,n){const [y,m,d]=s.split('-').map(Number);return ymd(new Date(y,m-1,d+n))}
+function fmtDate(s){const [y,m,d]=s.split('-').map(Number);return String(y).slice(2)+'.'+String(m).padStart(2,'0')+'.'+String(d).padStart(2,'0')+' ('+DW[new Date(y,m-1,d).getDay()]+')'}
+function fmtTime(t){if(!t)return '시간 미정';const [h,m]=t.split(':').map(Number);return (h<12?'오전 ':'오후 ')+((h%12)||12)+':'+String(m).padStart(2,'0')}
+function won(n){return (n===''||n==null||isNaN(n))?'':Number(n).toLocaleString('ko-KR')+'원'}
+function el(tag,attrs,...kids){const e=document.createElement(tag);if(attrs)for(const k in attrs){const v=attrs[k];if(v==null||v===false)continue;if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k==='value')e.value=v;else e.setAttribute(k,v===true?'':v)}
+ for(const k of kids.flat()){if(k==null||k===false)continue;e.append(k.nodeType?k:document.createTextNode(String(k)))}return e}
+function badge(p,short){const x=P[p]||P.phone;const b=el('span',{class:'badge'},short&&x.s?x.s:x.n);b.style.color=x.c;b.style.background=x.b;return b}
+function sortRows(a){return a.slice().sort((x,y)=>(x.date+(x.time||'99:99')).localeCompare(y.date+(y.time||'99:99')))}
+function dayRows(d){return sortRows(S.rows.filter(r=>r.date===d))}
+function active(r){return r.status!=='cancel'&&r.kind!=='inquiry'}
+
+/* ---------- 홈 ---------- */
+function home(){
+ const today=ymd(new Date()), tmr=addDays(today,1);
+ const t=dayRows(today).filter(active), n=dayRows(tmr).filter(active);
+ const left=t.filter(r=>r.status!=='done').length;
+ const v=[el('div',{class:'bar'},el('h1',null,'타이어이글스 오송점'),S.me&&S.me.role==='owner'?el('button',{class:'txt',onclick:()=>go('staff')},'직원'+(S.staff.filter(x=>x.status==='pending').length?' ●':'')):null,el('button',{class:'txt',style:'color:var(--sub)',onclick:()=>ask('로그아웃할까요?',S.me?S.me.name+' 님':'','로그아웃',()=>fb.signOut())},'로그아웃'))];
+ notes(v); installCard(v);
+ v.push(el('div',{class:'grid2'},
+  el('button',{class:'card stat',onclick:()=>go('list',{date:today})},el('h2',null,'오늘 예약'),el('p',null,fmtDate(today)+' · 미완료 '+left+'건'),el('span',{class:'num'},t.length),el('span',{class:'cap'},'눌러서 세부 보기')),
+  el('button',{class:'card stat',onclick:()=>go('list',{date:tmr})},el('h2',null,'내일 예약'),el('p',null,fmtDate(tmr)),el('span',{class:'num'},n.length),el('span',{class:'cap'},'미리 확인'))));
+ v.push(el('h2',{class:'sec'},'오늘 플랫폼별'));
+ v.push(el('div',{class:'card'},el('div',{class:'chips'},PK.map(k=>{const c=el('span',{class:'chip'},badge(k,true),el('b',null,t.filter(r=>r.platform===k).length));return c}))));
+ v.push(el('h2',{class:'sec'},'오늘 일정'));
+ v.push(el('div',{class:'card'},t.length?t.map(rowLine):el('div',{class:'empty'},S.loaded?'오늘 예약이 없습니다':'불러오는 중…')));
+ const inq=sortRows(S.rows.filter(r=>r.kind==='inquiry'&&r.date>=addDays(today,-7))).reverse().slice(0,8);
+ v.push(el('h2',{class:'sec'},'최근 7일 단순문의 (안내 견적 확인용)'));
+ v.push(el('div',{class:'card'},inq.length?inq.map(rowLine):el('div',{class:'empty'},'기록된 문의가 없습니다')));
+ v.push(el('h2',{class:'sec'},'차량번호·이름·연락처 검색'));
+ const box=el('div',{class:'card',id:'sres'});
+ const inp=el('input',{class:'search',type:'search',placeholder:'예: 1979, 김, 9261',value:S.q,'aria-label':'예약 검색',oninput:e=>{S.q=e.target.value;fillSearch(box)}});
+ v.push(el('div',{style:'margin:0 16px 12px'},inp)); v.push(box); fillSearch(box);
+ v.push(el('p',{class:'foot'},'스마트플레이스·스마트스토어·마이클·온라인렌탈 예약은 아직 자동 수집되지 않습니다. 지금은 각 앱에서 본 예약을 여기에 옮겨 적어야 합니다. 고객 정보가 들어 있으니 이 주소를 외부에 공유하지 마세요.'));
+ v.push(el('button',{class:'fab',onclick:()=>openForm()},'＋ 예약·문의 입력'));
+ return v;
+}
+function rowLine(r){
+ const w=el('span',{class:'w'},r.work||'(작업내용 없음)',' ',el('small',null,[r.name,r.carNo].filter(Boolean).join(' · ')));
+ return el('button',{class:'row'+(r.status==='done'?' done':'')+(r.status==='cancel'?' cancel':''),onclick:()=>go('detail',{id:r.id})},
+  el('span',{class:'t'},r.kind==='inquiry'?r.date.slice(5).replace('-','/'):(r.time||'미정')),badge(r.platform,true),w,
+  r.kind==='inquiry'&&r.quote!==''&&r.quote!=null?el('b',null,won(r.quote)):null,el('span',{class:'arr'},'›'));
+}
+function fillSearch(box){
+ box.replaceChildren();const q=S.q.trim().replace(/-/g,'');
+ if(!q){box.append(el('div',{class:'empty'},'검색어를 입력하면 지난 기록이 나옵니다'));return}
+ const hit=sortRows(S.rows.filter(r=>[r.carNo,r.name,(r.phone||'').replace(/-/g,''),r.carModel].some(x=>x&&String(x).includes(q)))).reverse().slice(0,20);
+ if(!hit.length){box.append(el('div',{class:'empty'},'일치하는 기록이 없습니다'));return}
+ hit.forEach(r=>{const b=rowLine(r);b.querySelector('.t').textContent=r.date.slice(5).replace('-','/');box.append(b)});
+}
+function notes(v){
+ if(S.dbOk===false)v.push(el('div',{class:'note'},'예약을 불러오지 못했습니다. 인터넷 연결을 확인하고 앱을 다시 열어 주세요.'));
+ else if(S.stale)v.push(el('div',{class:'note'},'서버 응답이 늦어 화면 내용이 최신이 아닐 수 있습니다.'));
+}
+
+/* ---------- 날짜별 목록 ---------- */
+function list(){
+ const today=ymd(new Date());
+ const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>go('home')},'←'),el('h1',null,'확정 예약'),
+  el('input',{type:'date',value:S.date,'aria-label':'날짜 선택',style:'border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--card)',onchange:e=>{if(e.target.value)go('list',{date:e.target.value})}}))];
+ notes(v);
+ const strip=el('div',{class:'strip'});
+ for(let i=-3;i<=10;i++){const d=addDays(S.date,i);const [y,m,dd]=d.split('-').map(Number);const c=dayRows(d).filter(active).length;
+  strip.append(el('button',{class:'day'+(d===S.date?' on':'')+(d===today?' today':''),onclick:()=>go('list',{date:d})},
+   el('span',{class:'dw'},d===today?'오늘':DW[new Date(y,m-1,dd).getDay()]),el('span',{class:'dd'},dd),el('span',{class:'ct'},c?c+'건':'')));}
+ v.push(strip);
+ const rows=dayRows(S.date);
+ if(!rows.length)v.push(el('div',{class:'card empty'},S.loaded?fmtDate(S.date)+' 예약이 없습니다':'불러오는 중…'));
+ rows.forEach(r=>v.push(resCard(r)));
+ v.push(el('button',{class:'fab',onclick:()=>openForm(null,S.date)},'＋ 이 날짜에 입력'));
+ setTimeout(()=>{const on=strip.querySelector('.on');if(on)strip.scrollLeft=on.offsetLeft-strip.clientWidth/2+26},0);
+ return v;
+}
+function statusText(r){return r.kind==='inquiry'?'단순문의':r.status==='done'?'작업 완료':r.status==='cancel'?'예약 취소':''}
+function resCard(r){
+ const st=statusText(r);
+ const c=el('div',{class:'card rc'+(r.status==='done'?' done':'')});
+ const open=el('button',{class:'rc',onclick:()=>go('detail',{id:r.id})},
+  el('div',{class:'top'},el('span',null,fmtTime(r.time)),badge(r.platform),st?el('span',{class:'badge',style:'background:var(--bg);color:var(--sub)'},st):null),
+  el('div',{class:'work'},r.work||'(작업내용 없음)'),
+  r.quote!==''&&r.quote!=null?el('div',{class:'memo'},'견적 '+won(r.quote)):null,
+  r.memo?el('div',{class:'memo'},r.memo):null,
+  el('hr'),
+  el('div',{class:'plate'},r.carNo||'차량번호 미입력'),
+  el('div',{class:'who'},r.carModel||''),
+  el('div',{class:'who'},[r.name,r.phone].filter(Boolean).join(' ')));
+ c.append(open);
+ if(r.kind!=='inquiry'&&r.status==='open')c.append(el('div',{class:'btns'},
+  el('button',{class:'btn',onclick:()=>ask('예약을 취소할까요?',fmtTime(r.time)+' '+(r.work||''),'예약 취소',()=>setStatus(r,'cancel'))},'예약 취소'),
+  el('button',{class:'btn pri',onclick:()=>setStatus(r,'done')},'작업 완료')));
+ return c;
+}
+
+/* ---------- 상세 ---------- */
+function detail(){
+ const r=S.rows.find(x=>x.id===S.id);
+ const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>go('list',{date:r?r.date:S.date})},'←'),el('h1',null,''),r?el('button',{class:'txt',onclick:()=>openForm(r)},'수정'):null)];
+ if(!r){v.push(el('div',{class:'card empty'},'예약을 찾을 수 없습니다'));return v}
+ const dd=(k,val)=>[el('dt',null,k),el('dd',null,val||'—')];
+ v.push(el('h2',{class:'sec'},'예약 정보'));
+ v.push(el('div',{class:'card'},el('dl',{class:'info'},
+  dd('예약시간',fmtDate(r.date)+' '+fmtTime(r.time)),dd('플랫폼',badge(r.platform)),dd('구분',r.kind==='inquiry'?'단순문의':'예약'),
+  dd('작업내용',r.work),dd('견적',won(r.quote)),dd('요청·메모',r.memo||'없음'),dd('상태',r.status==='done'?'작업 완료':r.status==='cancel'?'예약 취소':'진행 전'),dd('입력',r.createdBy||'—'))));
+ v.push(el('h2',{class:'sec'},'고객 정보'));
+ const tel=r.phone&&/^[0-9-]+$/.test(r.phone)?el('a',{href:'tel:'+r.phone.replace(/-/g,'')},r.phone):r.phone;
+ v.push(el('div',{class:'card'},el('dl',{class:'info'},dd('예약자',r.name),dd('연락처',tel),dd('차량번호',r.carNo),dd('차종',r.carModel))));
+ const b=el('div',{class:'btns',style:'margin:0 16px'});
+ if(r.kind==='inquiry')b.append(el('button',{class:'btn pri',onclick:()=>openForm(Object.assign({},r,{kind:'resv'}))},'예약으로 전환'));
+ else if(r.status==='open')b.append(el('button',{class:'btn',onclick:()=>ask('예약을 취소할까요?',r.work||'','예약 취소',()=>setStatus(r,'cancel'))},'예약 취소'),el('button',{class:'btn pri',onclick:()=>setStatus(r,'done')},'작업 완료'));
+ else b.append(el('button',{class:'btn',onclick:()=>setStatus(r,'open')},'진행 전으로 되돌리기'));
+ b.append(el('button',{class:'btn red',onclick:()=>ask('이 기록을 삭제할까요?','삭제하면 되돌릴 수 없습니다.','삭제',()=>remove(r))},'기록 삭제'));
+ v.push(b);
+ return v;
+}
+
+/* ---------- 입력 ---------- */
+function openForm(r,date){
+ S.form=r?Object.assign({},r):{date:date||S.date||ymd(new Date()),time:'',platform:'phone',kind:'resv',name:'',phone:'',carNo:'',carModel:'',work:'',quote:'',memo:'',status:'open'};
+ go('form');
+}
+function form(){
+ const f=S.form, edit=!!f.id&&S.rows.some(x=>x.id===f.id);
+ const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>edit?go('detail',{id:f.id}):go('home')},'←'),el('h1',null,edit?'예약 수정':'예약·문의 입력'))];
+ notes(v);
+ const fld=(label,key,attrs,req)=>el('label',{class:'f'},el('span',null,label,req?el('em',null,' *'):null),el('input',Object.assign({value:f[key]??'',oninput:e=>{f[key]=e.target.value;if(key==='time')lunch()}},attrs||{})));
+ const pick=(key,opts)=>{const w=el('div',{class:'pick'});opts.forEach(([val,txt])=>w.append(el('button',{type:'button',class:f[key]===val?'on':'','aria-pressed':String(f[key]===val),onclick:()=>{f[key]=val;render(true)}},txt)));return w};
+ const lw=el('div',{class:'note',style:'margin:-6px 0 16px;display:none'},'점심시간(12시~)과 겹칩니다. 작업 가능한 시간인지 확인하세요.');
+ function lunch(){lw.style.display=(f.time>='11:30'&&f.time<'13:00')?'block':'none'}
+ const c=el('div',{class:'card'},
+  el('div',{class:'f'},el('span',null,'구분'),pick('kind',[['resv','예약 확정'],['inquiry','단순문의(전화 견적)']])),
+  el('div',{class:'f'},el('span',null,'플랫폼',el('em',null,' *')),pick('platform',PK.map(k=>[k,P[k].n]))),
+  el('div',{class:'two'},fld('시공 날짜','date',{type:'date'},true),fld('시간','time',{type:'time',step:'600'},f.kind!=='inquiry')),lw,
+  el('div',{class:'two'},fld('고객명','name',{autocomplete:'off'}),fld('연락처','phone',{type:'tel',inputmode:'tel',placeholder:'010-0000-0000',autocomplete:'off'})),
+  el('div',{class:'two'},fld('차량번호','carNo',{placeholder:'12가3456',autocomplete:'off'}),fld('차종','carModel',{placeholder:'예: 쏘렌토',autocomplete:'off'})),
+  fld('작업내용','work',{placeholder:'예: 엔진오일 / 타이어 235/55R19 4본'},true),
+  fld('견적 (원)','quote',{inputmode:'numeric',placeholder:'숫자만'}),
+  el('label',{class:'f'},el('span',null,'요청·메모'),el('textarea',{oninput:e=>f.memo=e.target.value},f.memo||'')),
+  S.err?el('p',{class:'err',role:'alert'},S.err):null,
+  el('button',{class:'btn pri',style:'width:100%',disabled:S.dbOk===false,onclick:save},edit?'수정 저장':'저장'));
+ v.push(c); lunch();
+ return v;
+}
+let saving=false;
+async function save(){
+ if(saving)return; const f=S.form;
+ const q=String(f.quote??'').replace(/[^0-9]/g,'');
+ if(!f.date)return fail('시공 날짜를 입력하세요.');
+ if(f.kind!=='inquiry'&&!f.time)return fail('예약 시간을 입력하세요. (단순문의는 시간 없이 저장됩니다)');
+ if(!String(f.work||'').trim())return fail('작업내용을 입력하세요.');
+ if(!fb||!S.me)return fail('로그인이 필요합니다.');
+ const data={date:f.date,time:f.time||'',platform:P[f.platform]?f.platform:'phone',kind:f.kind==='inquiry'?'inquiry':'resv',name:(f.name||'').trim(),phone:(f.phone||'').trim(),carNo:(f.carNo||'').replace(/\s/g,''),carModel:(f.carModel||'').trim(),work:f.work.trim(),quote:q===''?'':Number(q),memo:(f.memo||'').trim(),status:f.status||'open',createdBy:f.createdBy||S.me.name,createdAt:f.createdAt||new Date().toISOString(),updatedBy:S.me.name,updatedAt:new Date().toISOString()};
+ saving=true;
+ try{await fb.set('reservations/'+(f.id||fb.newId('reservations')),data);S.form=null;go('list',{date:data.date})}
+ catch(e){fail(e&&e.code==='permission-denied'?'저장 권한이 없습니다. 승인된 직원만 저장할 수 있습니다.':'저장에 실패했습니다. 잠시 후 다시 시도하세요.')}
+ saving=false;
+}
+async function setStatus(r,s){if(!fb)return;try{await fb.update('reservations/'+r.id,{status:s,updatedBy:S.me.name,updatedAt:new Date().toISOString()})}catch(e){ask('변경하지 못했습니다','잠시 후 다시 시도하세요.',null)}}
+async function remove(r){if(!fb)return;try{await fb.del('reservations/'+r.id);go('list',{date:r.date})}catch(e){ask('삭제하지 못했습니다','잠시 후 다시 시도하세요.',null)}}
+function ask(title,body,okText,fn){
+ const m=document.getElementById('modal');const close=()=>m.replaceChildren();
+ m.replaceChildren(el('div',{class:'dim',onclick:e=>{if(e.target.classList.contains('dim'))close()}},el('div',{class:'sheet',role:'dialog','aria-modal':'true'},el('h3',null,title),el('p',null,body),
+  el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),okText?el('button',{class:'btn pri',onclick:()=>{close();fn()}},okText):null))));
+}
+
+
+/* ---------- 설치 안내 ---------- */
+function installCard(v){
+ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ if(standalone)return;
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ if(S.install)v.push(el('div',{class:'card'},el('b',null,'휴대폰에 앱으로 설치'),el('p',{style:'margin:6px 0 12px;color:var(--sub);font-size:14px'},'홈 화면에 아이콘이 생기고 주소창 없이 열립니다.'),el('button',{class:'btn pri',style:'width:100%',onclick:async()=>{const p=S.install;S.install=null;p.prompt();try{await p.userChoice}catch(e){}render(true)}},'설치')));
+ else if(ios)v.push(el('div',{class:'card'},el('b',null,'아이폰에 앱으로 설치'),el('p',{style:'margin:6px 0 0;color:var(--sub);font-size:14px'},'사파리 아래 공유 버튼 → "홈 화면에 추가"를 누르세요.')));
+}
+/* ---------- 로그인·가입·승인 ---------- */
+const AUTH={mode:'in',name:'',pin:'',pin2:'',busy:false};
+function hex(s){return Array.from(new TextEncoder().encode(s)).map(b=>b.toString(16).padStart(2,'0')).join('')}
+function emailOf(name){return 'u'+hex(name)+'@te-osong.local'}
+function pwOf(pin){return pin+':te-osong'}
+function login(){
+ const up=AUTH.mode==='up';
+ const f=(label,key,attrs)=>el('label',{class:'f'},el('span',null,label),el('input',Object.assign({value:AUTH[key],oninput:e=>AUTH[key]=e.target.value},attrs)));
+ return [el('div',{class:'bar'},el('h1',null,'타이어이글스 예약')),
+  el('div',{class:'card'},el('h2',{style:'margin:0 0 4px;font-size:19px'},up?'직원 등록 신청':'직원 로그인'),
+   el('p',{style:'margin:0 0 16px;color:var(--sub);font-size:14px'},up?'신청 후 사장님이 승인하면 예약을 볼 수 있습니다.':'등록할 때 정한 이름과 비밀번호 4자리를 넣어 주세요.'),
+   f('이름','name',{autocomplete:'username',placeholder:'예: 홍길동'}),
+   f('비밀번호 4자리 (숫자)','pin',{type:'password',inputmode:'numeric',maxlength:'4',autocomplete:up?'new-password':'current-password'}),
+   up?f('비밀번호 확인','pin2',{type:'password',inputmode:'numeric',maxlength:'4',autocomplete:'new-password'}):null,
+   S.err?el('p',{class:'err',role:'alert'},S.err):null,
+   el('button',{class:'btn pri',style:'width:100%',disabled:AUTH.busy,onclick:doAuth},AUTH.busy?'처리 중…':up?'등록 신청':'로그인'),
+   el('button',{class:'btn',style:'width:100%;margin-top:10px',onclick:()=>{AUTH.mode=up?'in':'up';S.err='';render(true)}},up?'이미 등록했어요 · 로그인':'처음이에요 · 직원 등록 신청'))];
+}
+async function doAuth(){
+ if(AUTH.busy)return;const name=AUTH.name.trim().replace(/\s+/g,''),pin=AUTH.pin.trim();
+ if(name.length<2)return fail('이름을 2자 이상 입력하세요.');
+ if(!/^\d{4}$/.test(pin))return fail('비밀번호는 숫자 4자리입니다.');
+ if(AUTH.mode==='up'&&pin!==AUTH.pin2.trim())return fail('비밀번호 확인이 다릅니다.');
+ AUTH.busy=true;S.err='';render(true);
+ try{
+  if(AUTH.mode==='up'){
+   S.signing=true;
+   const uid=await fb.signUp(emailOf(name),pwOf(pin));
+   let owner=false;
+   if(!(await fb.get('meta/shop'))){try{await fb.set('meta/shop',{ownerUid:uid,name:'타이어이글스 오송점',createdAt:new Date().toISOString()});owner=true}catch(e){}}
+   await fb.set('staff/'+uid,{name,status:owner?'active':'pending',role:owner?'owner':'staff',createdAt:new Date().toISOString()});
+   S.signing=false;
+  }else await fb.signIn(emailOf(name),pwOf(pin));
+  AUTH.pin='';AUTH.pin2='';
+ }catch(e){S.signing=false;const c=e&&e.code||'';
+  S.err=c.includes('email-already-in-use')?'이미 등록된 이름입니다. 로그인하거나 다른 이름(예: 이름2)으로 신청하세요.':(c.includes('invalid-credential')||c.includes('wrong-password')||c.includes('user-not-found'))?'이름 또는 비밀번호가 맞지 않습니다.':c.includes('too-many-requests')?'시도가 너무 많습니다. 잠시 후 다시 해 주세요.':c.includes('network')?'인터넷 연결을 확인해 주세요.':'처리하지 못했습니다. ('+(c||'오류')+')';}
+ AUTH.busy=false;render(true);
+}
+function pending(){
+ const out=S.me&&S.me.status==='out';
+ return [el('div',{class:'bar'},el('h1',null,'타이어이글스 예약')),
+  el('div',{class:'card'},el('h2',{style:'margin:0 0 6px;font-size:19px'},S.me?(out?'사용이 중지된 계정입니다':'승인 대기 중'):'등록 정보를 확인하는 중…'),
+   el('p',{style:'margin:0 0 16px;color:var(--sub)'},S.me?(out?'사장님께 문의하세요.':S.me.name+' 님, 사장님이 승인하면 이 화면이 자동으로 예약 화면으로 바뀝니다.'):'잠시만 기다려 주세요.'),
+   el('button',{class:'btn',style:'width:100%',onclick:()=>fb.signOut()},'로그아웃'))];
+}
+function staff(){
+ const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>go('home')},'←'),el('h1',null,'직원 관리'))];
+ const lab={pending:'승인 대기',active:'사용 중',out:'중지'};
+ const rows=S.staff.slice().sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||a.name.localeCompare(b.name));
+ const c=el('div',{class:'card'});
+ if(!rows.length)c.append(el('div',{class:'empty'},'등록된 직원이 없습니다'));
+ rows.forEach(m=>{
+  const acts=el('span',{style:'display:flex;gap:6px'});
+  if(m.role!=='owner'){
+   if(m.status!=='active')acts.append(el('button',{class:'btn pri',style:'padding:8px 12px;font-size:14px',onclick:()=>setStaff(m,'active')},'승인'));
+   if(m.status==='active')acts.append(el('button',{class:'btn',style:'padding:8px 12px;font-size:14px',onclick:()=>ask(m.name+' 님 사용을 중지할까요?','중지하면 예약을 볼 수 없습니다.','중지',()=>setStaff(m,'out'))},'중지'));
+   if(m.status==='pending')acts.append(el('button',{class:'btn red',style:'padding:8px 12px;font-size:14px',onclick:()=>setStaff(m,'out')},'거절'));
+  }
+  c.append(el('div',{class:'row'},el('span',{class:'w'},el('b',null,m.name),' ',el('small',null,m.role==='owner'?'사장':lab[m.status]||m.status)),acts));
+ });
+ v.push(c);
+ v.push(el('p',{class:'foot'},'직원이 앱 주소에서 "직원 등록 신청"을 하면 여기에 승인 대기로 나타납니다. 비밀번호를 잊은 직원은 다른 이름(예: 이름2)으로 다시 신청하게 하고, 예전 이름은 중지하세요.'));
+ return v;
+}
+async function setStaff(m,status){try{await fb.update('staff/'+m.id,{status})}catch(e){ask('변경하지 못했습니다','잠시 후 다시 시도하세요.',null)}}
+
+let lastView='';
+function render(force){
+ if(S.view==='form'&&!S.form)S.view='home';
+ const a=document.activeElement, typing=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&a.type!=='date'&&document.getElementById('view').contains(a);
+ if(!force&&typing&&lastView===S.view)return; /* 입력 중에는 실시간 갱신으로 화면을 다시 그리지 않음 */
+ lastView=S.view;
+ document.getElementById('view').replaceChildren(...({home,list,detail,form,login,pending,staff})[S.view]());
+}
+function go(view,extra){Object.assign(S,{view,err:''},extra||{});render(true);window.scrollTo(0,0)}
+function fail(m){S.err=m;render(true)}
+function stopAll(){[unsubR,unsubS,unsubMe].forEach(u=>u&&u());unsubR=unsubS=unsubMe=null;S.rows=[];S.staff=[];S.me=null;S.loaded=false}
+function startData(){
+ if(unsubR)return;
+ const timer=setTimeout(()=>{if(!S.loaded){S.stale=true;S.loaded=true;render()}},10000);
+ unsubR=fb.listenFrom('reservations','date',addDays(ymd(new Date()),-90),rows=>{clearTimeout(timer);S.rows=rows;S.loaded=true;S.stale=false;S.dbOk=true;render()},()=>{clearTimeout(timer);S.dbOk=false;S.loaded=true;render()});
+ if(S.me.role==='owner'&&!unsubS)unsubS=fb.listenCol('staff',rows=>{S.staff=rows;render()},()=>{});
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.install=e;if(S.view==='home')render()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+(async()=>{
+ render(true);
+ try{fb=window.__fb.create(window.TE_FIREBASE)}catch(e){document.getElementById('view').replaceChildren(el('div',{class:'bar'},el('h1',null,'타이어이글스 예약')),el('div',{class:'note'},'앱 설정이 아직 끝나지 않았습니다. (저장소 연결 정보 없음)'));return}
+ fb.onAuth(u=>{
+  stopAll();S.user=u;
+  if(!u){S.view='login';render(true);return}
+  S.view='pending';render(true);
+  unsubMe=fb.listenDoc('staff/'+u.uid,m=>{
+   if(!m&&S.signing)return;
+   const was=S.me&&S.me.status;S.me=m;
+   if(m&&m.status==='active'){startData();if(was!=='active'||S.view==='pending'||S.view==='login'){S.view='home';render(true)}else render()}
+   else{if(unsubR){unsubR();unsubR=null;S.rows=[]}S.view='pending';render(true)}
+  },()=>{S.view='pending';render(true)});
+ });
+})();
+
+</script>
+</body>
+</html>

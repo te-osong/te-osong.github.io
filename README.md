@@ -1,0 +1,16 @@
+# 타이어이글스 예약 통합관리 앱
+
+정적 페이지(GitHub Pages) + Firebase(Authentication, Firestore · 프로젝트 `tire-eagles-resv`, 서울 리전)로 동작합니다.
+
+- `index.html` — 앱 본체 / `fb.js` — Firebase 어댑터 / `firebase-config.js` — 프로젝트 설정값
+- `firestore.rules` — 보안 규칙(콘솔 > Firestore > 규칙에 게시된 내용과 동일하게 유지)
+- `manifest.webmanifest`, `sw.js`, `icon-*.png` — 홈 화면 설치(PWA)
+
+## 데이터
+- `meta/shop` — 매장 정보, `ownerUid`(최초 가입자 = 사장)
+- `staff/{uid}` — 직원(name, role: owner/staff, status: pending/active/out)
+- `reservations/{id}` — 예약·문의(date, time, platform, kind, name, phone, carNo, carModel, work, quote, memo, status)
+
+## 권한
+- 직원 등록 신청(이름 + 4자리 비밀번호) → 승인 대기 → 사장이 승인해야 예약 열람·입력
+- 예약 데이터는 승인된 직원만 읽고 씁니다. 이 저장소에는 고객 정보를 올리지 않습니다.
