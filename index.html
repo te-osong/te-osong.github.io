@@ -223,7 +223,7 @@ function list(){
  if(!rows.length)v.push(el('div',{class:'card empty'},S.loaded?fmtDate(S.date)+' 예약이 없습니다':'불러오는 중…'));
  rows.forEach(r=>v.push(resCard(r)));
  v.push(el('button',{class:'fab',onclick:()=>openForm(null,S.date)},'＋ 이 날짜에 입력'));
- setTimeout(()=>{const on=strip.querySelector('.on');if(on)strip.scrollLeft=on.offsetLeft-strip.clientWidth/2+26},0);
+ setTimeout(()=>{const on=strip.querySelector('.on');if(on){const a=on.getBoundingClientRect(),b=strip.getBoundingClientRect();strip.scrollLeft+=a.left-b.left-(b.width-a.width)/2}},0);
  return v;
 }
 function statusText(r){return r.kind==='inquiry'?'단순문의':r.status==='done'?'작업 완료':r.status==='cancel'?'예약 취소':''}
