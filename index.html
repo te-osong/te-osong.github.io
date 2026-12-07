@@ -178,7 +178,7 @@ function home(){
  return v;
 }
 function rowLine(r){
- const w=el('span',{class:'w'},r.work||'(작업내용 없음)',' ',el('small',null,[r.name,r.carNo].filter(Boolean).join(' · ')));
+ const w=el('span',{class:'w'},r.work||'(작업내용 없음)',' ',el('small',null,(r.kind==='inquiry'?[r.phone,r.name]:[r.name,r.carNo]).filter(Boolean).join(' · ')));
  return el('button',{class:'row'+(r.status==='done'?' done':'')+(r.status==='cancel'?' cancel':''),onclick:()=>go('detail',{id:r.id})},
   el('span',{class:'t'},r.kind==='inquiry'?r.date.slice(5).replace('-','/'):(r.time||'미정')),badge(r.platform,true),partBadge(r,true),w,
   r.kind==='inquiry'&&r.quote!==''&&r.quote!=null?el('b',null,won(r.quote)):null,el('span',{class:'arr'},'›'));
@@ -243,7 +243,7 @@ function detail(){
  const dd=(k,val)=>[el('dt',null,k),el('dd',null,val||'—')];
  v.push(el('h2',{class:'sec'},'예약 정보'));
  v.push(el('div',{class:'card'},el('dl',{class:'info'},
-  dd('예약시간',fmtDate(r.date)+' '+fmtTime(r.time)),dd('플랫폼',badge(r.platform)),dd('구분',r.kind==='inquiry'?'단순문의':'예약 확정'),dd('부품',partBadge(r)||PARTS.none),
+  r.kind==='inquiry'?dd('문의일',fmtDate(r.date)):dd('예약시간',fmtDate(r.date)+' '+fmtTime(r.time)),r.inquiryDate?dd('문의일',fmtDate(r.inquiryDate)):null,dd('플랫폼',badge(r.platform)),dd('구분',r.kind==='inquiry'?'단순문의':'예약 확정'),dd('부품',partBadge(r)||PARTS.none),
   dd('작업내용',r.work),dd('견적',won(r.quote)),dd('요청·메모',r.memo||'없음'),dd('상태',r.status==='done'?'작업 완료':r.status==='cancel'?'예약 취소':'진행 전'),dd('입력',r.createdBy||'—'))));
  v.push(el('h2',{class:'sec'},'고객 정보'));
  const tel=r.phone&&/^[0-9-]+$/.test(r.phone)?el('a',{href:'tel:'+r.phone.replace(/-/g,'')},r.phone):r.phone;
@@ -255,7 +255,7 @@ function detail(){
   else pb.append(el('button',{class:'btn',onclick:()=>setParts(r,'need')},'부품 주문 필요'),el('button',{class:'btn',onclick:()=>setParts(r,'ordered')},'부품 주문함'));
   v.push(pb)}
  const b=el('div',{class:'btns',style:'margin:0 16px'});
- if(r.kind==='inquiry')b.append(el('button',{class:'btn pri',onclick:()=>openForm(Object.assign({},r,{kind:'resv'}))},'예약으로 전환'));
+ if(r.kind==='inquiry')b.append(el('button',{class:'btn pri',onclick:()=>openForm(Object.assign({},r,{kind:'resv',converting:true,inquiryDate:r.inquiryDate||r.date,date:'',time:''}))},'확정 예약으로 변경'));
  else if(r.status==='open')b.append(el('button',{class:'btn',onclick:()=>ask('예약을 취소할까요?',r.work||'','예약 취소',()=>setStatus(r,'cancel'))},'예약 취소'),el('button',{class:'btn pri',onclick:()=>setStatus(r,'done')},'작업 완료'));
  else b.append(el('button',{class:'btn',onclick:()=>setStatus(r,'open')},'진행 전으로 되돌리기'));
  b.append(el('button',{class:'btn red',onclick:()=>ask('이 기록을 삭제할까요?','삭제하면 되돌릴 수 없습니다.','삭제',()=>remove(r))},'기록 삭제'));
@@ -265,30 +265,35 @@ function detail(){
 
 /* ---------- 입력 ---------- */
 function openForm(r,date){
- S.form=r?Object.assign({},r):{date:date||S.date||ymd(new Date()),time:'',platform:'phone',kind:'resv',name:'',phone:'',carNo:'',carModel:'',work:'',quote:'',memo:'',parts:'none',status:'open'};
+ S.form=r?Object.assign({},r):{date:date||S.date||ymd(new Date()),time:'',platform:'phone',kind:'inquiry',name:'',phone:'',carNo:'',carModel:'',work:'',quote:'',memo:'',parts:'none',status:'open'};
  if(!S.form.parts)S.form.parts='none';
  go('form');
 }
 function form(){
  const f=S.form, edit=!!f.id&&S.rows.some(x=>x.id===f.id);
- const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>edit?go('detail',{id:f.id}):go('home'))},'←'),el('h1',null,edit?'예약 수정':'예약 입력'))];
+ const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>edit?go('detail',{id:f.id}):go('home'))},'←'),el('h1',null,f.converting?'확정 예약으로 변경':edit?(f.kind==='inquiry'?'문의 수정':'예약 수정'):(f.kind==='inquiry'?'전화문의 입력':'예약 입력')))];
  notes(v);
  const fld=(label,key,attrs,req)=>el('label',{class:'f'},el('span',null,label,req?el('em',null,' *'):null),el('input',Object.assign({value:f[key]??'',oninput:e=>{f[key]=e.target.value;if(key==='time')lunch()}},attrs||{})));
- const pick=(key,opts)=>{const w=el('div',{class:'pick'});opts.forEach(([val,txt])=>w.append(el('button',{type:'button',class:f[key]===val?'on':'','aria-pressed':String(f[key]===val),onclick:()=>{f[key]=val;if(key==='platform'&&val!=='phone')f.kind='resv';render(true)}},txt)));return w};
+ const pick=(key,opts)=>{const w=el('div',{class:'pick'});opts.forEach(([val,txt])=>w.append(el('button',{type:'button',class:f[key]===val?'on':'','aria-pressed':String(f[key]===val),onclick:()=>{f[key]=val;if(key==='platform'){if(val!=='phone')f.kind='resv';else if(!f.id)f.kind='inquiry'}render(true)}},txt)));return w};
  const lw=el('div',{class:'note',style:'margin:-6px 0 16px;display:none'},'점심시간(12시~)과 겹칩니다. 작업 가능한 시간인지 확인하세요.');
  function lunch(){lw.style.display=(f.time>='11:30'&&f.time<'13:00')?'block':'none'}
+ const inq=f.kind==='inquiry', conv=!!f.converting;
+ const tel=()=>fld('연락처','phone',{type:'tel',inputmode:'tel',placeholder:'010-0000-0000',autocomplete:'off'});
  const c=el('div',{class:'card'},
-  el('div',{class:'f'},el('span',null,'플랫폼',el('em',null,' *')),pick('platform',PK.map(k=>[k,P[k].n]))),
-  f.platform==='phone'?el('div',{class:'f'},el('span',null,'전화 내용'),pick('kind',[['resv','예약 확정'],['inquiry','단순문의(견적만)']])):null,
-  el('div',{class:'two'},fld('시공 날짜','date',{type:'date'},true),fld('시간','time',{type:'time',step:'600'},f.kind!=='inquiry')),lw,
-  el('div',{class:'two'},fld('고객명','name',{autocomplete:'off'}),fld('연락처','phone',{type:'tel',inputmode:'tel',placeholder:'010-0000-0000',autocomplete:'off'})),
-  el('div',{class:'two'},fld('차량번호','carNo',{placeholder:'12가3456',autocomplete:'off'}),fld('차종','carModel',{placeholder:'예: 쏘렌토',autocomplete:'off'})),
-  fld('작업내용','work',{placeholder:'예: 엔진오일 / 타이어 235/55R19 4본'},true),
-  fld('견적 (원)','quote',{inputmode:'numeric',placeholder:'숫자만'}),
-  f.kind!=='inquiry'?el('div',{class:'f'},el('span',null,'부품 (타이어·필터 등)'),pick('parts',[['none','재고 있음·불필요'],['need','주문 필요'],['ordered','주문함'],['arrived','도착']])):null,
-  el('label',{class:'f'},el('span',null,'요청·메모'),el('textarea',{oninput:e=>f.memo=e.target.value},f.memo||'')),
+  conv?el('div',{class:'note',style:'margin:0 0 16px'},'전화문의를 확정 예약으로 바꿉니다. 시공 날짜·시간과 고객 정보를 넣어 주세요.'):el('div',{class:'f'},el('span',null,'플랫폼',el('em',null,' *')),pick('platform',PK.map(k=>[k,P[k].n]))),
+  f.platform==='phone'&&!conv?el('div',{class:'f'},el('span',null,'전화 내용'),pick('kind',[['inquiry','단순문의(견적)'],['resv','예약 확정']])):null,
+  inq?[fld('문의 날짜','date',{type:'date'},true),tel(),
+       fld('문의 내용','work',{placeholder:'예: 쏘렌토 타이어 235/55R19 4본 가격'},true),
+       fld('안내한 견적 (원)','quote',{inputmode:'numeric',placeholder:'숫자만'})]
+     :[el('div',{class:'two'},fld('시공 날짜','date',{type:'date'},true),fld('시간','time',{type:'time',step:'600'},true)),lw,
+       el('div',{class:'two'},fld('고객명','name',{autocomplete:'off'}),tel()),
+       el('div',{class:'two'},fld('차량번호','carNo',{placeholder:'12가3456',autocomplete:'off'}),fld('차종','carModel',{placeholder:'예: 쏘렌토',autocomplete:'off'})),
+       fld('작업내용','work',{placeholder:'예: 엔진오일 / 타이어 235/55R19 4본'},true),
+       fld('견적 (원)','quote',{inputmode:'numeric',placeholder:'숫자만'}),
+       el('div',{class:'f'},el('span',null,'부품 (타이어·필터 등)'),pick('parts',[['none','재고 있음·불필요'],['need','주문 필요'],['ordered','주문함'],['arrived','도착']]))],
+  el('label',{class:'f'},el('span',null,inq?'메모':'요청·메모'),el('textarea',{oninput:e=>f.memo=e.target.value},f.memo||'')),
   S.err?el('p',{class:'err',role:'alert'},S.err):null,
-  el('button',{class:'btn pri',style:'width:100%',disabled:S.dbOk===false,onclick:save},edit?'수정 저장':'저장'));
+  el('button',{class:'btn pri',style:'width:100%',disabled:S.dbOk===false,onclick:save},conv?'확정 예약으로 저장':edit?'수정 저장':'저장'));
  v.push(c); lunch();
  return v;
 }
@@ -296,12 +301,13 @@ let saving=false;
 async function save(){
  if(saving)return; const f=S.form;
  const q=String(f.quote??'').replace(/[^0-9]/g,'');
- if(!f.date)return fail('시공 날짜를 입력하세요.');
+ if(!f.date)return fail(f.kind==='inquiry'?'문의 날짜를 입력하세요.':'시공 날짜를 입력하세요.');
  if(f.kind!=='inquiry'&&!f.time)return fail('예약 시간을 입력하세요. (단순문의는 시간 없이 저장됩니다)');
- if(!String(f.work||'').trim())return fail('작업내용을 입력하세요.');
+ if(!String(f.work||'').trim())return fail(f.kind==='inquiry'?'문의 내용을 입력하세요.':'작업내용을 입력하세요.');
  if(!fb||!S.me)return fail('로그인이 필요합니다.');
  if(f.kind!=='inquiry'&&!f.dupOk&&sameResv({date:f.date,time:f.time||'',carNo:f.carNo,phone:f.phone,work:(f.work||'').trim()},S.rows.filter(o=>o.id!==f.id&&o.kind!=='inquiry'))){f.dupOk=true;return fail('같은 날짜에 같은 차량(또는 같은 시간·내용)의 예약이 이미 있습니다. 중복이 아니면 저장을 한 번 더 누르세요.')}
  const data={date:f.date,time:f.time||'',platform:P[f.platform]?f.platform:'phone',kind:(f.platform==='phone'&&f.kind==='inquiry')?'inquiry':'resv',parts:PARTS[f.parts]?f.parts:'none',name:(f.name||'').trim(),phone:(f.phone||'').trim(),carNo:(f.carNo||'').replace(/\s/g,''),carModel:(f.carModel||'').trim(),work:f.work.trim(),quote:q===''?'':Number(q),memo:(f.memo||'').trim(),status:f.status||'open',createdBy:f.createdBy||S.me.name,createdAt:f.createdAt||new Date().toISOString(),updatedBy:S.me.name,updatedAt:new Date().toISOString()};
+ if(f.inquiryDate&&data.kind==='resv')data.inquiryDate=f.inquiryDate;
  saving=true;
  try{const rid=f.id||fb.newId('reservations');const before=f.id?S.rows.find(x=>x.id===f.id):null;await fb.set('reservations/'+rid,data);logAct(before?'수정':'등록',rid,data,before);S.form=null;go('list',{date:data.date},true)}
  catch(e){fail(e&&e.code==='permission-denied'?'저장 권한이 없습니다. 승인된 사용자만 저장할 수 있습니다.':'저장에 실패했습니다. 잠시 후 다시 시도하세요.')}
@@ -464,7 +470,7 @@ function cap(){
  const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>{S.cap=null;go('home')})},'←'),el('h1',null,(x.s||x.n)+' 등록'))];
  const inp=el('input',{type:'file',accept:'image/*',multiple:true,style:'display:none',onchange:e=>capRead([...e.target.files])});
  const b1=el('button',{class:'btn pri',disabled:C.busy,onclick:()=>inp.click()},C.busy&&!C.items?'읽는 중… ('+C.n+'장)':C.items?'다른 이미지 고르기':'이미지로 등록');b1.style.background=x.c;b1.style.borderColor=x.c;
- v.push(el('div',{class:'card'},inp,el('div',{class:'btns',style:'margin-top:0'},b1,el('button',{class:'btn',onclick:()=>{const d=S.date;S.cap=null;openForm(null,today);S.form.platform=pf;if(pf!=='phone')S.form.kind='resv';render(true)}},'직접 입력')),
+ v.push(el('div',{class:'card'},inp,el('div',{class:'btns',style:'margin-top:0'},b1,el('button',{class:'btn',onclick:()=>{const d=S.date;S.cap=null;openForm(null,today);S.form.platform=pf;S.form.kind=pf==='phone'?'inquiry':'resv';render(true)}},'직접 입력')),
   el('p',{style:'margin:12px 0 0;color:var(--sub);font-size:14px'},'예약 화면을 캡처한 이미지를 고르면 내용을 읽어 ['+(x.s||x.n)+'] 예약으로 채워 줍니다. 한 번에 6장까지.'),
   C.err?el('p',{class:'err',role:'alert',style:'margin:12px 0 0'},C.err):null));
  if(C.items&&C.items.length){
