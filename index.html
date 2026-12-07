@@ -174,6 +174,9 @@ function home(){
  const upDays=Object.keys(up).sort().slice(0,10);
  if(upDays.length){v.push(el('h2',{class:'sec'},'다가오는 예약 ('+upDays.reduce((a,d)=>a+up[d],0)+'건)'));
   v.push(el('div',{class:'card'},upDays.map(d=>{const [y,m,dd]=d.split('-').map(Number);return el('button',{class:'row',onclick:()=>go('list',{date:d})},el('span',{class:'w',style:'font-weight:800'},m+'월 '+dd+'일 ('+DW[new Date(y,m-1,dd).getDay()]+')'),el('b',{style:'color:var(--brand-ink)'},up[d]+'건'),el('span',{class:'arr'},'›'))})))}
+ const nt=sortRows(S.rows.filter(r=>r.kind!=='inquiry'&&r.status==='open'&&!r.time));
+ if(nt.length){v.push(el('h2',{class:'sec'},'일정 확정 필요 · 해피콜 ('+nt.length+'건)'));
+  v.push(el('div',{class:'card'},nt.map(r=>{const b=rowLine(r);b.querySelector('.t').textContent=r.date.slice(5).replace('-','/');return b})))}
  const pw=sortRows(S.rows.filter(r=>active(r)&&r.status==='open'&&r.date>=today&&(r.parts==='need'||r.parts==='ordered')));
  if(pw.length){v.push(el('h2',{class:'sec'},'부품 확인 필요 ('+pw.length+'건)'));
   v.push(el('div',{class:'card'},pw.map(r=>{const b=rowLine(r);b.querySelector('.t').textContent=r.date===today?'오늘':r.date.slice(5).replace('-','/');return b})))}
@@ -267,6 +270,15 @@ function detail(){
  v.push(el('div',{class:'card'},el('dl',{class:'info'},
   r.kind==='inquiry'?dd('문의일',fmtDate(r.date)):dd('예약시간',fmtDate(r.date)+' '+fmtTime(r.time)),r.inquiryDate?dd('문의일',fmtDate(r.inquiryDate)):null,dd('플랫폼',badge(r.platform)),dd('구분',r.kind==='inquiry'?'단순문의':'예약 확정'),dd('부품',partBadge(r)||PARTS.none),
   dd('작업내용',r.work),dd('견적',won(r.quote)),dd('요청·메모',r.memo||'없음'),dd('상태',r.status==='done'?'작업 완료':r.status==='cancel'?'예약 취소':'진행 전'),dd('입력',r.createdBy||'—'))));
+ if(r.kind!=='inquiry'&&r.status==='open'){
+  const di=el('input',{type:'date',value:r.date}),ti=el('input',{type:'time',step:'600',value:r.time||''}),msg=el('p',{class:'err',style:'margin:8px 0 0;min-height:0'});
+  const saveDT=async()=>{const d=di.value,t=ti.value;if(!d)return msg.textContent='날짜를 넣어 주세요.';if(d===r.date&&t===(r.time||''))return msg.textContent='바뀐 내용이 없습니다.';
+   try{await fb.update('reservations/'+r.id,{date:d,time:t,updatedBy:S.me.name,updatedAt:new Date().toISOString()});logAct('수정',r.id,Object.assign({},r,{date:d,time:t}),r);S.toast=t?'일정을 '+fmtDate(d)+' '+fmtTime(t)+'(으)로 확정했습니다':'날짜를 '+fmtDate(d)+'(으)로 바꿨습니다 · 시간 미정';go('list',{date:d},true)}catch(e){msg.textContent='저장하지 못했습니다. 잠시 후 다시 시도하세요.'}};
+  v.push(el('h2',{class:'sec'},r.time?'날짜·시간 변경':'일정 확정 (시간 미정)'));
+  v.push(el('div',{class:'card'},r.time?null:el('p',{style:'margin:0 0 10px;color:var(--sub);font-size:14px'},'지금 날짜는 고객 희망일입니다. 해피콜로 협의한 날짜와 시간을 넣어 확정하세요.'),
+   el('div',{class:'two'},el('label',{class:'f',style:'margin:0'},el('span',null,'시공 날짜'),di),el('label',{class:'f',style:'margin:0'},el('span',null,'시간'),ti)),msg,
+   el('button',{class:'btn pri',style:'width:100%;margin-top:12px',onclick:saveDT},r.time?'날짜·시간 변경 저장':'일정 확정')));
+ }
  v.push(el('h2',{class:'sec'},'고객 정보'));
  const tel=r.phone&&/^[0-9-]+$/.test(r.phone)?el('a',{href:'tel:'+r.phone.replace(/-/g,'')},r.phone):r.phone;
  v.push(el('div',{class:'card'},el('dl',{class:'info'},dd('예약자',r.name),dd('연락처',tel),dd('차량번호',r.carNo),dd('차종',r.carModel))));
@@ -599,8 +611,9 @@ async function prune(){
  if(pruned||!S.me||!fb)return;pruned=true;const today=ymd(new Date());
  try{if(localStorage.getItem('te_prune')===today)return}catch(e){}
  const c7=addDays(today,-7),c14=addDays(today,-14),ids=new Set();
- S.rows.forEach(r=>{if(r.date<c14||(r.date<c7&&r.status==='done'&&r.kind!=='inquiry'))ids.add(r.id)});
- try{(await fb.listBelow('reservations','date',c14)).forEach(r=>ids.add(r.id))}catch(e){}
+ const keep=r=>r.kind!=='inquiry'&&r.status==='open'&&!r.time; // 일정 미확정 건은 희망일이 지나도 지우지 않는다
+ S.rows.forEach(r=>{if(!keep(r)&&(r.date<c14||(r.date<c7&&r.status==='done'&&r.kind!=='inquiry')))ids.add(r.id)});
+ try{(await fb.listBelow('reservations','date',c14)).forEach(r=>{if(!keep(r))ids.add(r.id)})}catch(e){}
  let n=0;for(const id of ids){try{await fb.del('reservations/'+id);n++}catch(e){}}
  try{localStorage.setItem('te_prune',today)}catch(e){}
  if(n)try{await fb.add('logs',{at:new Date().toISOString(),uid:S.user.uid,name:S.me.name,action:'자동정리',resvId:'',summary:'지난 예약 '+n+'건 자동 삭제 (완료 7일·그 외 14일 경과)',changes:[]})}catch(e){}
@@ -608,7 +621,7 @@ async function prune(){
 function startData(){
  if(unsubR)return;
  const timer=setTimeout(()=>{if(!S.loaded){S.stale=true;S.loaded=true;render()}},10000);
- unsubR=fb.listenFrom('reservations','date',addDays(ymd(new Date()),-20),rows=>{clearTimeout(timer);S.rows=rows;S.loaded=true;S.stale=false;S.dbOk=true;render();prune()},()=>{clearTimeout(timer);S.dbOk=false;S.loaded=true;render()});
+ unsubR=fb.listenFrom('reservations','date',addDays(ymd(new Date()),-60),rows=>{clearTimeout(timer);S.rows=rows;S.loaded=true;S.stale=false;S.dbOk=true;render();prune()},()=>{clearTimeout(timer);S.dbOk=false;S.loaded=true;render()});
  if(S.me.role==='owner'&&!unsubS){unsubS=fb.listenCol('staff',rows=>{S.staff=rows;render()},()=>{});unsubL=fb.listenFrom('logs','at',new Date(Date.now()-60*864e5).toISOString(),rows=>{S.logs=rows;if(S.view==='logs')render()},()=>{})}
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.install=e;if(S.view==='home')render()});
