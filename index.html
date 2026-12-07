@@ -100,8 +100,8 @@ const P={
  phone:{n:'전화예약',c:'#333d4b',b:'#e5e8eb'}
 };
 const PK=Object.keys(P), DW=['일','월','화','수','목','금','토'];
-const S={user:null,me:null,staff:[],install:null,view:'login',date:ymd(new Date()),id:null,q:'',rows:[],loaded:false,dbOk:null,stale:false,form:null,err:''};
-let fb=null, unsubR=null, unsubS=null, unsubMe=null;
+const S={user:null,me:null,staff:[],logs:[],install:null,view:'login',date:ymd(new Date()),id:null,q:'',rows:[],loaded:false,dbOk:null,stale:false,form:null,err:''};
+let fb=null, unsubR=null, unsubS=null, unsubMe=null, unsubL=null;
 
 function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function addDays(s,n){const [y,m,d]=s.split('-').map(Number);return ymd(new Date(y,m-1,d+n))}
@@ -120,7 +120,7 @@ function home(){
  const today=ymd(new Date()), tmr=addDays(today,1);
  const t=dayRows(today).filter(active), n=dayRows(tmr).filter(active);
  const left=t.filter(r=>r.status!=='done').length;
- const v=[el('div',{class:'bar'},el('h1',null,'타이어이글스 오송점'),S.me&&S.me.role==='owner'?el('button',{class:'txt',onclick:()=>go('staff')},'직원'+(S.staff.filter(x=>x.status==='pending').length?' ●':'')):null,el('button',{class:'txt',style:'color:var(--sub)',onclick:()=>ask('로그아웃할까요?',S.me?S.me.name+' 님':'','로그아웃',()=>fb.signOut())},'로그아웃'))];
+ const v=[el('div',{class:'bar'},el('h1',null,'타이어이글스 오송점'),S.me&&S.me.role==='owner'?el('button',{class:'txt',onclick:()=>go('logs')},'기록'):null,S.me&&S.me.role==='owner'?el('button',{class:'txt',onclick:()=>go('staff')},'직원'+(S.staff.filter(x=>x.status==='pending').length?' ●':'')):null,el('button',{class:'txt',style:'color:var(--sub)',onclick:()=>ask('로그아웃할까요?',S.me?S.me.name+' 님':'','로그아웃',()=>fb.signOut())},'로그아웃'))];
  notes(v); installCard(v);
  v.push(el('div',{class:'grid2'},
   el('button',{class:'card stat',onclick:()=>go('list',{date:today})},el('h2',null,'오늘 예약'),el('p',null,fmtDate(today)+' · 미완료 '+left+'건'),el('span',{class:'num'},t.length),el('span',{class:'cap'},'눌러서 세부 보기')),
@@ -255,12 +255,12 @@ async function save(){
  if(!fb||!S.me)return fail('로그인이 필요합니다.');
  const data={date:f.date,time:f.time||'',platform:P[f.platform]?f.platform:'phone',kind:f.kind==='inquiry'?'inquiry':'resv',name:(f.name||'').trim(),phone:(f.phone||'').trim(),carNo:(f.carNo||'').replace(/\s/g,''),carModel:(f.carModel||'').trim(),work:f.work.trim(),quote:q===''?'':Number(q),memo:(f.memo||'').trim(),status:f.status||'open',createdBy:f.createdBy||S.me.name,createdAt:f.createdAt||new Date().toISOString(),updatedBy:S.me.name,updatedAt:new Date().toISOString()};
  saving=true;
- try{await fb.set('reservations/'+(f.id||fb.newId('reservations')),data);S.form=null;go('list',{date:data.date})}
+ try{const rid=f.id||fb.newId('reservations');const before=f.id?S.rows.find(x=>x.id===f.id):null;await fb.set('reservations/'+rid,data);logAct(before?'수정':'등록',rid,data,before);S.form=null;go('list',{date:data.date})}
  catch(e){fail(e&&e.code==='permission-denied'?'저장 권한이 없습니다. 승인된 직원만 저장할 수 있습니다.':'저장에 실패했습니다. 잠시 후 다시 시도하세요.')}
  saving=false;
 }
-async function setStatus(r,s){if(!fb)return;try{await fb.update('reservations/'+r.id,{status:s,updatedBy:S.me.name,updatedAt:new Date().toISOString()})}catch(e){ask('변경하지 못했습니다','잠시 후 다시 시도하세요.',null)}}
-async function remove(r){if(!fb)return;try{await fb.del('reservations/'+r.id);go('list',{date:r.date})}catch(e){ask('삭제하지 못했습니다','잠시 후 다시 시도하세요.',null)}}
+async function setStatus(r,s){if(!fb)return;try{await fb.update('reservations/'+r.id,{status:s,updatedBy:S.me.name,updatedAt:new Date().toISOString()});logAct('상태변경',r.id,Object.assign({},r,{status:s}),r)}catch(e){ask('변경하지 못했습니다','잠시 후 다시 시도하세요.',null)}}
+async function remove(r){if(!fb)return;try{await fb.del('reservations/'+r.id);logAct('삭제',r.id,r,null);go('list',{date:r.date})}catch(e){ask('삭제하지 못했습니다','잠시 후 다시 시도하세요.',null)}}
 function ask(title,body,okText,fn){
  const m=document.getElementById('modal');const close=()=>m.replaceChildren();
  m.replaceChildren(el('div',{class:'dim',onclick:e=>{if(e.target.classList.contains('dim'))close()}},el('div',{class:'sheet',role:'dialog','aria-modal':'true'},el('h3',null,title),el('p',null,body),
@@ -334,7 +334,7 @@ function staff(){
    if(m.status==='active')acts.append(el('button',{class:'btn',style:'padding:8px 12px;font-size:14px',onclick:()=>ask(m.name+' 님 사용을 중지할까요?','중지하면 예약을 볼 수 없습니다.','중지',()=>setStaff(m,'out'))},'중지'));
    if(m.status==='pending')acts.append(el('button',{class:'btn red',style:'padding:8px 12px;font-size:14px',onclick:()=>setStaff(m,'out')},'거절'));
   }
-  c.append(el('div',{class:'row'},el('span',{class:'w'},el('b',null,m.name),' ',el('small',null,m.role==='owner'?'사장':lab[m.status]||m.status)),acts));
+  c.append(el('div',{class:'row'},el('span',{class:'w'},el('b',null,m.name),' ',el('small',null,m.role==='owner'?'운영자':lab[m.status]||m.status)),acts));
  });
  v.push(c);
  v.push(el('p',{class:'foot'},'직원이 앱 주소에서 "직원 등록 신청"을 하면 여기에 승인 대기로 나타납니다. 비밀번호를 잊은 직원은 다른 이름(예: 이름2)으로 다시 신청하게 하고, 예전 이름은 중지하세요.'));
@@ -342,22 +342,44 @@ function staff(){
 }
 async function setStaff(m,status){try{await fb.update('staff/'+m.id,{status})}catch(e){ask('변경하지 못했습니다','잠시 후 다시 시도하세요.',null)}}
 
+const FL={date:'날짜',time:'시간',platform:'플랫폼',kind:'구분',name:'고객명',phone:'연락처',carNo:'차량번호',carModel:'차종',work:'작업내용',quote:'견적',memo:'메모',status:'상태'};
+const VL={open:'진행 전',done:'작업 완료',cancel:'예약 취소',resv:'예약',inquiry:'단순문의'};
+function showV(k,v){if(v===''||v==null)return '(없음)';if(k==='platform')return (P[v]||P.phone).n;if(k==='status'||k==='kind')return VL[v]||v;return String(v)}
+function sumOf(r){return [r.date,r.time||'시간 미정',(P[r.platform]||P.phone).n,r.work,r.carNo,r.name].filter(Boolean).join(' · ')}
+async function logAct(action,id,r,before){
+ try{const ch=[];if(before)for(const k in FL){if(String(before[k]??'')!==String(r[k]??''))ch.push(FL[k]+': '+showV(k,before[k])+' → '+showV(k,r[k]))}
+  if(action==='수정'&&!ch.length)return;
+  await fb.add('logs',{at:new Date().toISOString(),uid:S.user.uid,name:S.me.name,action,resvId:id,summary:sumOf(r),changes:ch})}catch(e){}
+}
+function logs(){
+ const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>go('home')},'←'),el('h1',null,'작업 기록'))];
+ const rows=S.logs.slice().sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,300);
+ const col={'등록':'#0a6b35','수정':'#1257b8','삭제':'#c81e1e','상태변경':'#5b21b6'};
+ if(!rows.length)v.push(el('div',{class:'card empty'},'최근 60일 기록이 없습니다'));
+ rows.forEach(l=>{const d=new Date(l.at);const when=isNaN(d)?'':(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  const b=el('span',{class:'badge'},l.action);b.style.color='#fff';b.style.background=col[l.action]||'#333d4b';
+  v.push(el('div',{class:'card',style:'padding:14px 16px;margin-bottom:8px'},el('div',{style:'display:flex;gap:8px;align-items:center;flex-wrap:wrap'},b,el('b',null,l.name||'?'),el('span',{style:'color:var(--sub);font-size:14px'},when)),
+   el('div',{style:'margin-top:6px;font-weight:600;word-break:break-all'},l.summary||''),
+   (l.changes||[]).length?el('div',{style:'margin-top:4px;color:var(--sub);font-size:14px;word-break:break-all'},(l.changes||[]).map(c=>el('div',null,c))):null))});
+ v.push(el('p',{class:'foot'},'등록·수정·삭제·상태변경이 자동으로 남습니다. 운영자만 볼 수 있고, 최근 60일치를 보여 줍니다.'));
+ return v;
+}
 let lastView='';
 function render(force){
  if(S.view==='form'&&!S.form)S.view='home';
  const a=document.activeElement, typing=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&a.type!=='date'&&document.getElementById('view').contains(a);
  if(!force&&typing&&lastView===S.view)return; /* 입력 중에는 실시간 갱신으로 화면을 다시 그리지 않음 */
  lastView=S.view;
- document.getElementById('view').replaceChildren(...({home,list,detail,form,login,pending,staff})[S.view]());
+ document.getElementById('view').replaceChildren(...({home,list,detail,form,login,pending,staff,logs})[S.view]());
 }
 function go(view,extra){Object.assign(S,{view,err:''},extra||{});render(true);window.scrollTo(0,0)}
 function fail(m){S.err=m;render(true)}
-function stopAll(){[unsubR,unsubS,unsubMe].forEach(u=>u&&u());unsubR=unsubS=unsubMe=null;S.rows=[];S.staff=[];S.me=null;S.loaded=false}
+function stopAll(){[unsubR,unsubS,unsubMe,unsubL].forEach(u=>u&&u());unsubR=unsubS=unsubMe=unsubL=null;S.rows=[];S.staff=[];S.logs=[];S.me=null;S.loaded=false}
 function startData(){
  if(unsubR)return;
  const timer=setTimeout(()=>{if(!S.loaded){S.stale=true;S.loaded=true;render()}},10000);
  unsubR=fb.listenFrom('reservations','date',addDays(ymd(new Date()),-90),rows=>{clearTimeout(timer);S.rows=rows;S.loaded=true;S.stale=false;S.dbOk=true;render()},()=>{clearTimeout(timer);S.dbOk=false;S.loaded=true;render()});
- if(S.me.role==='owner'&&!unsubS)unsubS=fb.listenCol('staff',rows=>{S.staff=rows;render()},()=>{});
+ if(S.me.role==='owner'&&!unsubS){unsubS=fb.listenCol('staff',rows=>{S.staff=rows;render()},()=>{});unsubL=fb.listenFrom('logs','at',new Date(Date.now()-60*864e5).toISOString(),rows=>{S.logs=rows;if(S.view==='logs')render()},()=>{})}
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.install=e;if(S.view==='home')render()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

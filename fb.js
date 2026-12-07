@@ -20,6 +20,7 @@ export function create(cfg){
     listenFrom(c,field,from,cb,err){return onSnapshot(query(col(c),where(field,'>=',from)),s=>cb(rows(s)),e=>err&&err(e))},
     async get(path){const s=await getDoc(ref(path));return s.exists()?{...s.data(),id:s.id}:null},
     async set(path,data){await setDoc(ref(path),clean(data))},
+    async add(c,data){await setDoc(doc(col(c)),clean(data))},
     async update(path,data){await updateDoc(ref(path),clean(data))},
     async del(path){await deleteDoc(ref(path))},
   };
