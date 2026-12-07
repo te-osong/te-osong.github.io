@@ -27,9 +27,10 @@ service cloud.firestore {
       allow list: if isOwner();
       allow write: if isOwner();
     }
-    // 예약 — 승인된 직원만 읽기·쓰기
+    // 예약 — 승인된 직원은 읽기·등록·수정, 삭제는 운영자만
     match /reservations/{id} {
-      allow read, write: if isActive();
+      allow read, create, update: if isActive();
+      allow delete: if isOwner();
     }
     // 작업 기록 — 승인된 직원이 본인 이름으로만 남기고, 운영자만 열람. 수정·삭제 불가
     match /logs/{id} {

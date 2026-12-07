@@ -41,8 +41,10 @@ button{cursor:pointer;border:0;background:none}
 .tapv{display:inline-flex;align-items:center;gap:6px;font:inherit;font-weight:700;color:var(--ink);text-align:left;padding:2px 0;border-bottom:1.5px dashed var(--sub)}
 .tapv i{font-style:normal;font-size:13px;color:var(--sub)}.tapv.warn{color:var(--warn);border-bottom-color:var(--warn)}
 .callb{font-size:13.5px;font-weight:800;color:#fff;background:#0a6b35;padding:4px 12px;border-radius:999px;text-decoration:none}
-.sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 16px}
-.sb{height:52px;border-radius:14px;font-weight:800;font-size:14.5px;line-height:1.2;word-break:keep-all;padding:0 6px;border:1.5px solid var(--line);background:var(--card);color:var(--sub)}
+.sgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 16px}
+.sb.cx{background:#6b7684;border-color:#6b7684;color:#fff}.delb{display:block;margin:14px auto 0;padding:8px 16px;font-size:13.5px;font-weight:700;color:#c81e1e;text-decoration:underline}
+.card.rc2.cancel{opacity:.45}
+.sb{height:54px;border-radius:14px;font-weight:800;font-size:16px;line-height:1.2;word-break:keep-all;padding:0 6px;border:1.5px solid var(--line);background:var(--card);color:var(--sub)}
 .sb.on{background:#0a6b35;border-color:#0a6b35;color:#fff}.sb.no{background:#fdecec;border-color:#c81e1e;color:#c81e1e}.sb.del{color:#c81e1e}.sb:disabled{opacity:.45}
 .rc2.cancel .tm,.rc2.cancel .l2{text-decoration:line-through;opacity:.55}
 .okb{flex:none;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);font-weight:800;font-size:14px;white-space:nowrap}
@@ -155,7 +157,8 @@ function dayRows(d){return sortRows(S.rows.filter(r=>r.date===d))}
 function active(r){return r.status!=='cancel'&&r.kind!=='inquiry'}
 const PARTS={none:'재고 있음·부품 불필요',need:'부품 주문 필요',ordered:'부품 주문함(도착 대기)',arrived:'부품 도착'};
 const PSTY={need:['#fff','#c81e1e','주문 필요'],ordered:['#fff','#b45309','도착 대기'],arrived:['#fff','#0a6b35','부품 도착']};
-function partBadge(r,short){const x=PSTY[r.parts];if(!x)return null;const b=el('span',{class:'badge'},short?x[2]:'부품 '+x[2]);b.style.color=x[0];b.style.background=x[1];return b}
+const pOf=r=>r.kind==='inquiry'?'none':((!r.parts||r.parts==='none')?'need':r.parts);
+function partBadge(r,short){const x=PSTY[pOf(r)];if(!x||r.status!=='open')return null;const b=el('span',{class:'badge'},short?x[2]:'부품 '+x[2]);b.style.color=x[0];b.style.background=x[1];return b}
 async function setParts(r,v){if(!fb)return;try{await fb.update('reservations/'+r.id,{parts:v,updatedBy:S.me.name,updatedAt:new Date().toISOString()});logAct('상태변경',r.id,Object.assign({},r,{parts:v}),r)}catch(e){ask('변경하지 못했습니다','잠시 후 다시 시도하세요.',null)}}
 
 /* ---------- 홈 ---------- */
@@ -184,8 +187,8 @@ function home(){
  const nt=sortRows(S.rows.filter(r=>r.kind!=='inquiry'&&r.status==='open'&&!r.time));
  if(nt.length){v.push(el('h2',{class:'sec'},'일정 확정 필요 · 해피콜 ('+nt.length+'건)'));
   v.push(el('div',{class:'card'},nt.map(r=>{const b=rowLine(r);b.querySelector('.t').textContent=r.date.slice(5).replace('-','/');return b})))}
- const pw=sortRows(S.rows.filter(r=>active(r)&&r.status==='open'&&r.date>=today&&(r.parts==='need'||r.parts==='ordered')));
- if(pw.length){v.push(el('h2',{class:'sec'},'부품 확인 필요 ('+pw.length+'건)'));
+ const pw=sortRows(S.rows.filter(r=>active(r)&&r.status==='open'&&r.date>=today&&r.date<=addDays(today,3)&&r.kind!=='inquiry'&&(pOf(r)==='need'||pOf(r)==='ordered')));
+ if(pw.length){v.push(el('h2',{class:'sec'},'부품 확인 필요 · 4일 안 ('+pw.length+'건)'));
   v.push(el('div',{class:'card'},pw.map(r=>{const b=rowLine(r);b.querySelector('.t').textContent=r.date===today?'오늘':r.date.slice(5).replace('-','/');return b})))}
  const inqAll=S.rows.filter(r=>r.kind==='inquiry');
  const inq=sortRows(inqAll.filter(r=>r.date>=addDays(today,-2))).reverse();
@@ -275,7 +278,7 @@ function detail(){
  const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('list',{date:r?r.date:S.date}))},'←'),el('h1',null,''),r?el('button',{class:'txt',onclick:()=>openForm(r)},'수정'):null)];
  if(!r){v.push(el('div',{class:'card empty'},'예약을 찾을 수 없습니다'));return v}
  const dd=(k,val)=>[el('dt',null,k),el('dd',null,val||'—')];
- if(r.kind!=='inquiry'&&r.status==='open'&&r.parts==='need')v.push(el('div',{class:'note',style:'background:#c81e1e;color:#fff;font-weight:800'},'부품 주문 필요 · 아직 주문하지 않았습니다'));
+ if(r.kind!=='inquiry'&&r.status==='open'&&pOf(r)==='need')v.push(el('div',{class:'note',style:'background:#c81e1e;color:#fff;font-weight:800'},'부품 주문 필요 · 아직 주문하지 않았습니다'));
  v.push(el('h2',{class:'sec'},'예약 정보'));
  v.push(el('div',{class:'card'},el('dl',{class:'info'},
   r.kind==='inquiry'?dd('문의일',fmtDate(r.date)):dd('예약시간',r.status==='open'?el('button',{class:'tapv'+(r.time?'':' warn'),onclick:()=>editSheet(r.time?'날짜·시간 변경':'일정 확정',r.time?'':'지금 날짜는 고객 희망일입니다. 해피콜로 협의한 날짜와 시간을 넣어 주세요.',[{label:'시공 날짜',type:'date',value:r.date},{label:'시간',type:'time',value:r.time||''}],r.time?'변경 저장':'일정 확정',async([d,t])=>{if(!d)return '날짜를 넣어 주세요.';if(d===r.date&&t===(r.time||''))return '바뀐 내용이 없습니다.';
@@ -290,19 +293,19 @@ function detail(){
   v.push(el('div',{class:'card'},el('dl',{class:'info'},dd('예약자',tap(r.name||'이름 없음',!r.name)),dd('연락처',el('span',{style:'display:flex;align-items:center;gap:10px;flex-wrap:wrap'},tap(r.phone||'번호 없음',need),call)),dd('차량번호',r.carNo),dd('차종',r.carModel))));}
  if(r.kind==='inquiry'){
   v.push(el('div',{class:'btns',style:'margin:0 16px'},el('button',{class:'btn pri',onclick:()=>openForm(Object.assign({},r,{kind:'resv',converting:true,inquiryDate:r.inquiryDate||r.date,date:'',time:''}))},'확정 예약으로 변경'),
-   el('button',{class:'btn red',onclick:()=>ask('이 기록을 삭제할까요?','삭제하면 되돌릴 수 없습니다.','삭제',()=>remove(r))},'기록 삭제')));
+   (S.me&&S.me.role==='owner')?el('button',{class:'btn red',onclick:()=>ask('이 기록을 삭제할까요?','삭제하면 되돌릴 수 없습니다.','삭제',()=>remove(r))},'기록 삭제'):null));
  }else{
-  // 상태 버튼: 같은 버튼을 다시 누르면 되돌아간다. 빨강=아직 안 됨, 초록=됨, 회색=해당 없음
-  const p=r.parts||'none', can=r.status!=='cancel', tb=(txt,cls,fn,dis)=>el('button',{class:'sb '+cls,disabled:!!dis,'aria-pressed':String(cls==='on'),onclick:fn},txt);
+  // 상태 버튼 4개: 같은 버튼을 다시 누르면 되돌아간다. 빨강=아직 안 됨, 초록=됨
+  const p=pOf(r), can=r.status!=='cancel', ord=p==='ordered'||p==='arrived', tb=(txt,cls,fn,dis)=>el('button',{class:'sb '+cls,disabled:!!dis,'aria-pressed':String(cls==='on'),onclick:fn},txt);
   const g=el('div',{class:'sgrid'});
   g.append(
-   tb(p==='ordered'||p==='arrived'?'부품 주문완료':p==='need'?'부품 주문 필요':'부품 주문',p==='ordered'||p==='arrived'?'on':p==='need'?'no':'na',()=>setParts(r,(p==='ordered'||p==='arrived')?'need':'ordered'),!can),
-   tb(p==='arrived'?'부품 도착':p==='none'?'부품 도착':'부품 미도착',p==='arrived'?'on':p==='none'?'na':'no',()=>setParts(r,p==='arrived'?'ordered':'arrived'),!can),
-   tb('부품 불필요',p==='none'?'on':'na',()=>setParts(r,p==='none'?'need':'none'),!can),
-   tb(r.status==='done'?'작업 완료':'작업 미완료',r.status==='done'?'on':'no',()=>setStatus(r,r.status==='done'?'open':'done'),!can),
-   tb(r.status==='cancel'?'취소됨 · 되돌리기':'예약 취소',r.status==='cancel'?'no':'na',()=>r.status==='cancel'?setStatus(r,'open'):ask('예약을 취소할까요?',r.work||'','예약 취소',()=>setStatus(r,'cancel'))),
-   tb('기록 삭제','na del',()=>ask('이 기록을 삭제할까요?','삭제하면 되돌릴 수 없습니다.','삭제',()=>remove(r))));
+   tb(ord?'✓ 주문완료':'✕ 부품 주문 필요',ord?'on':'no',()=>setParts(r,ord?'need':'ordered'),!can),
+   tb(p==='arrived'?'✓ 부품도착':'✕ 부품 미도착',p==='arrived'?'on':'no',()=>setParts(r,p==='arrived'?'ordered':'arrived'),!can),
+   tb(r.status==='done'?'✓ 작업완료':'✕ 작업 미완료',r.status==='done'?'on':'no',()=>setStatus(r,r.status==='done'?'open':'done'),!can),
+   tb(r.status==='cancel'?'취소됨 · 되돌리기':'예약취소',r.status==='cancel'?'cx':'na',()=>r.status==='cancel'?setStatus(r,'open'):ask('예약을 취소할까요?',r.work||'','예약 취소',()=>setStatus(r,'cancel'))));
   v.push(g);
+  if(r.status==='cancel')v.push(el('p',{class:'foot',style:'margin-top:8px'},'취소된 예약은 목록에 흐리게 남습니다. 기록 삭제는 운영자만 할 수 있습니다.'));
+  if(S.me&&S.me.role==='owner')v.push(el('button',{class:'delb',onclick:()=>ask('이 기록을 삭제할까요?','삭제하면 되돌릴 수 없습니다.','삭제',()=>remove(r))},'기록 삭제 (운영자)'));
  }
  return v;
 }
@@ -310,7 +313,7 @@ function detail(){
 /* ---------- 입력 ---------- */
 function openForm(r,date){
  S.form=r?Object.assign({},r):{date:date||S.date||ymd(new Date()),time:'',platform:'phone',kind:'inquiry',name:'',phone:'',carNo:'',carModel:'',work:'',quote:'',memo:'',parts:'none',status:'open'};
- if(!S.form.parts)S.form.parts='none';
+ if(!S.form.parts||S.form.parts==='none')S.form.parts='need';
  go('form');
 }
 function form(){
@@ -334,7 +337,7 @@ function form(){
        el('div',{class:'two'},fld('차량번호','carNo',{placeholder:'12가3456',autocomplete:'off'}),fld('차종','carModel',{placeholder:'예: 쏘렌토',autocomplete:'off'})),
        fld('작업내용','work',{placeholder:'예: 엔진오일 / 타이어 235/55R19 4본'},true),
        fld('견적 (원)','quote',{inputmode:'numeric',placeholder:'숫자만'}),
-       el('div',{class:'f'},el('span',null,'부품 (타이어·필터 등)'),pick('parts',[['none','재고 있음·불필요'],['need','주문 필요'],['ordered','주문함'],['arrived','도착']]))],
+       el('div',{class:'f'},el('span',null,'부품 (타이어·필터 등)'),pick('parts',[['need','주문 필요'],['ordered','주문완료'],['arrived','도착']]))],
   el('label',{class:'f'},el('span',null,inq?'메모':'요청·메모'),el('textarea',{oninput:e=>f.memo=e.target.value},f.memo||'')),
   S.err?el('p',{class:'err',role:'alert'},S.err):null,
   el('button',{class:'btn pri',style:'width:100%',disabled:S.dbOk===false,onclick:save},conv?'확정 예약으로 저장':edit?'수정 저장':'저장'));
@@ -561,7 +564,7 @@ async function capSave(){
  const C=S.cap,pick=(C.items||[]).filter(r=>r.on&&!r.dup),mg=(C.items||[]).filter(r=>r.dup&&r.merge&&r.mergeOn);if((!pick.length&&!mg.length)||C.busy)return;C.busy=true;render(true);let ok=0,skip=0,fix=0,dateTo=pick.concat(mg).map(r=>r.date).sort()[0];
  for(const r of mg){try{await fb.update('reservations/'+r.merge.id,Object.assign({},r.merge.upd,{updatedBy:S.me.name,updatedAt:new Date().toISOString()}));logAct('수정',r.merge.id,Object.assign({},r.merge.o,r.merge.upd),r.merge.o);fix++;r.mergeOn=false;r.merge=null}catch(e){}}const cnt={};const have=await existingFor(pick.map(r=>r.date));
  for(const r of pick){if(sameResv(r,have[r.date]||[])){skip++;continue}const id=fb.newId('reservations');const now=new Date().toISOString();
-  const data={date:r.date,time:r.time,platform:C.platform,kind:'resv',name:r.name,phone:r.phone,carNo:r.carNo,carModel:r.carModel,work:r.work,quote:r.quote?Number(r.quote):'',memo:r.memo,parts:'none',status:'open',createdBy:S.me.name,createdAt:now,updatedBy:S.me.name,updatedAt:now,via:'capture'};
+  const data={date:r.date,time:r.time,platform:C.platform,kind:'resv',name:r.name,phone:r.phone,carNo:r.carNo,carModel:r.carModel,work:r.work,quote:r.quote?Number(r.quote):'',memo:r.memo,parts:'need',status:'open',createdBy:S.me.name,createdAt:now,updatedBy:S.me.name,updatedAt:now,via:'capture'};
   try{await fb.set('reservations/'+id,data);logAct('등록',id,data,null);ok++;cnt[r.date]=(cnt[r.date]||0)+1;(have[r.date]=have[r.date]||[]).push(data)}catch(e){}}
  C.busy=false;
  if(ok+skip===pick.length){S.cap=null;S.toast=(fix?'이미 등록된 '+fix+'건의 빠진 정보를 채웠습니다 · ':'')+(ok?ok+'건 저장했습니다 · '+Object.keys(cnt).sort().map(d=>Number(d.slice(5,7))+'/'+Number(d.slice(8))+' '+cnt[d]+'건').join(', '):(fix?'':'새로 저장한 건이 없습니다'))+(skip?' · 이미 등록된 '+skip+'건은 건너뜀':'');go('list',{date:dateTo},true)}else{C.err=(pick.length-ok-skip)+'건을 저장하지 못했습니다. 다시 시도해 주세요.';C.items.forEach(r=>{if(r.on)r.on=false});render(true)}
@@ -634,7 +637,7 @@ function stopAll(){S.meLoaded=false;[unsubR,unsubS,unsubMe,unsubL].forEach(u=>u&
 // 지난 기록 자동 정리 — 완료된 예약은 7일, 그 밖(미시공·취소·전화문의)은 14일이 지나면 삭제. 기기당 하루 한 번
 let pruned=false;
 async function prune(){
- if(pruned||!S.me||!fb)return;pruned=true;const today=ymd(new Date());
+ if(pruned||!S.me||!fb||S.me.role!=='owner')return;pruned=true;const today=ymd(new Date());
  try{if(localStorage.getItem('te_prune')===today)return}catch(e){}
  const c7=addDays(today,-7),c14=addDays(today,-14),ids=new Set();
  const keep=r=>r.kind!=='inquiry'&&r.status==='open'&&!r.time; // 일정 미확정 건은 희망일이 지나도 지우지 않는다
