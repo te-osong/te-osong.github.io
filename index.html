@@ -21,6 +21,15 @@ button{cursor:pointer;border:0;background:none}
 .bar{display:flex;align-items:center;gap:10px;padding:18px 20px 12px}
 .bar h1{font-size:21px;margin:0;font-weight:800;flex:1}
 .bar h1.shop{min-width:0;line-height:1.2}.bar h1.shop span{display:block;white-space:nowrap}.bar h1.shop .br{color:var(--brand-ink)}
+.rc2{display:flex;align-items:center;gap:10px;padding:11px 14px;margin-bottom:8px;border-radius:16px}
+.rcb{flex:1;min-width:0;text-align:left}
+.rcb .l1{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.rcb .tm{font-size:19px;font-weight:800;white-space:nowrap}
+.rcb .l2{font-size:16px;font-weight:700;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rcb .l3{display:flex;flex-wrap:wrap;column-gap:10px;font-size:14.5px;color:var(--sub);margin-top:2px}
+.rcb .l3 b{color:var(--brand-ink);white-space:nowrap}.rcb .l3 span{white-space:nowrap}
+.rc2.cancel .tm,.rc2.cancel .l2{text-decoration:line-through;opacity:.55}
+.okb{flex:none;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);font-weight:800;font-size:14px;white-space:nowrap}
 .who{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 20px 12px}
 .who .me{font-size:15px;white-space:nowrap}
 .who .role{display:inline-block;font-size:12.5px;font-weight:800;padding:2px 8px;border-radius:8px;background:var(--line);color:var(--ink)}
@@ -167,7 +176,7 @@ function home(){
  v.push(el('h2',{class:'sec'},'최근 3일 전화문의 ('+inq.length+'건)'));
  v.push(el('div',{class:'card'},inq.length?inq.slice(0,6).map(rowLine):el('div',{class:'empty'},'기록된 문의가 없습니다'),
   inqAll.length?el('button',{class:'row',style:'justify-content:center;font-weight:800;color:var(--brand-ink)',onclick:()=>go('inq')},'전화문의 전체 보기 ('+inqAll.length+'건)'):null));
- v.push(el('p',{class:'foot'},'고객 정보가 들어 있습니다. 이 주소를 외부에 공유하지 마세요.'));
+ v.push(el('p',{class:'foot'},'완료된 예약은 7일, 그 밖의 기록은 14일이 지나면 자동으로 지워집니다. 고객 정보가 들어 있으니 이 주소를 외부에 공유하지 마세요.'));
  v.push(el('button',{class:'fab',onclick:()=>openForm()},'＋ 예약 입력'));
  return v;
 }
@@ -194,7 +203,7 @@ function inq(){
  const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('home'))},'←'),el('h1',null,'전화문의 전체'))];
  const rows=sortRows(S.rows.filter(r=>r.kind==='inquiry')).reverse();
  v.push(el('div',{class:'card'},rows.length?rows.map(rowLine):el('div',{class:'empty'},'기록된 문의가 없습니다')));
- v.push(el('p',{class:'foot'},'최근 90일 기록입니다. 문의를 누르면 내용을 보고 예약으로 전환할 수 있습니다.'));
+ v.push(el('p',{class:'foot'},'전화문의는 2주가 지나면 자동으로 지워집니다. 문의를 누르면 내용을 보고 예약으로 전환할 수 있습니다.'));
  return v;
 }
 
@@ -220,20 +229,12 @@ function list(){
 function statusText(r){return r.kind==='inquiry'?'단순문의':r.status==='done'?'작업 완료':r.status==='cancel'?'예약 취소':''}
 function resCard(r){
  const st=statusText(r);
- const c=el('div',{class:'card rc'+(r.status==='done'?' done':'')});
- const open=el('button',{class:'rc',onclick:()=>go('detail',{id:r.id})},
-  el('div',{class:'top'},el('span',null,fmtTime(r.time)),badge(r.platform),partBadge(r),st?el('span',{class:'badge',style:'background:var(--bg);color:var(--sub)'},st):null),
-  el('div',{class:'work'},r.work||'(작업내용 없음)'),
-  r.quote!==''&&r.quote!=null?el('div',{class:'memo'},'견적 '+won(r.quote)):null,
-  r.memo?el('div',{class:'memo'},r.memo):null,
-  el('hr'),
-  el('div',{class:'plate'},r.carNo||'차량번호 미입력'),
-  el('div',{class:'who'},r.carModel||''),
-  el('div',{class:'who'},[r.name,r.phone].filter(Boolean).join(' ')));
- c.append(open);
- if(r.kind!=='inquiry'&&r.status==='open')c.append(el('div',{class:'btns'},
-  el('button',{class:'btn',onclick:()=>ask('예약을 취소할까요?',fmtTime(r.time)+' '+(r.work||''),'예약 취소',()=>setStatus(r,'cancel'))},'예약 취소'),
-  el('button',{class:'btn pri',onclick:()=>setStatus(r,'done')},'작업 완료')));
+ const c=el('div',{class:'card rc2'+(r.status==='done'?' done':'')+(r.status==='cancel'?' cancel':'')});
+ c.append(el('button',{class:'rcb',onclick:()=>go('detail',{id:r.id})},
+  el('div',{class:'l1'},el('span',{class:'tm'},r.time?fmtTime(r.time):'시간 미정'),badge(r.platform,true),partBadge(r,true),st?el('span',{class:'badge',style:'background:var(--bg);color:var(--sub)'},st):null),
+  el('div',{class:'l2'},r.work||'(작업내용 없음)'),
+  el('div',{class:'l3'},el('b',null,(r.carNo||'차량번호 없음')+(r.carModel?'('+r.carModel+')':'')),(r.name||r.phone)?el('span',null,(r.name||'')+(r.phone?'('+r.phone+')':'')):null)));
+ if(r.kind!=='inquiry'&&r.status==='open')c.append(el('button',{class:'okb','aria-label':'작업 완료로 표시',onclick:()=>setStatus(r,'done')},'완료'));
  return c;
 }
 
@@ -516,10 +517,22 @@ window.addEventListener('popstate',e=>{const st=e.state||{};NAV.depth=Math.max(0
  render(true);window.scrollTo(0,0)});
 function fail(m){S.err=m;render(true)}
 function stopAll(){[unsubR,unsubS,unsubMe,unsubL].forEach(u=>u&&u());unsubR=unsubS=unsubMe=unsubL=null;S.rows=[];S.staff=[];S.logs=[];S.me=null;S.loaded=false}
+// 지난 기록 자동 정리 — 완료된 예약은 7일, 그 밖(미시공·취소·전화문의)은 14일이 지나면 삭제. 기기당 하루 한 번
+let pruned=false;
+async function prune(){
+ if(pruned||!S.me||!fb)return;pruned=true;const today=ymd(new Date());
+ try{if(localStorage.getItem('te_prune')===today)return}catch(e){}
+ const c7=addDays(today,-7),c14=addDays(today,-14),ids=new Set();
+ S.rows.forEach(r=>{if(r.date<c14||(r.date<c7&&r.status==='done'&&r.kind!=='inquiry'))ids.add(r.id)});
+ try{(await fb.listBelow('reservations','date',c14)).forEach(r=>ids.add(r.id))}catch(e){}
+ let n=0;for(const id of ids){try{await fb.del('reservations/'+id);n++}catch(e){}}
+ try{localStorage.setItem('te_prune',today)}catch(e){}
+ if(n)try{await fb.add('logs',{at:new Date().toISOString(),uid:S.user.uid,name:S.me.name,action:'자동정리',resvId:'',summary:'지난 예약 '+n+'건 자동 삭제 (완료 7일·그 외 14일 경과)',changes:[]})}catch(e){}
+}
 function startData(){
  if(unsubR)return;
  const timer=setTimeout(()=>{if(!S.loaded){S.stale=true;S.loaded=true;render()}},10000);
- unsubR=fb.listenFrom('reservations','date',addDays(ymd(new Date()),-90),rows=>{clearTimeout(timer);S.rows=rows;S.loaded=true;S.stale=false;S.dbOk=true;render()},()=>{clearTimeout(timer);S.dbOk=false;S.loaded=true;render()});
+ unsubR=fb.listenFrom('reservations','date',addDays(ymd(new Date()),-20),rows=>{clearTimeout(timer);S.rows=rows;S.loaded=true;S.stale=false;S.dbOk=true;render();prune()},()=>{clearTimeout(timer);S.dbOk=false;S.loaded=true;render()});
  if(S.me.role==='owner'&&!unsubS){unsubS=fb.listenCol('staff',rows=>{S.staff=rows;render()},()=>{});unsubL=fb.listenFrom('logs','at',new Date(Date.now()-60*864e5).toISOString(),rows=>{S.logs=rows;if(S.view==='logs')render()},()=>{})}
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.install=e;if(S.view==='home')render()});

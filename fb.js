@@ -24,6 +24,7 @@ export function create(cfg){
     listenFrom(c,field,from,cb,err){return onSnapshot(query(col(c),where(field,'>=',from)),s=>cb(rows(s)),e=>err&&err(e))},
     // 서버에서 직접 조회(화면에 떠 있는 목록과 무관하게 최신 상태 확인용)
     async listWhere(c,field,value){const s=await getDocs(query(col(c),where(field,'==',value)));return rows(s)},
+    async listBelow(c,field,value){const s=await getDocs(query(col(c),where(field,'<',value)));return rows(s)},
     async get(path){const s=await getDoc(ref(path));return s.exists()?{...s.data(),id:s.id}:null},
     async set(path,data){await setDoc(ref(path),clean(data))},
     async add(c,data){await setDoc(doc(col(c)),clean(data))},
