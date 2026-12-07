@@ -188,7 +188,7 @@ function home(){
   el('div',{class:'who'},own?el('button',{onclick:()=>go('logs')},'작업기록'):null,own?el('button',{onclick:()=>go('staff')},'사용자관리'+(pend?'('+pend+')':'')):null,
    el('button',{class:'me',style:'color:var(--ink)','aria-label':'내 비밀번호 변경',onclick:pwSheet},(S.me?S.me.name:'')+'('+(own?'운영자':'사용자')+')'),el('button',{style:'color:var(--sub)',onclick:()=>ask('로그아웃할까요?',S.me?S.me.name+' 님':'','로그아웃',()=>fb.signOut())},'로그아웃'))];
  const box=el('div',{class:'card',id:'sres'});
- const inp=el('input',{class:'search',type:'search',placeholder:'차량번호·이름·연락처 검색',value:S.q,'aria-label':'예약 검색',oninput:e=>{S.q=e.target.value;fillSearch(box)}});
+ const inp=el('input',{class:'search',type:'search',placeholder:'차량번호·이름·연락처·키워드 등 검색',value:S.q,'aria-label':'예약 검색',oninput:e=>{S.q=e.target.value;fillSearch(box)}});
  v.push(el('div',{style:'margin:0 16px 12px'},inp)); v.push(box); fillSearch(box);
  notes(v); installCard(v);
  v.push(el('div',{class:'grid2'},
@@ -222,10 +222,16 @@ function rowLine(r){
   el('span',{class:'t'},r.kind==='inquiry'?r.date.slice(5).replace('-','/'):(r.time||'미정')),badge(r.platform,true),partBadge(r,true),w,
   r.kind==='inquiry'&&r.quote!==''&&r.quote!=null?el('b',null,won(r.quote)):null,el('span',{class:'arr'},'›'));
 }
+// 검색: 띄어 쓴 낱말이 모두 들어 있는 예약. 차량번호·이름·연락처뿐 아니라 작업내용·차종·메모도 본다.
+// 띄어쓰기·하이픈·슬래시·R은 무시하고 비교하므로 "245 45 18", "2454518", "245/45R18"이 모두 같은 사이즈로 찾아진다.
+const sq=x=>String(x||'').toLowerCase().replace(/[\s\-\/·().,_]/g,'');
 function fillSearch(box){
- box.replaceChildren();const q=S.q.trim().replace(/-/g,'');
- box.style.display=q?'':'none';if(!q)return;
- const hit=sortRows(S.rows.filter(r=>[r.carNo,r.name,(r.phone||'').replace(/-/g,''),r.carModel].some(x=>x&&String(x).includes(q)))).reverse().slice(0,20);
+ box.replaceChildren();const raw=S.q.trim();
+ box.style.display=raw?'':'none';if(!raw)return;
+ const nr=x=>x.replace(/(\d)z?r(?=\d)/g,'$1'); // 245/45R18 → 2454518
+ const toks=raw.split(/\s+/).map(x=>nr(sq(x))).filter(Boolean), whole=nr(sq(raw));
+ const hit=sortRows(S.rows.filter(r=>{const hay=nr(sq([r.carNo,r.name,r.phone,r.carModel,r.work,r.memo,(P[r.platform]||{}).n].join(' ')));
+  return toks.every(t=>hay.includes(t))||hay.includes(whole)})).reverse().slice(0,30);
  if(!hit.length){box.append(el('div',{class:'empty'},'일치하는 기록이 없습니다'));return}
  hit.forEach(r=>{const b=rowLine(r);b.querySelector('.t').textContent=r.date.slice(5).replace('-','/');box.append(b)});
 }
