@@ -20,7 +20,7 @@ button{cursor:pointer;border:0;background:none}
 .app{max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:96px}
 .bar{display:flex;align-items:center;gap:10px;padding:18px 20px 12px}
 .bar h1{font-size:21px;margin:0;font-weight:800;flex:1}
-.bar h1.shop{min-width:0;line-height:1.2}.bar h1.shop span{display:block;white-space:nowrap}.bar h1.shop .br{color:var(--brand-ink)}
+.bar h1.shop{min-width:0;line-height:1.2;white-space:nowrap}.bar h1.shop span{white-space:nowrap}.bar h1.shop .br{color:var(--brand-ink);margin-left:6px}
 .rc2{display:flex;align-items:center;gap:10px;padding:11px 14px;margin-bottom:8px;border-radius:16px}
 .rcb{flex:1;min-width:0;text-align:left}
 .rcb .l1{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -30,12 +30,9 @@ button{cursor:pointer;border:0;background:none}
 .rcb .l3 b{color:var(--brand-ink);white-space:nowrap}.rcb .l3 span{white-space:nowrap}
 .rc2.cancel .tm,.rc2.cancel .l2{text-decoration:line-through;opacity:.55}
 .okb{flex:none;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);font-weight:800;font-size:14px;white-space:nowrap}
-.who{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 20px 12px}
-.who .me{font-size:15px;white-space:nowrap}
-.who .role{display:inline-block;font-size:12.5px;font-weight:800;padding:2px 8px;border-radius:8px;background:var(--line);color:var(--ink)}
-.who .role.own{background:var(--brand);color:#fff}
-.who .menu{display:flex;gap:14px;flex-wrap:wrap}
-.who .menu button{font-weight:700;font-size:14.5px;color:var(--brand-ink);padding:6px 0;white-space:nowrap}
+.who{display:flex;align-items:center;gap:12px;margin:0 20px 10px;white-space:nowrap;font-size:14px;overflow:hidden}
+.who button{font-weight:800;font-size:14px;color:var(--brand-ink);padding:6px 0;white-space:nowrap}
+.who .me{font-weight:800;margin-left:auto}
 .bar .back{font-size:24px;width:40px;height:40px;border-radius:12px;margin-left:-8px}
 .bar .txt{font-weight:700;color:var(--brand-ink);padding:8px 4px}
 .note{margin:0 16px 12px;padding:12px 14px;border-radius:14px;background:var(--warn-bg);color:var(--warn);font-size:14px;font-weight:600}
@@ -151,9 +148,9 @@ function home(){
  const t=dayRows(today).filter(active), n=dayRows(tmr).filter(active);
  const stat=(title,d,cnt)=>{const [y,m,dd]=d.split('-').map(Number);return el('button',{class:'card stat2','aria-label':title+' '+cnt+'건',onclick:()=>go('list',{date:d})},el('span',{class:'st'},title),el('span',{class:'sn'},cnt),el('span',{class:'sd'},m+'월 '+dd+'일 ('+DW[new Date(y,m-1,dd).getDay()]+')'))};
  const own=S.me&&S.me.role==='owner', pend=S.staff.filter(x=>x.status==='pending').length;
- const v=[el('div',{class:'bar',style:'padding-bottom:6px'},shopTitle()),
-  el('div',{class:'who'},el('span',{class:'me'},el('b',null,S.me?S.me.name:''),' ',el('span',{class:'role'+(own?' own':'')},own?'운영자':'사용자')),
-   el('span',{class:'menu'},own?el('button',{onclick:()=>go('logs')},'작업기록 보기'):null,own?el('button',{onclick:()=>go('staff')},'사용자 관리'+(pend?' ('+pend+')':'')):null,el('button',{style:'color:var(--sub)',onclick:()=>ask('로그아웃할까요?',S.me?S.me.name+' 님':'','로그아웃',()=>fb.signOut())},'로그아웃')))];
+ const v=[el('div',{class:'bar',style:'padding-bottom:2px'},shopTitle()),
+  el('div',{class:'who'},own?el('button',{onclick:()=>go('logs')},'작업기록'):null,own?el('button',{onclick:()=>go('staff')},'사용자관리'+(pend?'('+pend+')':'')):null,
+   el('span',{class:'me'},(S.me?S.me.name:'')+'('+(own?'운영자':'사용자')+')'),el('button',{style:'color:var(--sub)',onclick:()=>ask('로그아웃할까요?',S.me?S.me.name+' 님':'','로그아웃',()=>fb.signOut())},'로그아웃'))];
  const box=el('div',{class:'card',id:'sres'});
  const inp=el('input',{class:'search',type:'search',placeholder:'차량번호·이름·연락처 검색',value:S.q,'aria-label':'예약 검색',oninput:e=>{S.q=e.target.value;fillSearch(box)}});
  v.push(el('div',{style:'margin:0 16px 12px'},inp)); v.push(box); fillSearch(box);
