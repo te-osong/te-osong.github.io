@@ -126,6 +126,9 @@ function home(){
  const t=dayRows(today).filter(active), n=dayRows(tmr).filter(active);
  const left=t.filter(r=>r.status!=='done').length;
  const v=[el('div',{class:'bar'},shopTitle(),S.me&&S.me.role==='owner'?el('button',{class:'txt',onclick:()=>go('logs')},'기록'):null,S.me&&S.me.role==='owner'?el('button',{class:'txt',onclick:()=>go('staff')},'직원'+(S.staff.filter(x=>x.status==='pending').length?' ●':'')):null,el('button',{class:'txt',style:'color:var(--sub)',onclick:()=>ask('로그아웃할까요?',S.me?S.me.name+' 님':'','로그아웃',()=>fb.signOut())},'로그아웃'))];
+ const box=el('div',{class:'card',id:'sres'});
+ const inp=el('input',{class:'search',type:'search',placeholder:'검색: 차량번호·이름·연락처 (예: 1979, 김, 9261)',value:S.q,'aria-label':'예약 검색',oninput:e=>{S.q=e.target.value;fillSearch(box)}});
+ v.push(el('div',{style:'margin:0 16px 12px'},inp)); v.push(box); fillSearch(box);
  notes(v); installCard(v);
  v.push(el('div',{class:'grid2'},
   el('button',{class:'card stat',onclick:()=>go('list',{date:today})},el('h2',null,'오늘 예약'),el('p',null,fmtDate(today)+' · 미완료 '+left+'건'),el('span',{class:'num'},t.length),el('span',{class:'cap'},'눌러서 세부 보기')),
@@ -137,10 +140,6 @@ function home(){
  const inq=sortRows(S.rows.filter(r=>r.kind==='inquiry'&&r.date>=addDays(today,-7))).reverse().slice(0,8);
  v.push(el('h2',{class:'sec'},'최근 7일 단순문의 (안내 견적 확인용)'));
  v.push(el('div',{class:'card'},inq.length?inq.map(rowLine):el('div',{class:'empty'},'기록된 문의가 없습니다')));
- v.push(el('h2',{class:'sec'},'차량번호·이름·연락처 검색'));
- const box=el('div',{class:'card',id:'sres'});
- const inp=el('input',{class:'search',type:'search',placeholder:'예: 1979, 김, 9261',value:S.q,'aria-label':'예약 검색',oninput:e=>{S.q=e.target.value;fillSearch(box)}});
- v.push(el('div',{style:'margin:0 16px 12px'},inp)); v.push(box); fillSearch(box);
  v.push(el('p',{class:'foot'},'스마트플레이스·스마트스토어·마이클·온라인렌탈 예약은 아직 자동 수집되지 않습니다. 지금은 각 앱에서 본 예약을 여기에 옮겨 적어야 합니다. 고객 정보가 들어 있으니 이 주소를 외부에 공유하지 마세요.'));
  v.push(el('button',{class:'fab',onclick:()=>openForm()},'＋ 예약·문의 입력'));
  return v;
@@ -153,7 +152,7 @@ function rowLine(r){
 }
 function fillSearch(box){
  box.replaceChildren();const q=S.q.trim().replace(/-/g,'');
- if(!q){box.append(el('div',{class:'empty'},'검색어를 입력하면 지난 기록이 나옵니다'));return}
+ box.style.display=q?'':'none';if(!q)return;
  const hit=sortRows(S.rows.filter(r=>[r.carNo,r.name,(r.phone||'').replace(/-/g,''),r.carModel].some(x=>x&&String(x).includes(q)))).reverse().slice(0,20);
  if(!hit.length){box.append(el('div',{class:'empty'},'일치하는 기록이 없습니다'));return}
  hit.forEach(r=>{const b=rowLine(r);b.querySelector('.t').textContent=r.date.slice(5).replace('-','/');box.append(b)});
