@@ -39,7 +39,17 @@ export function create(cfg){
       let last;
       for(const m of models){
         try{const model=getGenerativeModel(ai,{model:m,generationConfig:{responseMimeType:'application/json',responseSchema:schema,temperature:0}});
-          const r=await model.generateContent(parts);const j=JSON.parse(r.response.text());return Array.isArray(j.items)?j.items:[]}
+          const r=await model.generateContent(parts);
+          const c=(r.response.candidates||[])[0]||{}, fr=String(c.finishReason||''), pf=r.response.promptFeedback||{};
+          if(pf.blockReason)throw new Error('blocked:'+pf.blockReason);
+          let t='';try{t=r.response.text()}catch(e){throw new Error('blocked:'+(fr||'no-text'))}
+          let j;try{j=JSON.parse(t)}catch(e){
+            // 내용이 많아 답이 중간에 끊긴 경우: 끝까지 온 건만 살린다
+            const k=t.lastIndexOf('}');let ok=null;
+            for(let i=k;i>0&&!ok;i=t.lastIndexOf('}',i-1)){try{ok=JSON.parse(t.slice(0,i+1)+']}')}catch(_){}}
+            if(ok&&Array.isArray(ok.items)&&ok.items.length){ok.items.partial=true;return ok.items}
+            throw new Error('cut:'+(fr||'json'))}
+          const items=Array.isArray(j.items)?j.items:[];if(/MAX_TOKENS/i.test(fr))items.partial=true;return items}
         catch(e){last=e}
       }
       throw last||new Error('ai');
