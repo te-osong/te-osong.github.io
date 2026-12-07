@@ -21,6 +21,12 @@ button{cursor:pointer;border:0;background:none}
 .bar{display:flex;align-items:center;gap:10px;padding:18px 20px 12px}
 .bar h1{font-size:21px;margin:0;font-weight:800;flex:1}
 .bar h1.shop{min-width:0;line-height:1.2}.bar h1.shop span{display:block;white-space:nowrap}.bar h1.shop .br{color:var(--brand-ink)}
+.who{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 20px 12px}
+.who .me{font-size:15px;white-space:nowrap}
+.who .role{display:inline-block;font-size:12.5px;font-weight:800;padding:2px 8px;border-radius:8px;background:var(--line);color:var(--ink)}
+.who .role.own{background:var(--brand);color:#fff}
+.who .menu{display:flex;gap:14px;flex-wrap:wrap}
+.who .menu button{font-weight:700;font-size:14.5px;color:var(--brand-ink);padding:6px 0;white-space:nowrap}
 .bar .back{font-size:24px;width:40px;height:40px;border-radius:12px;margin-left:-8px}
 .bar .txt{font-weight:700;color:var(--brand-ink);padding:8px 4px}
 .note{margin:0 16px 12px;padding:12px 14px;border-radius:14px;background:var(--warn-bg);color:var(--warn);font-size:14px;font-weight:600}
@@ -135,7 +141,10 @@ function home(){
  const today=ymd(new Date()), tmr=addDays(today,1);
  const t=dayRows(today).filter(active), n=dayRows(tmr).filter(active);
  const stat=(title,d,cnt)=>{const [y,m,dd]=d.split('-').map(Number);return el('button',{class:'card stat2','aria-label':title+' '+cnt+'건',onclick:()=>go('list',{date:d})},el('span',{class:'st'},title),el('span',{class:'sn'},cnt),el('span',{class:'sd'},m+'월 '+dd+'일 ('+DW[new Date(y,m-1,dd).getDay()]+')'))};
- const v=[el('div',{class:'bar'},shopTitle(),S.me&&S.me.role==='owner'?el('button',{class:'txt',onclick:()=>go('logs')},'기록'):null,S.me&&S.me.role==='owner'?el('button',{class:'txt',onclick:()=>go('staff')},'직원'+(S.staff.filter(x=>x.status==='pending').length?' ●':'')):null,el('button',{class:'txt',style:'color:var(--sub)',onclick:()=>ask('로그아웃할까요?',S.me?S.me.name+' 님':'','로그아웃',()=>fb.signOut())},'로그아웃'))];
+ const own=S.me&&S.me.role==='owner', pend=S.staff.filter(x=>x.status==='pending').length;
+ const v=[el('div',{class:'bar',style:'padding-bottom:6px'},shopTitle()),
+  el('div',{class:'who'},el('span',{class:'me'},el('b',null,S.me?S.me.name:''),' ',el('span',{class:'role'+(own?' own':'')},own?'운영자':'사용자')),
+   el('span',{class:'menu'},own?el('button',{onclick:()=>go('logs')},'작업기록 보기'):null,own?el('button',{onclick:()=>go('staff')},'사용자 관리'+(pend?' ('+pend+')':'')):null,el('button',{style:'color:var(--sub)',onclick:()=>ask('로그아웃할까요?',S.me?S.me.name+' 님':'','로그아웃',()=>fb.signOut())},'로그아웃')))];
  const box=el('div',{class:'card',id:'sres'});
  const inp=el('input',{class:'search',type:'search',placeholder:'차량번호·이름·연락처 검색',value:S.q,'aria-label':'예약 검색',oninput:e=>{S.q=e.target.value;fillSearch(box)}});
  v.push(el('div',{style:'margin:0 16px 12px'},inp)); v.push(box); fillSearch(box);
@@ -291,7 +300,7 @@ async function save(){
  const data={date:f.date,time:f.time||'',platform:P[f.platform]?f.platform:'phone',kind:(f.platform==='phone'&&f.kind==='inquiry')?'inquiry':'resv',parts:PARTS[f.parts]?f.parts:'none',name:(f.name||'').trim(),phone:(f.phone||'').trim(),carNo:(f.carNo||'').replace(/\s/g,''),carModel:(f.carModel||'').trim(),work:f.work.trim(),quote:q===''?'':Number(q),memo:(f.memo||'').trim(),status:f.status||'open',createdBy:f.createdBy||S.me.name,createdAt:f.createdAt||new Date().toISOString(),updatedBy:S.me.name,updatedAt:new Date().toISOString()};
  saving=true;
  try{const rid=f.id||fb.newId('reservations');const before=f.id?S.rows.find(x=>x.id===f.id):null;await fb.set('reservations/'+rid,data);logAct(before?'수정':'등록',rid,data,before);S.form=null;go('list',{date:data.date},true)}
- catch(e){fail(e&&e.code==='permission-denied'?'저장 권한이 없습니다. 승인된 직원만 저장할 수 있습니다.':'저장에 실패했습니다. 잠시 후 다시 시도하세요.')}
+ catch(e){fail(e&&e.code==='permission-denied'?'저장 권한이 없습니다. 승인된 사용자만 저장할 수 있습니다.':'저장에 실패했습니다. 잠시 후 다시 시도하세요.')}
  saving=false;
 }
 async function setStatus(r,s){if(!fb)return;try{await fb.update('reservations/'+r.id,{status:s,updatedBy:S.me.name,updatedAt:new Date().toISOString()});logAct('상태변경',r.id,Object.assign({},r,{status:s}),r)}catch(e){ask('변경하지 못했습니다','잠시 후 다시 시도하세요.',null)}}
@@ -322,14 +331,14 @@ function login(){
  const up=AUTH.mode==='up';
  const f=(label,key,attrs)=>el('label',{class:'f'},el('span',null,label),el('input',Object.assign({value:AUTH[key],oninput:e=>AUTH[key]=e.target.value},attrs)));
  return [el('div',{class:'bar'},el('h1',null,'타이어이글스 예약')),
-  el('div',{class:'card'},el('h2',{style:'margin:0 0 4px;font-size:19px'},up?'직원 등록 신청':'직원 로그인'),
-   el('p',{style:'margin:0 0 16px;color:var(--sub);font-size:14px'},up?'신청 후 사장님이 승인하면 예약을 볼 수 있습니다.':'등록할 때 정한 이름과 비밀번호 4자리를 넣어 주세요.'),
+  el('div',{class:'card'},el('h2',{style:'margin:0 0 4px;font-size:19px'},up?'사용자 등록 신청':'사용자 로그인'),
+   el('p',{style:'margin:0 0 16px;color:var(--sub);font-size:14px'},up?'신청 후 운영자가 승인하면 예약을 볼 수 있습니다.':'등록할 때 정한 이름과 비밀번호 4자리를 넣어 주세요.'),
    f('이름','name',{autocomplete:'username',placeholder:'예: 홍길동'}),
    f('비밀번호 4자리 (숫자)','pin',{type:'password',inputmode:'numeric',maxlength:'4',autocomplete:up?'new-password':'current-password'}),
    up?f('비밀번호 확인','pin2',{type:'password',inputmode:'numeric',maxlength:'4',autocomplete:'new-password'}):null,
    S.err?el('p',{class:'err',role:'alert'},S.err):null,
    el('button',{class:'btn pri',style:'width:100%',disabled:AUTH.busy,onclick:doAuth},AUTH.busy?'처리 중…':up?'등록 신청':'로그인'),
-   el('button',{class:'btn',style:'width:100%;margin-top:10px',onclick:()=>{AUTH.mode=up?'in':'up';S.err='';render(true)}},up?'이미 등록했어요 · 로그인':'처음이에요 · 직원 등록 신청'))];
+   el('button',{class:'btn',style:'width:100%;margin-top:10px',onclick:()=>{AUTH.mode=up?'in':'up';S.err='';render(true)}},up?'이미 등록했어요 · 로그인':'처음이에요 · 사용자 등록 신청'))];
 }
 async function doAuth(){
  if(AUTH.busy)return;const name=AUTH.name.trim().replace(/\s+/g,''),pin=AUTH.pin.trim();
@@ -355,15 +364,15 @@ function pending(){
  const out=S.me&&S.me.status==='out';
  return [el('div',{class:'bar'},el('h1',null,'타이어이글스 예약')),
   el('div',{class:'card'},el('h2',{style:'margin:0 0 6px;font-size:19px'},S.me?(out?'사용이 중지된 계정입니다':'승인 대기 중'):'등록 정보를 확인하는 중…'),
-   el('p',{style:'margin:0 0 16px;color:var(--sub)'},S.me?(out?'사장님께 문의하세요.':S.me.name+' 님, 사장님이 승인하면 이 화면이 자동으로 예약 화면으로 바뀝니다.'):'잠시만 기다려 주세요.'),
+   el('p',{style:'margin:0 0 16px;color:var(--sub)'},S.me?(out?'운영자에게 문의하세요.':S.me.name+' 님, 운영자가 승인하면 이 화면이 자동으로 예약 화면으로 바뀝니다.'):'잠시만 기다려 주세요.'),
    el('button',{class:'btn',style:'width:100%',onclick:()=>fb.signOut()},'로그아웃'))];
 }
 function staff(){
- const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('home'))},'←'),el('h1',null,'직원 관리'))];
+ const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('home'))},'←'),el('h1',null,'사용자 관리'))];
  const lab={pending:'승인 대기',active:'사용 중',out:'중지'};
  const rows=S.staff.slice().sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||a.name.localeCompare(b.name));
  const c=el('div',{class:'card'});
- if(!rows.length)c.append(el('div',{class:'empty'},'등록된 직원이 없습니다'));
+ if(!rows.length)c.append(el('div',{class:'empty'},'등록된 사용자가 없습니다'));
  rows.forEach(m=>{
   const acts=el('span',{style:'display:flex;gap:6px'});
   if(m.role!=='owner'){
@@ -371,10 +380,10 @@ function staff(){
    if(m.status==='active')acts.append(el('button',{class:'btn',style:'padding:8px 12px;font-size:14px',onclick:()=>ask(m.name+' 님 사용을 중지할까요?','중지하면 예약을 볼 수 없습니다.','중지',()=>setStaff(m,'out'))},'중지'));
    if(m.status==='pending')acts.append(el('button',{class:'btn red',style:'padding:8px 12px;font-size:14px',onclick:()=>setStaff(m,'out')},'거절'));
   }
-  c.append(el('div',{class:'row'},el('span',{class:'w'},el('b',null,m.name),' ',el('small',null,m.role==='owner'?'운영자':lab[m.status]||m.status)),acts));
+  c.append(el('div',{class:'row'},el('span',{class:'w'},el('b',null,m.name),' ',el('small',null,m.role==='owner'?'운영자':'사용자 · '+(lab[m.status]||m.status))),acts));
  });
  v.push(c);
- v.push(el('p',{class:'foot'},'직원이 앱 주소에서 "직원 등록 신청"을 하면 여기에 승인 대기로 나타납니다. 비밀번호를 잊은 직원은 다른 이름(예: 이름2)으로 다시 신청하게 하고, 예전 이름은 중지하세요.'));
+ v.push(el('p',{class:'foot'},'앱 주소에서 "사용자 등록 신청"을 하면 여기에 승인 대기로 나타납니다. 비밀번호를 잊은 사람은 다른 이름(예: 이름2)으로 다시 신청하게 하고, 예전 이름은 중지하세요.'));
  return v;
 }
 async function setStaff(m,status){try{await fb.update('staff/'+m.id,{status})}catch(e){ask('변경하지 못했습니다','잠시 후 다시 시도하세요.',null)}}
@@ -398,7 +407,7 @@ function logs(){
   v.push(el('div',{class:'card',style:'padding:14px 16px;margin-bottom:8px'},el('div',{style:'display:flex;gap:8px;align-items:center;flex-wrap:wrap'},b,el('b',null,l.name||'?'),el('span',{style:'color:var(--sub);font-size:14px'},when)),
    el('div',{style:'margin-top:6px;font-weight:600;word-break:break-all'},l.summary||''),
    (l.changes||[]).length?el('div',{style:'margin-top:4px;color:var(--sub);font-size:14px;word-break:break-all'},(l.changes||[]).map(c=>el('div',null,c))):null))});
- v.push(el('p',{class:'foot'},'등록·수정·삭제·상태변경이 자동으로 남습니다. 운영자만 볼 수 있고, 최근 60일치를 보여 줍니다.'));
+ v.push(el('p',{class:'foot'},'누가 언제 등록·수정·삭제·상태변경을 했는지 자동으로 남습니다. 운영자만 볼 수 있고, 최근 60일치를 보여 줍니다.'));
  return v;
 }
 /* ---------- 캡처로 등록(제미나이) ---------- */
