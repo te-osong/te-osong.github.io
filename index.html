@@ -159,7 +159,7 @@ function home(){
  const own=S.me&&S.me.role==='owner', pend=S.staff.filter(x=>x.status==='pending').length;
  const v=[el('div',{class:'bar',style:'padding-bottom:2px'},shopTitle()),
   el('div',{class:'who'},own?el('button',{onclick:()=>go('logs')},'작업기록'):null,own?el('button',{onclick:()=>go('staff')},'사용자관리'+(pend?'('+pend+')':'')):null,
-   el('span',{class:'me'},(S.me?S.me.name:'')+'('+(own?'운영자':'사용자')+')'),el('button',{style:'color:var(--sub)',onclick:()=>ask('로그아웃할까요?',S.me?S.me.name+' 님':'','로그아웃',()=>fb.signOut())},'로그아웃'))];
+   el('button',{class:'me',style:'color:var(--ink)','aria-label':'내 비밀번호 변경',onclick:pwSheet},(S.me?S.me.name:'')+'('+(own?'운영자':'사용자')+')'),el('button',{style:'color:var(--sub)',onclick:()=>ask('로그아웃할까요?',S.me?S.me.name+' 님':'','로그아웃',()=>fb.signOut())},'로그아웃'))];
  const box=el('div',{class:'card',id:'sres'});
  const inp=el('input',{class:'search',type:'search',placeholder:'차량번호·이름·연락처 검색',value:S.q,'aria-label':'예약 검색',oninput:e=>{S.q=e.target.value;fillSearch(box)}});
  v.push(el('div',{style:'margin:0 16px 12px'},inp)); v.push(box); fillSearch(box);
@@ -380,13 +380,15 @@ async function doAuth(){
  AUTH.busy=true;S.err='';render(true);
  try{
   if(AUTH.mode==='up'){
-   S.signing=true;
+   let taken=null;try{taken=await fb.get('aliases/'+hex(name))}catch(e){}
+   if(taken){AUTH.busy=false;return fail('이미 등록된 이름입니다. 로그인하거나 다른 이름(예: 이름2)으로 신청하세요.')}
+   S.signing=true;try{localStorage.setItem('te_name',name)}catch(e){}
    const uid=await fb.signUp(emailOf(name),pwOf(pin));
    let owner=false;
    if(!(await fb.get('meta/shop'))){try{await fb.set('meta/shop',{ownerUid:uid,name:SHOP.brand+' '+SHOP.branch,createdAt:new Date().toISOString()});owner=true}catch(e){}}
    await fb.set('staff/'+uid,{name,status:owner?'active':'pending',role:owner?'owner':'staff',createdAt:new Date().toISOString()});
    S.signing=false;
-  }else await fb.signIn(emailOf(name),pwOf(pin));
+  }else{let em=emailOf(name);try{const al=await fb.get('aliases/'+hex(name));if(al&&al.email)em=al.email}catch(e){}AUTH.typed=name;await fb.signIn(em,pwOf(pin))}
   AUTH.pin='';AUTH.pin2='';
  }catch(e){S.signing=false;const c=e&&e.code||'';
   S.err=c.includes('email-already-in-use')?'이미 등록된 이름입니다. 로그인하거나 다른 이름(예: 이름2)으로 신청하세요.':(c.includes('invalid-credential')||c.includes('wrong-password')||c.includes('user-not-found'))?'이름 또는 비밀번호가 맞지 않습니다.':c.includes('too-many-requests')?'시도가 너무 많습니다. 잠시 후 다시 해 주세요.':c.includes('network')?'인터넷 연결을 확인해 주세요.':'처리하지 못했습니다. ('+(c||'오류')+')';}
@@ -395,28 +397,64 @@ async function doAuth(){
 function pending(){
  const out=S.me&&S.me.status==='out';
  return [el('div',{class:'bar'},el('h1',null,'타이어이글스 예약')),
-  el('div',{class:'card'},el('h2',{style:'margin:0 0 6px;font-size:19px'},S.me?(out?'사용이 중지된 계정입니다':'승인 대기 중'):'등록 정보를 확인하는 중…'),
-   el('p',{style:'margin:0 0 16px;color:var(--sub)'},S.me?(out?'운영자에게 문의하세요.':S.me.name+' 님, 운영자가 승인하면 이 화면이 자동으로 예약 화면으로 바뀝니다.'):'잠시만 기다려 주세요.'),
+  el('div',{class:'card'},el('h2',{style:'margin:0 0 6px;font-size:19px'},S.me?(out?'사용이 중지된 계정입니다':'승인 대기 중'):S.meLoaded?'등록이 삭제된 계정입니다':'등록 정보를 확인하는 중…'),
+   el('p',{style:'margin:0 0 16px;color:var(--sub)'},S.me?(out?'운영자에게 문의하세요.':S.me.name+' 님, 운영자가 승인하면 이 화면이 자동으로 예약 화면으로 바뀝니다.'):S.meLoaded?'운영자가 사용자 목록에서 삭제했습니다. 다시 쓰려면 아래에서 재신청하세요.':'잠시만 기다려 주세요.'),
+   (!S.me&&S.meLoaded)?el('button',{class:'btn pri',style:'width:100%;margin-bottom:10px',onclick:reapply},'다시 등록 신청'):null,
    el('button',{class:'btn',style:'width:100%',onclick:()=>fb.signOut()},'로그아웃'))];
 }
 function staff(){
  const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('home'))},'←'),el('h1',null,'사용자 관리'))];
  const lab={pending:'승인 대기',active:'사용 중',out:'중지'};
  const rows=S.staff.slice().sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||a.name.localeCompare(b.name));
- const c=el('div',{class:'card'});
- if(!rows.length)c.append(el('div',{class:'empty'},'등록된 사용자가 없습니다'));
+ if(!rows.length)v.push(el('div',{class:'card'},el('div',{class:'empty'},'등록된 사용자가 없습니다')));
+ const sb='padding:8px 12px;font-size:14px';
  rows.forEach(m=>{
-  const acts=el('span',{style:'display:flex;gap:6px'});
+  const acts=el('div',{class:'btns',style:'margin-top:10px;flex-wrap:wrap'});
   if(m.role!=='owner'){
-   if(m.status!=='active')acts.append(el('button',{class:'btn pri',style:'padding:8px 12px;font-size:14px',onclick:()=>setStaff(m,'active')},'승인'));
-   if(m.status==='active')acts.append(el('button',{class:'btn',style:'padding:8px 12px;font-size:14px',onclick:()=>ask(m.name+' 님 사용을 중지할까요?','중지하면 예약을 볼 수 없습니다.','중지',()=>setStaff(m,'out'))},'중지'));
-   if(m.status==='pending')acts.append(el('button',{class:'btn red',style:'padding:8px 12px;font-size:14px',onclick:()=>setStaff(m,'out')},'거절'));
-  }
-  c.append(el('div',{class:'row'},el('span',{class:'w'},el('b',null,m.name),' ',el('small',null,m.role==='owner'?'운영자':'사용자 · '+(lab[m.status]||m.status))),acts));
+   if(m.status!=='active')acts.append(el('button',{class:'btn pri',style:sb,onclick:()=>setStaff(m,'active')},'승인'));
+   if(m.status==='active')acts.append(el('button',{class:'btn',style:sb,onclick:()=>ask(m.name+' 님 사용을 중지할까요?','중지하면 예약을 볼 수 없습니다. 다시 승인하면 풀립니다.','중지',()=>setStaff(m,'out'))},'중지'));
+   acts.append(el('button',{class:'btn',style:sb,onclick:()=>askInput(m.name+' 님 아이디 변경','로그인할 때 넣는 이름이 바뀝니다. 비밀번호는 그대로입니다.',m.name,'변경',n=>renameStaff(m,n))},'아이디 변경'));
+   acts.append(el('button',{class:'btn red',style:sb,onclick:()=>ask(m.name+' 님을 삭제할까요?','사용자 목록에서 지워지고 예약을 볼 수 없게 됩니다. 이 사람이 남긴 예약과 작업기록은 그대로 남습니다.','삭제',()=>delStaff(m))},'삭제'));
+  }else acts.append(el('button',{class:'btn',style:sb,onclick:pwSheet},'내 비밀번호 변경'));
+  v.push(el('div',{class:'card',style:'padding:14px 16px;margin-bottom:8px'},el('div',null,el('b',{style:'font-size:17px'},m.name),' ',el('small',{style:'color:var(--sub)'},m.role==='owner'?'운영자':'사용자 · '+(lab[m.status]||m.status))),acts));
  });
- v.push(c);
- v.push(el('p',{class:'foot'},'앱 주소에서 "사용자 등록 신청"을 하면 여기에 승인 대기로 나타납니다. 비밀번호를 잊은 사람은 다른 이름(예: 이름2)으로 다시 신청하게 하고, 예전 이름은 중지하세요.'));
+ v.push(el('p',{class:'foot'},'비밀번호는 암호화되어 저장되므로 운영자도 볼 수 없고, 다른 사람의 비밀번호를 대신 바꿀 수도 없습니다. 비밀번호를 잊은 사람은 ① 여기서 삭제 → ② 본인이 임시 이름(예: 이름2)으로 새로 신청 → ③ 승인 후 "아이디 변경"으로 원래 이름으로 바꿔 주세요.'));
  return v;
+}
+function askInput(title,body,val,okText,fn){
+ const m=document.getElementById('modal');const close=()=>m.replaceChildren();const inp=el('input',{value:val||'',style:'width:100%;margin:4px 0 14px',autocomplete:'off'});
+ m.replaceChildren(el('div',{class:'dim',onclick:e=>{if(e.target.classList.contains('dim'))close()}},el('div',{class:'sheet',role:'dialog','aria-modal':'true'},el('h3',null,title),el('p',null,body),el('label',{class:'f',style:'margin:0'},inp),
+  el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('button',{class:'btn pri',onclick:()=>{const x=inp.value;close();fn(x)}},okText)))));
+}
+async function renameStaff(m,raw){
+ const n=String(raw||'').trim().replace(/\s+/g,'');
+ if(n===m.name)return;
+ if(n.length<2)return ask('변경하지 못했습니다','이름을 2자 이상 입력하세요.',null);
+ if(S.staff.some(x=>x.id!==m.id&&(x.name===n||x.baseName===n||x.loginName===n)))return ask('변경하지 못했습니다','이미 다른 사용자가 쓰는 이름입니다.',null);
+ try{const base=m.baseName||m.name, old=m.loginName||'';
+  await fb.set('aliases/'+hex(n),{email:emailOf(base),uid:m.id,name:n});
+  await fb.update('staff/'+m.id,{name:n,baseName:base,loginName:n});
+  if(old&&old!==n){try{await fb.del('aliases/'+hex(old))}catch(e){}}
+  ask('아이디를 바꿨습니다','이제 "'+n+'"(으)로 로그인합니다. 비밀번호는 그대로이니 본인에게 알려 주세요.',null);
+ }catch(e){ask('변경하지 못했습니다','잠시 후 다시 시도하세요.',null)}
+}
+async function delStaff(m){
+ try{await fb.del('staff/'+m.id);if(m.loginName){try{await fb.del('aliases/'+hex(m.loginName))}catch(e){}}ask('삭제했습니다',m.name+' 님이 사용자 목록에서 지워졌습니다.',null)}
+ catch(e){ask('삭제하지 못했습니다','잠시 후 다시 시도하세요.',null)}
+}
+async function reapply(){
+ let n='';try{n=localStorage.getItem('te_name')||''}catch(e){}n=n||AUTH.typed||AUTH.name.trim().replace(/\s+/g,'');
+ if(n.length<2)return ask('재신청하지 못했습니다','로그아웃한 뒤 이름과 비밀번호로 다시 로그인하고 눌러 주세요.',null);
+ try{await fb.set('staff/'+S.user.uid,{name:n,baseName:n,status:'pending',role:'staff',createdAt:new Date().toISOString()})}catch(e){ask('재신청하지 못했습니다','잠시 후 다시 시도하세요.',null)}
+}
+function pwSheet(){
+ const m=document.getElementById('modal');const close=()=>m.replaceChildren();
+ const mk=(ph)=>el('input',{type:'password',inputmode:'numeric',maxlength:'4',placeholder:ph,autocomplete:'off',style:'width:100%;margin-bottom:10px'});
+ const a=mk('현재 비밀번호 4자리'),b=mk('새 비밀번호 4자리'),c=mk('새 비밀번호 확인'),msg=el('p',{class:'err',style:'min-height:20px;margin:0 0 8px'});
+ const go2=async()=>{if(!/^\d{4}$/.test(b.value))return msg.textContent='새 비밀번호는 숫자 4자리입니다.';if(b.value!==c.value)return msg.textContent='새 비밀번호 확인이 다릅니다.';
+  try{await fb.changePw(pwOf(a.value),pwOf(b.value));close();ask('비밀번호를 바꿨습니다','다음 로그인부터 새 비밀번호를 쓰세요.',null)}catch(e){const k=e&&e.code||'';msg.textContent=(k.includes('invalid-credential')||k.includes('wrong-password'))?'현재 비밀번호가 맞지 않습니다.':k.includes('too-many')?'시도가 너무 많습니다. 잠시 후 다시 해 주세요.':'바꾸지 못했습니다. ('+(k||'오류')+')'}};
+ m.replaceChildren(el('div',{class:'dim',onclick:e=>{if(e.target.classList.contains('dim'))close()}},el('div',{class:'sheet',role:'dialog','aria-modal':'true'},el('h3',null,'내 비밀번호 변경'),a,b,c,msg,
+  el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('button',{class:'btn pri',onclick:go2},'변경')))));
 }
 async function setStaff(m,status){try{await fb.update('staff/'+m.id,{status})}catch(e){ask('변경하지 못했습니다','잠시 후 다시 시도하세요.',null)}}
 
@@ -554,7 +592,7 @@ window.addEventListener('popstate',e=>{const st=e.state||{};NAV.depth=Math.max(0
  if(v!=='form')S.form=null;
  render(true);window.scrollTo(0,0)});
 function fail(m){S.err=m;render(true)}
-function stopAll(){[unsubR,unsubS,unsubMe,unsubL].forEach(u=>u&&u());unsubR=unsubS=unsubMe=unsubL=null;S.rows=[];S.staff=[];S.logs=[];S.me=null;S.loaded=false}
+function stopAll(){S.meLoaded=false;[unsubR,unsubS,unsubMe,unsubL].forEach(u=>u&&u());unsubR=unsubS=unsubMe=unsubL=null;S.rows=[];S.staff=[];S.logs=[];S.me=null;S.loaded=false}
 // 지난 기록 자동 정리 — 완료된 예약은 7일, 그 밖(미시공·취소·전화문의)은 14일이 지나면 삭제. 기기당 하루 한 번
 let pruned=false;
 async function prune(){
@@ -584,6 +622,9 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
   S.view='pending';render(true);
   unsubMe=fb.listenDoc('staff/'+u.uid,m=>{
    if(!m&&S.signing)return;
+   if(m&&m.loginName&&AUTH.typed&&AUTH.typed!==m.loginName){AUTH.typed='';S.err='아이디가 "'+m.loginName+'"(으)로 변경되었습니다. 새 아이디로 로그인하세요.';fb.signOut();return}
+   if(m&&AUTH.typed){try{localStorage.setItem('te_name',m.name)}catch(e){}}
+   S.meLoaded=true;
    const was=S.me&&S.me.status;S.me=m;
    if(m&&m.status==='active'){startData();if(was!=='active'||S.view==='pending'||S.view==='login'){S.view='home';NAV.depth=0;try{history.replaceState({view:'home'},'')}catch(e){}render(true)}else render()}
    else{if(unsubR){unsubR();unsubR=null;S.rows=[]}S.view='pending';render(true)}

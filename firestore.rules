@@ -19,7 +19,13 @@ service cloud.firestore {
         (isOwner() && request.resource.data.status == 'active' && request.resource.data.role == 'owner') ||
         (request.resource.data.status == 'pending' && request.resource.data.role == 'staff'));
       allow update: if isOwner() && uid != request.auth.uid;
-      allow delete: if false;
+      allow delete: if isOwner() && uid != request.auth.uid;
+    }
+    // 변경된 로그인 이름 → 계정 연결표. 로그인 전에 읽어야 하므로 읽기는 공개(이름과 내부 계정 주소만 들어 있음), 쓰기는 운영자만
+    match /aliases/{key} {
+      allow get: if true;
+      allow list: if isOwner();
+      allow write: if isOwner();
     }
     // 예약 — 승인된 직원만 읽기·쓰기
     match /reservations/{id} {

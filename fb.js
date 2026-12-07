@@ -1,6 +1,6 @@
 // Firebase 어댑터 — 페이지 본문은 이 파일의 함수만 호출합니다.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js";
 import { getAI, getGenerativeModel, GoogleAIBackend, Schema } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js";
 import { getFirestore, collection, doc, onSnapshot, getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
@@ -18,6 +18,9 @@ export function create(cfg){
     async signIn(email,pw){return (await signInWithEmailAndPassword(auth,email,pw)).user.uid},
     async signUp(email,pw){return (await createUserWithEmailAndPassword(auth,email,pw)).user.uid},
     async signOut(){await signOut(auth)},
+    // 본인 비밀번호 변경(현재 비밀번호 확인 후)
+    async changePw(oldPw,newPw){const u=auth.currentUser;await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,oldPw));await updatePassword(u,newPw)},
+    myEmail(){return auth.currentUser?auth.currentUser.email:''},
     newId(c){return doc(col(c)).id},
     listenDoc(path,cb,err){return onSnapshot(ref(path),s=>cb(s.exists()?{...s.data(),id:s.id}:null),e=>err&&err(e))},
     listenCol(c,cb,err){return onSnapshot(col(c),s=>cb(rows(s)),e=>err&&err(e))},
