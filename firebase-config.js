@@ -7,3 +7,5 @@ window.TE_FIREBASE = {
   messagingSenderId: "1059660648563",
   appId: "1:1059660648563:web:24e7d8186820e824c0da06"
 };
+// 지점 표기 — 2호점·3호점은 이 두 값과 위 Firebase 설정만 바꿔 같은 앱을 씁니다.
+window.TE_SHOP = { brand: "타이어이글스", branch: "오송점" };

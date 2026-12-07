@@ -20,6 +20,7 @@ button{cursor:pointer;border:0;background:none}
 .app{max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:96px}
 .bar{display:flex;align-items:center;gap:10px;padding:18px 20px 12px}
 .bar h1{font-size:21px;margin:0;font-weight:800;flex:1}
+.bar h1.shop{min-width:0;line-height:1.2}.bar h1.shop span{display:block;white-space:nowrap}.bar h1.shop .br{color:var(--brand-ink)}
 .bar .back{font-size:24px;width:40px;height:40px;border-radius:12px;margin-left:-8px}
 .bar .txt{font-weight:700;color:var(--brand-ink);padding:8px 4px}
 .note{margin:0 16px 12px;padding:12px 14px;border-radius:14px;background:var(--warn-bg);color:var(--warn);font-size:14px;font-weight:600}
@@ -120,7 +121,7 @@ function home(){
  const today=ymd(new Date()), tmr=addDays(today,1);
  const t=dayRows(today).filter(active), n=dayRows(tmr).filter(active);
  const left=t.filter(r=>r.status!=='done').length;
- const v=[el('div',{class:'bar'},el('h1',null,'타이어이글스 오송점'),S.me&&S.me.role==='owner'?el('button',{class:'txt',onclick:()=>go('logs')},'기록'):null,S.me&&S.me.role==='owner'?el('button',{class:'txt',onclick:()=>go('staff')},'직원'+(S.staff.filter(x=>x.status==='pending').length?' ●':'')):null,el('button',{class:'txt',style:'color:var(--sub)',onclick:()=>ask('로그아웃할까요?',S.me?S.me.name+' 님':'','로그아웃',()=>fb.signOut())},'로그아웃'))];
+ const v=[el('div',{class:'bar'},shopTitle(),S.me&&S.me.role==='owner'?el('button',{class:'txt',onclick:()=>go('logs')},'기록'):null,S.me&&S.me.role==='owner'?el('button',{class:'txt',onclick:()=>go('staff')},'직원'+(S.staff.filter(x=>x.status==='pending').length?' ●':'')):null,el('button',{class:'txt',style:'color:var(--sub)',onclick:()=>ask('로그아웃할까요?',S.me?S.me.name+' 님':'','로그아웃',()=>fb.signOut())},'로그아웃'))];
  notes(v); installCard(v);
  v.push(el('div',{class:'grid2'},
   el('button',{class:'card stat',onclick:()=>go('list',{date:today})},el('h2',null,'오늘 예약'),el('p',null,fmtDate(today)+' · 미완료 '+left+'건'),el('span',{class:'num'},t.length),el('span',{class:'cap'},'눌러서 세부 보기')),
@@ -269,6 +270,8 @@ function ask(title,body,okText,fn){
 
 
 /* ---------- 설치 안내 ---------- */
+const SHOP=Object.assign({brand:'타이어이글스',branch:'오송점'},window.TE_SHOP||{});
+function shopTitle(){return el('h1',{class:'shop'},el('span',null,SHOP.brand),el('span',{class:'br'},SHOP.branch))}
 function installCard(v){
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
  if(standalone)return;
@@ -305,7 +308,7 @@ async function doAuth(){
    S.signing=true;
    const uid=await fb.signUp(emailOf(name),pwOf(pin));
    let owner=false;
-   if(!(await fb.get('meta/shop'))){try{await fb.set('meta/shop',{ownerUid:uid,name:'타이어이글스 오송점',createdAt:new Date().toISOString()});owner=true}catch(e){}}
+   if(!(await fb.get('meta/shop'))){try{await fb.set('meta/shop',{ownerUid:uid,name:SHOP.brand+' '+SHOP.branch,createdAt:new Date().toISOString()});owner=true}catch(e){}}
    await fb.set('staff/'+uid,{name,status:owner?'active':'pending',role:owner?'owner':'staff',createdAt:new Date().toISOString()});
    S.signing=false;
   }else await fb.signIn(emailOf(name),pwOf(pin));
