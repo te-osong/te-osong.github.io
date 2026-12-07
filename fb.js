@@ -3,7 +3,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebas
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js";
 import { getAI, getGenerativeModel, GoogleAIBackend, Schema } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js";
-import { getFirestore, collection, doc, onSnapshot, getDoc, setDoc, updateDoc, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { getFirestore, collection, doc, onSnapshot, getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 export function create(cfg){
   if(!cfg||!cfg.apiKey)throw new Error('no config');
@@ -22,6 +22,8 @@ export function create(cfg){
     listenDoc(path,cb,err){return onSnapshot(ref(path),s=>cb(s.exists()?{...s.data(),id:s.id}:null),e=>err&&err(e))},
     listenCol(c,cb,err){return onSnapshot(col(c),s=>cb(rows(s)),e=>err&&err(e))},
     listenFrom(c,field,from,cb,err){return onSnapshot(query(col(c),where(field,'>=',from)),s=>cb(rows(s)),e=>err&&err(e))},
+    // 서버에서 직접 조회(화면에 떠 있는 목록과 무관하게 최신 상태 확인용)
+    async listWhere(c,field,value){const s=await getDocs(query(col(c),where(field,'==',value)));return rows(s)},
     async get(path){const s=await getDoc(ref(path));return s.exists()?{...s.data(),id:s.id}:null},
     async set(path,data){await setDoc(ref(path),clean(data))},
     async add(c,data){await setDoc(doc(col(c)),clean(data))},

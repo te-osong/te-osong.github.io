@@ -302,6 +302,7 @@ async function save(){
  if(f.kind!=='inquiry'&&!f.time)return fail('예약 시간을 입력하세요. (단순문의는 시간 없이 저장됩니다)');
  if(!String(f.work||'').trim())return fail('작업내용을 입력하세요.');
  if(!fb||!S.me)return fail('로그인이 필요합니다.');
+ if(f.kind!=='inquiry'&&!f.dupOk&&sameResv({date:f.date,time:f.time||'',carNo:f.carNo,phone:f.phone,work:(f.work||'').trim()},S.rows.filter(o=>o.id!==f.id&&o.kind!=='inquiry'))){f.dupOk=true;return fail('같은 날짜에 같은 차량(또는 같은 시간·내용)의 예약이 이미 있습니다. 중복이 아니면 저장을 한 번 더 누르세요.')}
  const data={date:f.date,time:f.time||'',platform:P[f.platform]?f.platform:'phone',kind:(f.platform==='phone'&&f.kind==='inquiry')?'inquiry':'resv',parts:PARTS[f.parts]?f.parts:'none',name:(f.name||'').trim(),phone:(f.phone||'').trim(),carNo:(f.carNo||'').replace(/\s/g,''),carModel:(f.carModel||'').trim(),work:f.work.trim(),quote:q===''?'':Number(q),memo:(f.memo||'').trim(),status:f.status||'open',createdBy:f.createdBy||S.me.name,createdAt:f.createdAt||new Date().toISOString(),updatedBy:S.me.name,updatedAt:new Date().toISOString()};
  saving=true;
  try{const rid=f.id||fb.newId('reservations');const before=f.id?S.rows.find(x=>x.id===f.id):null;await fb.set('reservations/'+rid,data);logAct(before?'수정':'등록',rid,data,before);S.form=null;go('list',{date:data.date},true)}
@@ -434,26 +435,31 @@ function capPrompt(pf){const t=new Date();return `자동차 정비·타이어 �
 - memo: 요청사항 등 그 밖에 예약에 필요한 내용을 " / "로 이어서.
 - 사진에 없는 값은 빈 문자열로 두고 절대 추측하지 마세요. 예약이 하나도 없으면 items를 빈 배열로.`}
 function shrink(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const m=1600,r=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res({b64:c.toDataURL('image/jpeg',.85).split(',')[1],type:'image/jpeg'})};img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};img.src=u})}
+// 같은 예약인지: 같은 날짜에 차량번호가 같거나, 차량번호가 없으면 연락처+시간 또는 시간+작업내용이 같을 때
+const normNo=x=>String(x||'').replace(/[\s-]/g,'');
+function sameResv(r,list){return list.some(o=>o!==r&&o.status!=='cancel'&&o.date===r.date&&((normNo(r.carNo)&&normNo(o.carNo)===normNo(r.carNo))||(!normNo(r.carNo)&&((normNo(r.phone)&&normNo(o.phone)===normNo(r.phone)&&(o.time||'')===(r.time||''))||((o.time||'')===(r.time||'')&&(o.work||'')===(r.work||''))))))}
+// 날짜별로 서버에 저장된 예약을 직접 읽어 온다(실패하면 화면에 떠 있는 목록으로 대신)
+async function existingFor(dates){const out={};for(const d of [...new Set(dates)]){try{out[d]=await fb.listWhere('reservations','date',d)}catch(e){out[d]=S.rows.filter(o=>o.date===d)}}return out}
 async function capRead(files){
  const C=S.cap;if(!files.length||C.busy)return;if(files.length>6){C.err='한 번에 6장까지 올려 주세요.';render(true);return}
  C.busy=true;C.err='';C.items=null;C.n=files.length;render(true);
  try{const imgs=[];for(const f of files)imgs.push(await shrink(f));
   const got=await fb.readCapture(imgs,capPrompt(C.platform),window.TE_AI_MODELS||['gemini-2.5-flash']);
-  const seen=new Set();
   C.items=got.map(x=>{const hasD=/^\d{4}-\d{2}-\d{2}$/.test(x.date||'');const r={noDate:!hasD,date:hasD?x.date:ymd(new Date()),time:/^\d{1,2}:\d{2}$/.test(x.time||'')?x.time.padStart(5,'0'):'',work:String(x.work||'').trim(),carNo:String(x.carNo||'').replace(/\s/g,''),carModel:String(x.carModel||'').trim(),name:String(x.name||'').trim(),phone:String(x.phone||'').trim(),memo:String(x.memo||'').trim()};
-   const k=r.date+'|'+(r.carNo||r.time+r.work);const dupIn=seen.has(k);seen.add(k);
-   r.dup=dupIn||S.rows.some(o=>o.date===r.date&&o.status!=='cancel'&&((r.carNo&&o.carNo===r.carNo)||(!r.carNo&&o.time===r.time&&o.work===r.work)));r.on=!r.dup&&!!r.work&&!r.noDate;return r}).filter(r=>r.work||r.carNo);
+   return r}).filter(r=>r.work||r.carNo);
+  const have=await existingFor(C.items.map(r=>r.date)),kept=[];
+  C.items.forEach(r=>{r.dup=sameResv(r,kept)||sameResv(r,have[r.date]||[]);if(!r.dup)kept.push(r);r.on=!r.dup&&!!r.work&&!r.noDate});
   if(!C.items.length)C.err='사진에서 예약을 찾지 못했습니다. 예약 내용이 보이는 화면인지 확인해 주세요.';
  }catch(e){const m=String(e&&(e.code||e.message)||'');C.err=/quota|429|exhaust/i.test(m)?'오늘 무료 사용량을 다 썼습니다. 내일 다시 되거나, 직접 입력해 주세요.':/app-?check|recaptcha|401|403/i.test(m)?'AI 연결 확인(앱 체크)에 실패했습니다. 잠시 후 다시 시도해 주세요. ('+m.slice(0,60)+')':'사진을 읽지 못했습니다. 잠시 후 다시 시도해 주세요. ('+m.slice(0,60)+')'}
  C.busy=false;render(true);
 }
 async function capSave(){
- const C=S.cap,pick=(C.items||[]).filter(r=>r.on);if(!pick.length||C.busy)return;C.busy=true;render(true);let ok=0,dateTo=pick.map(r=>r.date).sort()[0];const cnt={};
- for(const r of pick){const id=fb.newId('reservations');const now=new Date().toISOString();
+ const C=S.cap,pick=(C.items||[]).filter(r=>r.on&&!r.dup);if(!pick.length||C.busy)return;C.busy=true;render(true);let ok=0,skip=0,dateTo=pick.map(r=>r.date).sort()[0];const cnt={};const have=await existingFor(pick.map(r=>r.date));
+ for(const r of pick){if(sameResv(r,have[r.date]||[])){skip++;continue}const id=fb.newId('reservations');const now=new Date().toISOString();
   const data={date:r.date,time:r.time,platform:C.platform,kind:'resv',name:r.name,phone:r.phone,carNo:r.carNo,carModel:r.carModel,work:r.work,quote:'',memo:r.memo,parts:'none',status:'open',createdBy:S.me.name,createdAt:now,updatedBy:S.me.name,updatedAt:now,via:'capture'};
-  try{await fb.set('reservations/'+id,data);logAct('등록',id,data,null);ok++;cnt[r.date]=(cnt[r.date]||0)+1}catch(e){}}
+  try{await fb.set('reservations/'+id,data);logAct('등록',id,data,null);ok++;cnt[r.date]=(cnt[r.date]||0)+1;(have[r.date]=have[r.date]||[]).push(data)}catch(e){}}
  C.busy=false;
- if(ok===pick.length){S.cap=null;S.toast=ok+'건 저장했습니다 · '+Object.keys(cnt).sort().map(d=>Number(d.slice(5,7))+'/'+Number(d.slice(8))+' '+cnt[d]+'건').join(', ');go('list',{date:dateTo},true)}else{C.err=(pick.length-ok)+'건을 저장하지 못했습니다. 다시 시도해 주세요.';C.items.forEach(r=>{if(r.on)r.on=false});render(true)}
+ if(ok+skip===pick.length){S.cap=null;S.toast=(ok?ok+'건 저장했습니다 · '+Object.keys(cnt).sort().map(d=>Number(d.slice(5,7))+'/'+Number(d.slice(8))+' '+cnt[d]+'건').join(', '):'새로 저장한 건이 없습니다')+(skip?' · 이미 등록된 '+skip+'건은 건너뜀':'');go('list',{date:dateTo},true)}else{C.err=(pick.length-ok-skip)+'건을 저장하지 못했습니다. 다시 시도해 주세요.';C.items.forEach(r=>{if(r.on)r.on=false});render(true)}
 }
 function cap(){
  const C=S.cap||(S.cap={platform:'phone',busy:false,err:'',items:null,n:0});const pf=C.platform,x=P[pf],today=ymd(new Date());
@@ -466,17 +472,17 @@ function cap(){
  if(C.items&&C.items.length){
   v.push(el('h2',{class:'sec'},'읽은 내용 확인 ('+C.items.length+'건)'));
   C.items.forEach(r=>{
-   const cb=el('input',{type:'checkbox','aria-label':'이 예약 저장',style:'width:24px;height:24px;flex:none;margin-top:6px',onchange:e=>{r.on=e.target.checked;render(true)}});cb.checked=r.on;
-   const di=el('input',{type:'date',value:r.date,'aria-label':'날짜',style:'flex:1;min-width:0;padding:8px;border:1.5px solid var(--line);border-radius:10px;background:var(--card)',onchange:e=>{if(e.target.value){r.date=e.target.value;if(r.noDate&&!r.dup)r.on=true;r.noDate=false;render(true)}}});
+   const cb=el('input',{type:'checkbox','aria-label':'이 예약 저장',style:'width:24px;height:24px;flex:none;margin-top:6px',onchange:e=>{r.on=e.target.checked;render(true)}});cb.checked=r.on&&!r.dup;cb.disabled=!!r.dup;
+   const di=el('input',{type:'date',value:r.date,'aria-label':'날짜',style:'flex:1;min-width:0;padding:8px;border:1.5px solid var(--line);border-radius:10px;background:var(--card)',onchange:e=>{if(e.target.value){r.date=e.target.value;r.noDate=false;r.dup=sameResv(r,S.rows)||sameResv(r,C.items.filter(o=>o!==r&&!o.dup));r.on=!r.dup;render(true)}}});
    const ti=el('input',{type:'time',value:r.time,'aria-label':'시간',style:'flex:1;min-width:0;padding:8px;border:1.5px solid var(--line);border-radius:10px;background:var(--card)',onchange:e=>{r.time=e.target.value}});
    v.push(el('div',{class:'card',style:'display:flex;gap:12px;align-items:flex-start;padding:16px;margin-bottom:8px'},cb,el('div',{style:'min-width:0;flex:1'},
-    el('div',{style:'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px'},badge(pf),r.noDate?el('span',{class:'badge',style:'background:#c81e1e;color:#fff'},'날짜 확인 필요'):null,!r.time?el('span',{class:'badge',style:'background:var(--warn-bg);color:var(--warn)'},'시간 없음'):null,r.dup?el('span',{class:'badge',style:'background:var(--warn-bg);color:var(--warn)'},'이미 등록됨'):null),
+    el('div',{style:'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px'},badge(pf),r.noDate?el('span',{class:'badge',style:'background:#c81e1e;color:#fff'},'날짜 확인 필요'):null,!r.time?el('span',{class:'badge',style:'background:var(--warn-bg);color:var(--warn)'},'시간 없음'):null,r.dup?el('span',{class:'badge',style:'background:#c81e1e;color:#fff'},'이미 등록됨 · 저장 안 함'):null),
     el('div',{style:'display:flex;gap:8px'},di,ti),
     el('div',{style:'font-weight:800;font-size:17px;margin-top:8px;word-break:break-all'},r.work||'(작업내용 못 읽음)'),
     el('div',{style:'color:var(--brand-ink);font-weight:800;margin-top:4px'},r.carNo||'차량번호 없음',' ',el('span',{style:'color:var(--sub);font-weight:600'},r.carModel)),
     el('div',{style:'color:var(--sub);font-size:14px'},[r.name,r.phone].filter(Boolean).join(' ')),
     r.memo?el('div',{style:'color:var(--sub);font-size:14px;word-break:break-all'},r.memo):null)))});
-  const n=C.items.filter(r=>r.on).length;
+  const n=C.items.filter(r=>r.on&&!r.dup).length;
   v.push(el('div',{style:'margin:8px 16px 0'},el('button',{class:'btn pri',style:'width:100%',disabled:!n||C.busy,onclick:capSave},C.busy?'저장 중…':'선택한 '+n+'건 저장')));
   v.push(el('p',{class:'foot'},'AI가 글자를 틀리게 읽을 수 있습니다. 날짜·시간·차량번호를 이미지와 대조한 뒤 저장하세요. 저장 후에는 각 예약에서 수정할 수 있습니다.'));
  }else{
