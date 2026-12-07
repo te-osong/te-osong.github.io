@@ -42,7 +42,8 @@ export function create(cfg){
       for(const [m,low] of tries){
         if(!low&&!(last&&/thinking|400|invalid/i.test(String(last.message||last.code||''))))continue;
         try{const gc={responseMimeType:'application/json',responseSchema:schema,temperature:0};if(low)gc.thinkingConfig={thinkingLevel:'LOW'};
-          const model=getGenerativeModel(ai,{model:m,generationConfig:gc});
+          // 첫 모델이 붙잡고 있으면 오래 기다리지 않고 다음 모델로 넘어간다
+          const model=getGenerativeModel(ai,{model:m,generationConfig:gc},{timeout:m===models[0]?30000:90000});
           const r=await model.generateContent(parts);
           const c=(r.response.candidates||[])[0]||{}, fr=String(c.finishReason||''), pf=r.response.promptFeedback||{};
           if(pf.blockReason)throw new Error('blocked:'+pf.blockReason);
