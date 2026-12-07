@@ -238,7 +238,7 @@ const OILB=/^(지크|zic|킥스|kixx|s-?oil|에쓰오일|에스오일|현대|기
 function shortWork(w){
  w=String(w||'').trim(); if(!w)return w;
  const ps=w.split('·').map(x=>x.trim()).filter(Boolean); let head=ps[0]||w, tail=ps[1]||''; const rest=ps.slice(2).map(x=>' · '+x).join('');
- head=head.replace(/\s*(교체|교환)$/,'').trim()||head;
+ if(!/위치\s*교환$/.test(head))head=head.replace(/\s*(교체|교환)$/,'').trim()||head;
  if(!tail)return head;
  const t=tail.split(/\s+/).filter(x=>!OILB.test(x)); let visc='';
  const k=t.findIndex(x=>/^\d{1,2}w-?\d{2}$/i.test(x)); if(k>=0)visc=t.splice(k,1)[0].replace('-','').toUpperCase();
