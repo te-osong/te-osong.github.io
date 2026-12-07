@@ -117,7 +117,7 @@ const P={
  phone:{n:'전화예약',c:'#333d4b',b:'#e5e8eb'}
 };
 const PK=Object.keys(P), DW=['일','월','화','수','목','금','토'];
-const S={user:null,me:null,staff:[],logs:[],cap:null,install:null,view:'login',date:ymd(new Date()),id:null,q:'',rows:[],loaded:false,dbOk:null,stale:false,form:null,err:''};
+const S={user:null,me:null,staff:[],logs:[],cap:null,toast:'',install:null,view:'login',date:ymd(new Date()),id:null,q:'',rows:[],loaded:false,dbOk:null,stale:false,form:null,err:''};
 let fb=null, unsubR=null, unsubS=null, unsubMe=null, unsubL=null;
 
 function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -155,6 +155,10 @@ function home(){
  v.push(el('div',{class:'pgrid'},PK.map(k=>{const x=P[k];const c=el('button',{class:'pcell','aria-label':x.n+' '+t.filter(r=>r.platform===k).length+'건',onclick:()=>{S.cap={platform:k,busy:false,err:'',items:null,n:0};go('cap')}},el('span',{class:'pn'},x.s||x.n),el('span',{class:'pc'},t.filter(r=>r.platform===k).length));c.style.background=x.c;return c})));
  v.push(el('h2',{class:'sec'},'오늘 일정'));
  v.push(el('div',{class:'card'},t.length?t.map(rowLine):el('div',{class:'empty'},S.loaded?'오늘 예약이 없습니다':'불러오는 중…')));
+ const up={};S.rows.forEach(r=>{if(active(r)&&r.date>tmr)up[r.date]=(up[r.date]||0)+1});
+ const upDays=Object.keys(up).sort().slice(0,10);
+ if(upDays.length){v.push(el('h2',{class:'sec'},'다가오는 예약 ('+upDays.reduce((a,d)=>a+up[d],0)+'건)'));
+  v.push(el('div',{class:'card'},upDays.map(d=>{const [y,m,dd]=d.split('-').map(Number);return el('button',{class:'row',onclick:()=>go('list',{date:d})},el('span',{class:'w',style:'font-weight:800'},m+'월 '+dd+'일 ('+DW[new Date(y,m-1,dd).getDay()]+')'),el('b',{style:'color:var(--brand-ink)'},up[d]+'건'),el('span',{class:'arr'},'›'))})))}
  const pw=sortRows(S.rows.filter(r=>active(r)&&r.status==='open'&&r.date>=today&&(r.parts==='need'||r.parts==='ordered')));
  if(pw.length){v.push(el('h2',{class:'sec'},'부품 확인 필요 ('+pw.length+'건)'));
   v.push(el('div',{class:'card'},pw.map(r=>{const b=rowLine(r);b.querySelector('.t').textContent=r.date===today?'오늘':r.date.slice(5).replace('-','/');return b})))}
@@ -200,6 +204,7 @@ function list(){
  const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('home'))},'←'),el('h1',null,'예약 목록'),
   el('input',{type:'date',value:S.date,'aria-label':'날짜 선택',style:'border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--card)',onchange:e=>{if(e.target.value)go('list',{date:e.target.value})}}))];
  notes(v);
+ if(S.toast){v.push(el('div',{class:'note',style:'background:#e3f6ea;color:#0a6b35'},S.toast));S.toast=''}
  const strip=el('div',{class:'strip'});
  for(let i=-3;i<=10;i++){const d=addDays(S.date,i);const [y,m,dd]=d.split('-').map(Number);const c=dayRows(d).filter(active).length;
   strip.append(el('button',{class:'day'+(d===S.date?' on':'')+(d===today?' today':''),onclick:()=>go('list',{date:d})},
@@ -443,12 +448,12 @@ async function capRead(files){
  C.busy=false;render(true);
 }
 async function capSave(){
- const C=S.cap,pick=(C.items||[]).filter(r=>r.on);if(!pick.length||C.busy)return;C.busy=true;render(true);let ok=0,dateTo=pick[0].date;
+ const C=S.cap,pick=(C.items||[]).filter(r=>r.on);if(!pick.length||C.busy)return;C.busy=true;render(true);let ok=0,dateTo=pick.map(r=>r.date).sort()[0];const cnt={};
  for(const r of pick){const id=fb.newId('reservations');const now=new Date().toISOString();
   const data={date:r.date,time:r.time,platform:C.platform,kind:'resv',name:r.name,phone:r.phone,carNo:r.carNo,carModel:r.carModel,work:r.work,quote:'',memo:r.memo,parts:'none',status:'open',createdBy:S.me.name,createdAt:now,updatedBy:S.me.name,updatedAt:now,via:'capture'};
-  try{await fb.set('reservations/'+id,data);logAct('등록',id,data,null);ok++}catch(e){}}
+  try{await fb.set('reservations/'+id,data);logAct('등록',id,data,null);ok++;cnt[r.date]=(cnt[r.date]||0)+1}catch(e){}}
  C.busy=false;
- if(ok===pick.length){S.cap=null;go('list',{date:dateTo},true)}else{C.err=(pick.length-ok)+'건을 저장하지 못했습니다. 다시 시도해 주세요.';C.items.forEach(r=>{if(r.on)r.on=false});render(true)}
+ if(ok===pick.length){S.cap=null;S.toast=ok+'건 저장했습니다 · '+Object.keys(cnt).sort().map(d=>Number(d.slice(5,7))+'/'+Number(d.slice(8))+' '+cnt[d]+'건').join(', ');go('list',{date:dateTo},true)}else{C.err=(pick.length-ok)+'건을 저장하지 못했습니다. 다시 시도해 주세요.';C.items.forEach(r=>{if(r.on)r.on=false});render(true)}
 }
 function cap(){
  const C=S.cap||(S.cap={platform:'phone',busy:false,err:'',items:null,n:0});const pf=C.platform,x=P[pf],today=ymd(new Date());
@@ -475,9 +480,9 @@ function cap(){
   v.push(el('div',{style:'margin:8px 16px 0'},el('button',{class:'btn pri',style:'width:100%',disabled:!n||C.busy,onclick:capSave},C.busy?'저장 중…':'선택한 '+n+'건 저장')));
   v.push(el('p',{class:'foot'},'AI가 글자를 틀리게 읽을 수 있습니다. 날짜·시간·차량번호를 이미지와 대조한 뒤 저장하세요. 저장 후에는 각 예약에서 수정할 수 있습니다.'));
  }else{
-  const t=dayRows(today).filter(r=>active(r)&&r.platform===pf);
-  v.push(el('h2',{class:'sec'},'오늘 '+(x.s||x.n)+' '+t.length+'건'));
-  v.push(el('div',{class:'card'},t.length?t.map(rowLine):el('div',{class:'empty'},'오늘 등록된 건이 없습니다')));
+  const t=sortRows(S.rows.filter(r=>active(r)&&r.platform===pf&&r.date>=today));
+  v.push(el('h2',{class:'sec'},'오늘 이후 '+(x.s||x.n)+' '+t.length+'건'));
+  v.push(el('div',{class:'card'},t.length?t.map(r=>{const b=rowLine(r);b.querySelector('.t').textContent=r.date===today?(r.time||'오늘'):r.date.slice(5).replace('-','/');return b}):el('div',{class:'empty'},'오늘 이후 등록된 건이 없습니다')));
   v.push(el('p',{class:'foot'},'이미지는 읽기 위해 구글 제미나이(무료 구간)로 전송되고, 구글 서비스 개선에 쓰일 수 있습니다. 고객 이름·연락처가 크게 보이는 화면은 그 부분을 잘라 내고 올리는 것을 권합니다.'));
  }
  return v;
