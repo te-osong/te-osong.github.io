@@ -1,11 +1,15 @@
 // Firebase 어댑터 — 페이지 본문은 이 파일의 함수만 호출합니다.
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-import { getFirestore, collection, doc, onSnapshot, getDoc, setDoc, updateDoc, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js";
+import { getAI, getGenerativeModel, GoogleAIBackend, Schema } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js";
+import { getFirestore, collection, doc, onSnapshot, getDoc, setDoc, updateDoc, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 export function create(cfg){
   if(!cfg||!cfg.apiKey)throw new Error('no config');
   const app=initializeApp(cfg), auth=getAuth(app), db=getFirestore(app);
+  // 앱 체크 — AI(제미나이) 호출이 이 앱에서 온 것임을 증명. 실패해도 예약 저장·조회는 그대로 동작
+  if(cfg.recaptchaKey){try{initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider(cfg.recaptchaKey),isTokenAutoRefreshEnabled:true})}catch(e){}}
   const ref=p=>doc(db,...p.split('/')), col=c=>collection(db,c);
   const clean=o=>JSON.parse(JSON.stringify(o));
   const rows=s=>s.docs.map(d=>({...d.data(),id:d.id}));
@@ -23,5 +27,19 @@ export function create(cfg){
     async add(c,data){await setDoc(doc(col(c)),clean(data))},
     async update(path,data){await updateDoc(ref(path),clean(data))},
     async del(path){await deleteDoc(ref(path))},
+    // 캡처 이미지에서 예약을 읽어 [{date,time,work,carNo,carModel,name,phone,memo}] 로 돌려준다
+    async readCapture(images,prompt,models){
+      const ai=getAI(app,{backend:new GoogleAIBackend()});
+      const S=Schema;
+      const schema=S.object({properties:{items:S.array({items:S.object({properties:{date:S.string(),time:S.string(),work:S.string(),carNo:S.string(),carModel:S.string(),name:S.string(),phone:S.string(),memo:S.string()}})})}});
+      const parts=[{text:prompt},...images.map(i=>({inlineData:{data:i.b64,mimeType:i.type}}))];
+      let last;
+      for(const m of models){
+        try{const model=getGenerativeModel(ai,{model:m,generationConfig:{responseMimeType:'application/json',responseSchema:schema,temperature:0}});
+          const r=await model.generateContent(parts);const j=JSON.parse(r.response.text());return Array.isArray(j.items)?j.items:[]}
+        catch(e){last=e}
+      }
+      throw last||new Error('ai');
+    },
   };
 }
