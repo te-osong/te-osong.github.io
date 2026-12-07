@@ -11,4 +11,4 @@ window.TE_FIREBASE = {
 // 지점 표기 — 2호점·3호점은 이 두 값과 위 Firebase 설정만 바꿔 같은 앱을 씁니다.
 window.TE_SHOP = { brand: "타이어이글스", branch: "오송점" };
 // 캡처 읽기에 쓰는 제미나이 모델(앞에서부터 시도)
-window.TE_AI_MODELS = ["gemini-3.5-flash", "gemini-3.1-flash-lite"];
+window.TE_AI_MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash"];
