@@ -46,6 +46,9 @@ button{cursor:pointer;border:0;background:none}
 .card.rc2.cancel{opacity:.45}
 .sb{height:54px;border-radius:14px;font-weight:800;font-size:16px;line-height:1.2;word-break:keep-all;padding:0 6px;border:1.5px solid var(--line);background:var(--card);color:var(--sub)}
 .sb.on{background:#0a6b35;border-color:#0a6b35;color:#fff}.sb.no{background:#fdecec;border-color:#c81e1e;color:#c81e1e}.sb.del{color:#c81e1e}.sb:disabled{opacity:.45}
+.salesb{margin-left:auto;flex:none;font-size:13.5px;font-weight:800;color:#fff;background:var(--brand);padding:7px 12px;border-radius:999px;white-space:nowrap}
+.sbox{border:1.5px solid var(--line);border-radius:14px;padding:6px 14px}.srow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:10px 0 2px}.srow span{color:var(--sub);font-size:14px;font-weight:700}.srow b{font-size:21px;font-weight:800;white-space:nowrap}
+.ssub{font-size:13.5px;color:var(--sub);padding-bottom:8px;border-bottom:1px solid var(--line)}.sbox .ssub:last-child{border-bottom:0}
 .rc2.cancel .tm,.rc2.cancel .l2{text-decoration:line-through;opacity:.55}
 .okb{flex:none;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);font-weight:800;font-size:14px;white-space:nowrap}
 .who{display:flex;align-items:center;gap:12px;margin:0 20px 10px;white-space:nowrap;font-size:14px;overflow:hidden}
@@ -184,7 +187,7 @@ function home(){
  const t=dayRows(today).filter(active), n=dayRows(tmr).filter(active);
  const stat=(title,d,cnt)=>{const [y,m,dd]=d.split('-').map(Number);return el('button',{class:'card stat2','aria-label':title+' '+cnt+'건',onclick:()=>go('list',{date:d})},el('span',{class:'st'},title),el('span',{class:'sn'},cnt),el('span',{class:'sd'},m+'월 '+dd+'일 ('+DW[new Date(y,m-1,dd).getDay()]+')'))};
  const own=S.me&&S.me.role==='owner', pend=S.staff.filter(x=>x.status==='pending').length;
- const v=[el('div',{class:'bar',style:'padding-bottom:2px'},shopTitle()),
+ const v=[el('div',{class:'bar',style:'padding-bottom:2px'},shopTitle(),el('button',{class:'salesb',onclick:salesSheet},'매출요약')),
   el('div',{class:'who'},own?el('button',{onclick:()=>go('logs')},'작업기록'):null,own?el('button',{onclick:()=>go('staff')},'사용자관리'+(pend?'('+pend+')':'')):null,
    el('button',{class:'me',style:'color:var(--ink)','aria-label':'내 비밀번호 변경',onclick:pwSheet},(S.me?S.me.name:'')+'('+(own?'운영자':'사용자')+')'),el('button',{style:'color:var(--sub)',onclick:()=>ask('로그아웃할까요?',S.me?S.me.name+' 님':'','로그아웃',()=>fb.signOut())},'로그아웃'))];
  const box=el('div',{class:'card',id:'sres'});
@@ -480,6 +483,24 @@ function editSheet(title,body,fields,okText,fn){
  m.replaceChildren(el('div',{class:'dim',onclick:e=>{if(e.target.classList.contains('dim'))close()}},el('div',{class:'sheet',role:'dialog','aria-modal':'true'},el('h3',null,title),body?el('p',null,body):null,
   el('div',{class:'two'},fields.map((f,i)=>el('label',{class:'f',style:'margin:0'},el('span',null,f.label),ins[i]))),msg,
   el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('button',{class:'btn pri',onclick:ok},okText)))));
+}
+// 매출요약: 매출현황 시트가 10분마다 보내 주는 값을 읽어 보여 준다
+async function salesSheet(){
+ const m=document.getElementById('modal');const close=()=>m.replaceChildren();
+ const show=(...kids)=>m.replaceChildren(el('div',{class:'dim',onclick:e=>{if(e.target.classList.contains('dim'))close()}},el('div',{class:'sheet',role:'dialog','aria-modal':'true'},el('h3',null,'매출요약'),...kids,el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('button',{class:'btn pri',onclick:salesSheet},'새로 고침')))));
+ show(el('p',null,'불러오는 중…'));
+ let d=null,err='';try{d=await fb.get('meta/sales')}catch(e){err=(e&&e.code)||'오류'}
+ if(!d)return show(el('p',null,err?'매출요약을 불러오지 못했습니다. ('+err+')':'아직 매출현황 파일과 연결되지 않았습니다. 매출현황 시트 메뉴 [마감 자동화] → [예약 앱 매출요약 연동 켜기]를 한 번 눌러 주세요.'));
+ const num=x=>Number(x||0).toLocaleString(), tot=Number(d.tireG||0)+Number(d.tireR||0)+Number(d.tireE||0), at=d.at?new Date(d.at):null, old=at?Math.round((Date.now()-at.getTime())/60000):null;
+ const today=ymd(new Date()), stale=d.date!==today||(old!=null&&old>40);
+ const row=(k,v,big)=>el('div',{class:'srow'+(big?' big':'')},el('span',null,k),el('b',null,v));
+ show(el('div',{class:'sbox'},
+   row('타이어 총량 (이번 달)',tot+'본',true),
+   el('div',{class:'ssub'},'넥센 '+num(d.tireG)+' · 렌탈 '+num(d.tireR)+' · 기타 '+num(d.tireE)),
+   row('오늘 총매출',num(d.day)+'원',true),
+   row('누적 매출 (이번 달)',num(d.tot)+'원',true),
+   el('div',{class:'ssub'},'렌탈수수료 제외 '+num(d.cum)+'원 · 오늘 입차 '+num(d.visits)+'대')),
+  el('p',{class:stale?'err':'',style:'font-size:13.5px;margin:10px 0 0'},(at?'기준 '+(at.getMonth()+1)+'/'+at.getDate()+' '+String(at.getHours()).padStart(2,'0')+':'+String(at.getMinutes()).padStart(2,'0'):'기준 시각 없음')+(stale?' · 최신 값이 아닙니다(시트 연동 확인 필요)':' · 약 10분마다 갱신')));
 }
 function askInput(title,body,val,okText,fn){
  const m=document.getElementById('modal');const close=()=>m.replaceChildren();const inp=el('input',{value:val||'',style:'width:100%;margin:4px 0 14px',autocomplete:'off'});
