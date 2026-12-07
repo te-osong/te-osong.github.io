@@ -281,7 +281,17 @@ function detail(){
  }
  v.push(el('h2',{class:'sec'},'고객 정보'));
  const tel=r.phone&&/^[0-9-]+$/.test(r.phone)?el('a',{href:'tel:'+r.phone.replace(/-/g,'')},r.phone):r.phone;
- v.push(el('div',{class:'card'},el('dl',{class:'info'},dd('예약자',r.name),dd('연락처',tel),dd('차량번호',r.carNo),dd('차종',r.carModel))));
+ {const need=!r.phone||/\*/.test(r.phone), open=need||S.custEdit===r.id;
+  const cc=el('div',{class:'card'},el('dl',{class:'info'},dd('예약자',r.name),dd('연락처',tel),dd('차량번호',r.carNo),dd('차종',r.carModel)));
+  if(open){
+   const ni=el('input',{value:r.name||'',autocomplete:'off'}),pi=el('input',{type:'tel',inputmode:'tel',placeholder:'010-0000-0000',autocomplete:'off',value:need&&/\*/.test(r.phone||'')?'':(r.phone||'')}),msg=el('p',{class:'err',style:'margin:8px 0 0;min-height:0'});
+   const saveC=async()=>{const n=ni.value.trim(),ph=pi.value.trim()||r.phone||'';if(n===(r.name||'')&&ph===(r.phone||''))return msg.textContent='바뀐 내용이 없습니다.';
+    try{await fb.update('reservations/'+r.id,{name:n,phone:ph,updatedBy:S.me.name,updatedAt:new Date().toISOString()});logAct('수정',r.id,Object.assign({},r,{name:n,phone:ph}),r);S.custEdit=null;render(true)}catch(e){msg.textContent='저장하지 못했습니다. 잠시 후 다시 시도하세요.'}};
+   cc.append(el('div',{style:'border-top:1px solid var(--line);margin-top:12px;padding-top:12px'},need?el('p',{style:'margin:0 0 10px;color:var(--sub);font-size:14px'},r.phone?'연락처가 가려져 있습니다. 실제 번호를 확인해 넣어 주세요.':'연락처가 없습니다. 확인되면 넣어 주세요.'):null,
+    el('div',{class:'two'},el('label',{class:'f',style:'margin:0'},el('span',null,'예약자'),ni),el('label',{class:'f',style:'margin:0'},el('span',null,'연락처'),pi)),msg,
+    el('button',{class:'btn pri',style:'width:100%;margin-top:12px',onclick:saveC},'고객 정보 저장')));
+  }else cc.append(el('button',{class:'btn',style:'width:100%;margin-top:12px',onclick:()=>{S.custEdit=r.id;render(true)}},'예약자·연락처 수정'));
+  v.push(cc);}
  if(r.kind!=='inquiry'&&r.status==='open'){const pb=el('div',{class:'btns',style:'margin:0 16px 10px'});
   if(r.parts==='need')pb.append(el('button',{class:'btn',onclick:()=>setParts(r,'ordered')},'부품 주문함'),el('button',{class:'btn',onclick:()=>setParts(r,'arrived')},'부품 도착'));
   else if(r.parts==='ordered')pb.append(el('button',{class:'btn pri',onclick:()=>setParts(r,'arrived')},'부품 도착'),el('button',{class:'btn',onclick:()=>setParts(r,'need')},'주문 필요로 되돌리기'));
