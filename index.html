@@ -439,7 +439,7 @@ const CAPHINT={
  place:"네이버 스마트플레이스(네이버 예약) 예약 화면 또는 예약 알림입니다. 이용일시가 예약 날짜·시간이고, 예약 상품명과 옵션이 work입니다. 요청사항은 memo에.",
  store:"네이버 스마트스토어 주문 화면 또는 주문 알림입니다. 상품명·옵션·수량이 work입니다. 방문·장착 희망일이 적혀 있으면 그것이 date·time이고, 없으면 date와 time은 빈 문자열로 두세요(주문일을 넣지 마세요). 주문번호와 배송 메모는 memo에.",
  rental:"넥센타이어 영업관리시스템의 주문현황리스트 표이거나 렌탈·전문점 장착 안내입니다. 표라면 한 행이 한 건입니다. '채널'이 '대리점'인 행은 제외하고 방판·콜센터 등 나머지만 뽑으세요. 장착일(장착예정일)이 date이고, 없으면 date는 빈 문자열(접수일을 넣지 마세요). 차종·차량번호를 넣고, work는 \"타이어 렌탈 장착\" 뒤에 상품·규격·수량이 보이면 덧붙이세요. 채널·판매인·계절구분은 memo에.",
- walkin:"매장에서 받은 현장 예약 메모·접수증 사진입니다.",
+ walkin:"매장 현장 접수분입니다. 사진은 다음 셋 중 하나입니다. (1) 매장 종이 접수 양식: 위에 '기본 고객정보(필수사항)' 칸(차량번호·이름·주행거리·핸드폰·차종), 아래에 '순번/작업내역/금액' 표와 결제수단 체크, '예약금/결제금액/총금액/비고' 칸이 있고 손글씨로 채워져 있습니다. 한 장에 같은 양식이 위아래 2개 있을 수 있으며 양식 하나가 한 건입니다. 글씨가 없는 빈 양식은 건으로 세지 마세요. work는 작업내역 줄들을 \" + \"로 이어 쓰고, quote는 총금액(없으면 금액 합계가 적혀 있을 때만 그 값) 숫자만, memo에는 주행거리·예약금·결제수단·비고를 적으세요. 양식에 날짜가 없으면 date는 빈 문자열. (2) 넥센타이어 영업관리시스템 주문현황리스트 표(오프라인렌탈): 한 행이 한 건이며 '채널'이 '대리점'인 행만 뽑고 방판·콜센터 등 나머지는 제외하세요. 장착일(장착예정일)이 date이고 없으면 빈 문자열(접수일을 넣지 마세요). work는 \"오프라인렌탈 장착\" 뒤에 상품·규격·수량을 덧붙이고, 판매인·계절구분은 memo에. (3) 그 밖의 현장 예약 메모.",
  phone:"전화로 받은 예약 메모 또는 문자·메신저 화면입니다."};
 function capPrompt(pf){const t=new Date();return `자동차 정비·타이어 매장의 예약을 등록하려고 올린 사진입니다. ${CAPHINT[pf]||''}
 오늘은 ${ymd(t)} (${DW[t.getDay()]}요일)입니다. 사진에 보이는 예약을 빠짐없이 뽑아 주세요.
@@ -449,6 +449,7 @@ function capPrompt(pf){const t=new Date();return `자동차 정비·타이어 �
 - work: 작업 내용(상품명·규격·수량 포함).
 - carNo: 차량번호(예: 335보1979). carModel: 차종.
 - name, phone: 사진에 보이는 그대로(가려진 * 포함).
+- quote: 견적·총금액이 적혀 있으면 숫자만(원). 없으면 빈 문자열.
 - memo: 요청사항 등 그 밖에 예약에 필요한 내용을 " / "로 이어서.
 - 사진에 없는 값은 빈 문자열로 두고 절대 추측하지 마세요. 예약이 하나도 없으면 items를 빈 배열로.`}
 function shrink(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const m=2200,r=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res({b64:c.toDataURL('image/jpeg',.85).split(',')[1],type:'image/jpeg'})};img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};img.src=u})}
@@ -463,7 +464,7 @@ async function capRead(files){
  try{const imgs=[];for(const f of files)imgs.push(await shrink(f));
   const got=await fb.readCapture(imgs,capPrompt(C.platform),window.TE_AI_MODELS||['gemini-2.5-flash']);
   C.partial=!!got.partial;
-  C.items=got.map(x=>{const hasD=/^\d{4}-\d{2}-\d{2}$/.test(x.date||'');const r={noDate:!hasD,date:hasD?x.date:ymd(new Date()),time:/^\d{1,2}:\d{2}$/.test(x.time||'')?x.time.padStart(5,'0'):'',work:String(x.work||'').trim(),carNo:String(x.carNo||'').replace(/\s/g,''),carModel:String(x.carModel||'').trim(),name:String(x.name||'').trim(),phone:String(x.phone||'').trim(),memo:String(x.memo||'').trim()};
+  C.items=got.map(x=>{const hasD=/^\d{4}-\d{2}-\d{2}$/.test(x.date||'');const r={noDate:!hasD,date:hasD?x.date:ymd(new Date()),time:/^\d{1,2}:\d{2}$/.test(x.time||'')?x.time.padStart(5,'0'):'',work:String(x.work||'').trim(),carNo:String(x.carNo||'').replace(/\s/g,''),carModel:String(x.carModel||'').trim(),name:String(x.name||'').trim(),phone:String(x.phone||'').trim(),memo:String(x.memo||'').trim(),quote:String(x.quote||'').replace(/[^0-9]/g,'')};
    return r}).filter(r=>r.work||r.carNo);
   const have=await existingFor(C.items.map(r=>r.date)),kept=[];
   C.items.forEach(r=>{r.dup=sameResv(r,kept)||sameResv(r,have[r.date]||[]);if(!r.dup)kept.push(r);r.on=!r.dup&&!!r.work&&!r.noDate});
@@ -475,7 +476,7 @@ async function capRead(files){
 async function capSave(){
  const C=S.cap,pick=(C.items||[]).filter(r=>r.on&&!r.dup);if(!pick.length||C.busy)return;C.busy=true;render(true);let ok=0,skip=0,dateTo=pick.map(r=>r.date).sort()[0];const cnt={};const have=await existingFor(pick.map(r=>r.date));
  for(const r of pick){if(sameResv(r,have[r.date]||[])){skip++;continue}const id=fb.newId('reservations');const now=new Date().toISOString();
-  const data={date:r.date,time:r.time,platform:C.platform,kind:'resv',name:r.name,phone:r.phone,carNo:r.carNo,carModel:r.carModel,work:r.work,quote:'',memo:r.memo,parts:'none',status:'open',createdBy:S.me.name,createdAt:now,updatedBy:S.me.name,updatedAt:now,via:'capture'};
+  const data={date:r.date,time:r.time,platform:C.platform,kind:'resv',name:r.name,phone:r.phone,carNo:r.carNo,carModel:r.carModel,work:r.work,quote:r.quote?Number(r.quote):'',memo:r.memo,parts:'none',status:'open',createdBy:S.me.name,createdAt:now,updatedBy:S.me.name,updatedAt:now,via:'capture'};
   try{await fb.set('reservations/'+id,data);logAct('등록',id,data,null);ok++;cnt[r.date]=(cnt[r.date]||0)+1;(have[r.date]=have[r.date]||[]).push(data)}catch(e){}}
  C.busy=false;
  if(ok+skip===pick.length){S.cap=null;S.toast=(ok?ok+'건 저장했습니다 · '+Object.keys(cnt).sort().map(d=>Number(d.slice(5,7))+'/'+Number(d.slice(8))+' '+cnt[d]+'건').join(', '):'새로 저장한 건이 없습니다')+(skip?' · 이미 등록된 '+skip+'건은 건너뜀':'');go('list',{date:dateTo},true)}else{C.err=(pick.length-ok-skip)+'건을 저장하지 못했습니다. 다시 시도해 주세요.';C.items.forEach(r=>{if(r.on)r.on=false});render(true)}
@@ -500,6 +501,7 @@ function cap(){
     el('div',{style:'font-weight:800;font-size:17px;margin-top:8px;word-break:break-all'},r.work||'(작업내용 못 읽음)'),
     el('div',{style:'color:var(--brand-ink);font-weight:800;margin-top:4px'},r.carNo||'차량번호 없음',' ',el('span',{style:'color:var(--sub);font-weight:600'},r.carModel)),
     el('div',{style:'color:var(--sub);font-size:14px'},[r.name,r.phone].filter(Boolean).join(' ')),
+    r.quote?el('div',{style:'font-size:14px;font-weight:700'},'견적 '+Number(r.quote).toLocaleString()+'원'):null,
     r.memo?el('div',{style:'color:var(--sub);font-size:14px;word-break:break-all'},r.memo):null)))});
   const n=C.items.filter(r=>r.on&&!r.dup).length;
   v.push(el('div',{style:'margin:8px 16px 0'},el('button',{class:'btn pri',style:'width:100%',disabled:!n||C.busy,onclick:capSave},C.busy?'저장 중…':'선택한 '+n+'건 저장')));

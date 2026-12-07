@@ -34,11 +34,15 @@ export function create(cfg){
     async readCapture(images,prompt,models){
       const ai=getAI(app,{backend:new GoogleAIBackend()});
       const S=Schema;
-      const schema=S.object({properties:{items:S.array({items:S.object({properties:{date:S.string(),time:S.string(),work:S.string(),carNo:S.string(),carModel:S.string(),name:S.string(),phone:S.string(),memo:S.string()}})})}});
+      const schema=S.object({properties:{items:S.array({items:S.object({properties:{date:S.string(),time:S.string(),work:S.string(),carNo:S.string(),carModel:S.string(),name:S.string(),phone:S.string(),memo:S.string(),quote:S.string()}})})}});
       const parts=[{text:prompt},...images.map(i=>({inlineData:{data:i.b64,mimeType:i.type}}))];
       let last;
-      for(const m of models){
-        try{const model=getGenerativeModel(ai,{model:m,generationConfig:{responseMimeType:'application/json',responseSchema:schema,temperature:0}});
+      // 생각(추론) 단계를 낮게: 표·양식 옮겨 적기는 깊은 추론이 필요 없어 응답이 빨라진다. 모델이 이 설정을 거부하면 설정 없이 한 번 더.
+      const tries=[];for(const m of models){tries.push([m,true]);tries.push([m,false])}
+      for(const [m,low] of tries){
+        if(!low&&!(last&&/thinking|400|invalid/i.test(String(last.message||last.code||''))))continue;
+        try{const gc={responseMimeType:'application/json',responseSchema:schema,temperature:0};if(low)gc.thinkingConfig={thinkingLevel:'LOW'};
+          const model=getGenerativeModel(ai,{model:m,generationConfig:gc});
           const r=await model.generateContent(parts);
           const c=(r.response.candidates||[])[0]||{}, fr=String(c.finishReason||''), pf=r.response.promptFeedback||{};
           if(pf.blockReason)throw new Error('blocked:'+pf.blockReason);
