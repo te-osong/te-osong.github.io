@@ -25,7 +25,8 @@ button{cursor:pointer;border:0;background:none}
 .rcb{flex:1;min-width:0;text-align:left}
 .rcb .l1{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .rcb .tm{font-size:19px;font-weight:800;white-space:nowrap}
-.rcb .l2{font-size:16px;font-weight:700;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rcb .l2{font-size:16px;font-weight:700;margin-top:3px;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}
+.rc2 .okb{flex:none}
 .rcb .l3{display:flex;flex-wrap:wrap;column-gap:10px;font-size:14.5px;color:var(--sub);margin-top:2px}
 .rcb .l3 b{color:var(--brand-ink);white-space:nowrap}.rcb .l3 span{white-space:nowrap}
 .rc2.cancel .tm,.rc2.cancel .l2{text-decoration:line-through;opacity:.55}
@@ -224,12 +225,24 @@ function list(){
  return v;
 }
 function statusText(r){return r.kind==='inquiry'?'단순문의':r.status==='done'?'작업 완료':r.status==='cancel'?'예약 취소':''}
+/* 목록용 작업내용 줄임: "엔진오일 교체 · 지크 X7 5w-30" → "엔진오일(X7-5W30)" (상세 화면은 원문 그대로) */
+const OILB=/^(지크|zic|킥스|kixx|s-?oil|에쓰오일|에스오일|현대|기아|모비스|gs|sk|쉘|shell|모빌|mobil|캐스트롤|castrol)$/i;
+function shortWork(w){
+ w=String(w||'').trim(); if(!w)return w;
+ const ps=w.split('·').map(x=>x.trim()).filter(Boolean); let head=ps[0]||w, tail=ps[1]||''; const rest=ps.slice(2).map(x=>' · '+x).join('');
+ head=head.replace(/\s*(교체|교환)$/,'').trim()||head;
+ if(!tail)return head;
+ const t=tail.split(/\s+/).filter(x=>!OILB.test(x)); let visc='';
+ const k=t.findIndex(x=>/^\d{1,2}w-?\d{2}$/i.test(x)); if(k>=0)visc=t.splice(k,1)[0].replace('-','').toUpperCase();
+ const d=[t.join(' '),visc].filter(Boolean).join('-');
+ return (d?head+'('+d+')':head)+rest;
+}
 function resCard(r){
  const st=statusText(r);
  const c=el('div',{class:'card rc2'+(r.status==='done'?' done':'')+(r.status==='cancel'?' cancel':'')});
  c.append(el('button',{class:'rcb',onclick:()=>go('detail',{id:r.id})},
   el('div',{class:'l1'},el('span',{class:'tm'},r.time?fmtTime(r.time):'시간 미정'),badge(r.platform,true),partBadge(r,true),st?el('span',{class:'badge',style:'background:var(--bg);color:var(--sub)'},st):null),
-  el('div',{class:'l2'},r.work||'(작업내용 없음)'),
+  el('div',{class:'l2'},shortWork(r.work)||'(작업내용 없음)'),
   el('div',{class:'l3'},el('b',null,(r.carNo||'차량번호 없음')+(r.carModel?'('+r.carModel+')':'')),(r.name||r.phone)?el('span',null,(r.name||'')+(r.phone?'('+r.phone+')':'')):null)));
  if(r.kind!=='inquiry'&&r.status==='open')c.append(el('button',{class:'okb','aria-label':'작업 완료로 표시',onclick:()=>setStatus(r,'done')},'완료'));
  return c;
