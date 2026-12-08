@@ -44,6 +44,10 @@ service cloud.firestore {
       allow create, update: if isActive() && request.auth.uid == uid && request.resource.data.uid == uid;
       allow delete: if isOwner();
     }
+    // 알림 확인 상태 — 본인 것만 읽고 쓴다(신규 등록을 어디까지 봤는지, 아침 팝업 '오늘 다시 보지 않기')
+    match /userstate/{uid} {
+      allow read, write: if isActive() && request.auth.uid == uid;
+    }
     // 작업 기록 — 승인된 직원이 본인 이름으로만 남기고, 운영자만 열람. 수정·삭제 불가
     match /logs/{id} {
       allow read: if isOwner();
