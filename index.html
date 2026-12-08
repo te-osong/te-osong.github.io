@@ -29,7 +29,7 @@ button{cursor:pointer;border:0;background:none}
 .rc2{position:relative}.rc2 .okb{position:absolute;top:11px;right:12px;height:30px;padding:0 14px;display:flex;align-items:center;background:#fff;color:#191f28;border:1.5px solid #c9ced6;box-shadow:0 1px 2px rgba(0,0,0,.08)}.rc2:has(.okb) .l1{padding-right:72px;min-height:30px}
 .wl{display:block}.wl>span{display:flex;gap:5px;align-items:baseline}.wl>span+span{margin-top:2px}.wl i{flex:none;font-style:normal;min-width:1.15em;color:var(--sub);font-variant-numeric:tabular-nums}.wl>span>span{min-width:0;word-break:keep-all;overflow-wrap:anywhere}
 .rcb .l3{display:flex;flex-wrap:wrap;column-gap:10px;font-size:14.5px;color:var(--sub);margin-top:2px}
-.rcb .l3 b{color:var(--brand-ink);white-space:nowrap}.rcb .l3 span{white-space:nowrap}
+.rcb .l3 b{color:var(--brand-ink)}.rcb .l3 b,.rcb .l3 span{min-width:0;max-width:100%;word-break:keep-all;overflow-wrap:anywhere}
 .dg{padding:10px 14px;margin-bottom:10px}
 .dgh{display:flex;align-items:center;gap:8px;padding-bottom:8px;border-bottom:2px solid var(--line);font-size:17px}
 .dgh b{font-weight:800}.dgt{font-size:12.5px;font-weight:800;color:#fff;background:var(--brand,#d9541e);padding:2px 8px;border-radius:999px}.dgn{margin-left:auto;font-weight:800;color:var(--sub);font-size:14px}
@@ -52,14 +52,14 @@ button{cursor:pointer;border:0;background:none}
 .ssub{font-size:13.5px;color:var(--sub);padding-bottom:8px;border-bottom:1px solid var(--line)}.sbox .ssub:last-child{border-bottom:0}
 .rc2.cancel .tm,.rc2.cancel .l2{text-decoration:line-through;opacity:.55}
 .okb{flex:none;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);font-weight:800;font-size:14px;white-space:nowrap}
-.who{display:flex;align-items:center;gap:12px;margin:0 20px 10px;white-space:nowrap;font-size:14px;overflow:hidden}
+.who{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin:0 20px 10px;white-space:nowrap;font-size:14px;overflow:hidden}
 .who button{font-weight:800;font-size:14px;color:var(--brand-ink);padding:6px 0;white-space:nowrap}
 .who .me{font-weight:800;margin-left:auto}
 .bar .back{font-size:24px;width:40px;height:40px;border-radius:12px;margin-left:-8px}
 .bar .txt{font-weight:700;color:var(--brand-ink);padding:8px 4px}
 .note{margin:0 16px 12px;padding:12px 14px;border-radius:14px;background:var(--warn-bg);color:var(--warn);font-size:14px;font-weight:600}
 .card{background:var(--card);border-radius:22px;padding:20px;margin:0 16px 12px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 16px 12px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:0 16px 12px}
 .grid2 .card{margin:0;text-align:left;display:block;width:100%}
 .stat h2{margin:0 0 4px;font-size:19px;font-weight:800}
 .stat p{margin:0;color:var(--sub);font-size:14px;min-height:40px}
@@ -67,7 +67,7 @@ button{cursor:pointer;border:0;background:none}
 .stat .cap{display:block;text-align:right;font-size:14px;color:var(--sub);font-weight:600}
 .sec{margin:22px 20px 10px;font-size:17px;font-weight:800}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 16px 12px}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0 16px 12px}
 .pcell{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:52px;padding:8px 14px;border-radius:14px;color:#fff;text-align:left}
 .pcell .pn{font-size:15.5px;font-weight:800;line-height:1.2;white-space:nowrap}
 .pcell .pc{font-size:26px;font-weight:800;line-height:1}
@@ -109,7 +109,7 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .btn.red{color:var(--danger)}
 .btn:disabled{opacity:.45}
 .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;background:#333d4b;color:#fff;font-weight:800;font-size:17px;padding:16px 28px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25);white-space:nowrap}
-dl.info{margin:0;display:grid;grid-template-columns:84px 1fr;row-gap:16px}
+dl.info{margin:0;display:grid;grid-template-columns:84px minmax(0,1fr);row-gap:16px}
 dl.info dt{color:var(--sub);font-weight:700;font-size:15px}
 dl.info dd{margin:0;font-weight:700;font-size:16.5px;word-break:break-all}
 dl.info a{color:inherit}
@@ -118,7 +118,7 @@ dl.info a{color:inherit}
 .f em{color:var(--danger);font-style:normal}
 .f input,.f select,.f textarea{width:100%;padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card)}
 .f textarea{min-height:76px;resize:vertical}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.two>*{min-width:0}.f input,.f select,.f textarea{min-width:0;max-width:100%}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pick button{padding:11px 6px;border-radius:12px;border:1.5px solid var(--line);font-weight:800;font-size:14px;background:var(--card)}
 .pick button.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-ink)}
@@ -127,6 +127,22 @@ dl.info a{color:inherit}
 .sheet{background:var(--card);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:24px 20px 28px}
 .sheet h3{margin:0 0 6px;font-size:18px}.sheet p{margin:0;color:var(--sub)}
 .foot{margin:18px 20px;color:var(--sub);font-size:13px}
+/* ---------- 기기 폭별 자동 조절 ----------
+   ~359px: 갤럭시 폴드 커버·글자 크게 쓰는 폰 / 360~430px: 갤럭시·아이폰(기본) / 600px~: 폴드 펼침·아이패드 */
+html{overflow-x:hidden}
+.fab{bottom:calc(20px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 24px)}
+@media (max-width:359px){
+ .bar{padding:14px 14px 10px;gap:8px}.bar h1{font-size:19px}.bar h1.shop{font-size:17px}.bar h1.shop .br{margin-left:4px}
+ .who{margin:0 14px 8px;gap:0 10px}.sec{margin:16px 14px 8px;font-size:16px}
+ .card{margin:0 10px 10px;padding:16px}.card.rc2{padding:10px 12px}.note{margin:0 10px 10px}
+ .grid2,.pgrid{margin:0 10px 10px;gap:6px}.pcell{padding:8px 10px}.pcell .pn{white-space:normal;font-size:14.5px}.pcell .pc{font-size:22px}
+ .stat2 .st,.stat2 .sd{white-space:normal}.stat2 .sd{font-size:18px}
+ dl.info{grid-template-columns:68px minmax(0,1fr)}
+ .fab{font-size:16px;padding:14px 20px}.salesb{padding:6px 9px;font-size:13px}
+}
+@media (max-width:319px){.two{grid-template-columns:minmax(0,1fr)}.bar h1.shop{font-size:15.5px}.f input,.f select,.f textarea{padding:12px 10px}}
+@media (max-width:430px){.two input[type=date],.two input[type=time]{padding-left:10px;padding-right:8px;font-size:15.5px}}
+@media (min-width:600px){.app,.sheet{max-width:640px}}
 </style>
 </head>
 <body>
