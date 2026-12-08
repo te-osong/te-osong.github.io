@@ -155,6 +155,8 @@ dl.info a{color:inherit}
 .cc small{font-size:9.5px;line-height:1.1;color:var(--danger);font-weight:700;word-break:break-all}.cc .nm{font-size:13px;font-weight:800;line-height:1.15;word-break:keep-all}.cc .al{font-size:10.5px;font-weight:800;color:var(--danger);line-height:1.1}
 .cc.td{outline:2.5px solid var(--brand);outline-offset:-1px}.cc.me .nm{text-decoration:underline;text-underline-offset:2px}
 .call{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:13.5px;font-weight:700}.call span{display:flex;align-items:center;gap:5px;white-space:nowrap}.call i{width:14px;height:14px;border-radius:4px;border:1px solid var(--line)}
+/* 폰: 공지 카드 여백을 줄여 달력을 화면 폭 가득 쓰고, 칸을 낮춰 아이패드처럼 가로로 넓은 칸 비율에 맞춘다 */
+@media (max-width:599px){.card.ncard{margin-left:6px;margin-right:6px;padding-left:10px;padding-right:10px;border-radius:18px}.cal{margin-left:-6px;margin-right:-6px}.calg{gap:2px}.cc{min-height:38px;border-radius:6px;padding:3px 1px;gap:0}.cc b{font-size:13px}.cc .nm{font-size:13.5px}.cc small{font-size:9px}}
 .calt{font-size:12.5px;color:var(--sub);margin-top:4px}.calm{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--brand-soft);color:var(--brand-ink);font-size:14px;font-weight:800}
 .nmeta{font-size:13px;color:var(--sub);padding-bottom:4px}
 .bar.hb h1.shop{flex:0 1 auto}
