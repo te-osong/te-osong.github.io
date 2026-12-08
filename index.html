@@ -127,6 +127,7 @@ dl.info a{color:inherit}
 .sheet{background:var(--card);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:24px 20px 28px}
 .sheet h3{margin:0 0 6px;font-size:18px}.sheet p{margin:0;color:var(--sub)}
 .foot{margin:18px 20px;color:var(--sub);font-size:13px}
+.seen{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin-top:6px;font-size:14.5px;font-weight:700}.seen .on{color:#0a7a3d}.seen .off{color:var(--sub)}.seen small{color:var(--sub);font-weight:600}
 /* ---------- 기기 폭별 자동 조절 ----------
    ~359px: 갤럭시 폴드 커버·글자 크게 쓰는 폰 / 360~430px: 갤럭시·아이폰(기본) / 600px~: 폴드 펼침·아이패드 */
 html{overflow-x:hidden}
@@ -161,8 +162,8 @@ const P={
  phone:{n:'전화예약',c:'#333d4b',b:'#e5e8eb'}
 };
 const PK=Object.keys(P), DW=['일','월','화','수','목','금','토'];
-const S={user:null,me:null,staff:[],logs:[],cap:null,toast:'',install:null,view:'login',date:ymd(new Date()),id:null,q:'',rows:[],loaded:false,dbOk:null,stale:false,form:null,err:''};
-let fb=null, unsubR=null, unsubS=null, unsubMe=null, unsubL=null;
+const S={user:null,me:null,staff:[],logs:[],pres:{},presErr:false,cap:null,toast:'',install:null,view:'login',date:ymd(new Date()),id:null,q:'',rows:[],loaded:false,dbOk:null,stale:false,form:null,err:''};
+let fb=null, unsubR=null, unsubS=null, unsubMe=null, unsubL=null, unsubP=null, beatT=null;
 
 function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function addDays(s,n){const [y,m,d]=s.split('-').map(Number);return ymd(new Date(y,m-1,d+n))}
@@ -504,7 +505,8 @@ function staff(){
  const rows=S.staff.slice().sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||a.name.localeCompare(b.name));
  if(!rows.length)v.push(el('div',{class:'card'},el('div',{class:'empty'},'등록된 사용자가 없습니다')));
  const sb='padding:8px 12px;font-size:14px';
- rows.forEach(m=>{
+ if(S.presErr)v.push(el('div',{class:'note'},'"접속 중" 표시는 아직 꺼져 있습니다. Firebase 콘솔 > Firestore > 규칙에 새 규칙(presence)을 게시하면 켜집니다. 마지막 접속 시각과 접속 기록은 지금도 보입니다.'));
+ rows.forEach(m=>{const sn=seenOf(m.id);
   const acts=el('div',{class:'btns',style:'margin-top:10px;flex-wrap:wrap'});
   if(m.role!=='owner'){
    if(m.status!=='active')acts.append(el('button',{class:'btn pri',style:sb,onclick:()=>setStaff(m,'active')},'승인'));
@@ -512,7 +514,9 @@ function staff(){
    acts.append(el('button',{class:'btn',style:sb,onclick:()=>askInput(m.name+' 님 아이디 변경','로그인할 때 넣는 이름이 바뀝니다. 비밀번호는 그대로입니다.',m.name,'변경',n=>renameStaff(m,n))},'아이디 변경'));
    acts.append(el('button',{class:'btn red',style:sb,onclick:()=>ask(m.name+' 님을 삭제할까요?','사용자 목록에서 지워지고 예약을 볼 수 없게 됩니다. 이 사람이 남긴 예약과 작업기록은 그대로 남습니다.','삭제',()=>delStaff(m))},'삭제'));
   }else acts.append(el('button',{class:'btn',style:sb,onclick:pwSheet},'내 비밀번호 변경'));
-  v.push(el('div',{class:'card',style:'padding:14px 16px;margin-bottom:8px'},el('div',null,el('b',{style:'font-size:17px'},m.name),' ',el('small',{style:'color:var(--sub)'},m.role==='owner'?'운영자':'사용자 · '+(lab[m.status]||m.status))),acts));
+  acts.append(el('button',{class:'btn',style:sb,onclick:()=>accessSheet(m)},'접속 기록'));
+  v.push(el('div',{class:'card',style:'padding:14px 16px;margin-bottom:8px'},el('div',null,el('b',{style:'font-size:17px'},m.name),' ',el('small',{style:'color:var(--sub)'},m.role==='owner'?'운영자':'사용자 · '+(lab[m.status]||m.status))),
+   el('div',{class:'seen'},sn.on?el('span',{class:'on'},'● 접속 중'):el('span',{class:'off'},'○ 접속 안 함'),el('span',null,sn.at?(sn.on?'최근 확인 ':'마지막 접속 ')+fmtWhen(sn.at):'접속 기록 없음'),sn.dev?el('small',null,sn.dev):null),acts));
  });
  v.push(el('p',{class:'foot'},'비밀번호는 암호화되어 저장되므로 운영자도 볼 수 없고, 다른 사람의 비밀번호를 대신 바꿀 수도 없습니다. 비밀번호를 잊은 사람은 ① 여기서 삭제 → ② 본인이 임시 이름(예: 이름2)으로 새로 신청 → ③ 승인 후 "아이디 변경"으로 원래 이름으로 바꿔 주세요.'));
  return v;
@@ -593,7 +597,7 @@ async function logAct(action,id,r,before){
 }
 function logs(){
  const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('home'))},'←'),el('h1',null,'작업 기록'))];
- const rows=S.logs.slice().sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,300);
+ const rows=S.logs.filter(l=>l.action!=='접속').sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,300);
  const col={'등록':'#0a6b35','수정':'#1257b8','삭제':'#c81e1e','상태변경':'#5b21b6'};
  if(!rows.length)v.push(el('div',{class:'card empty'},'최근 60일 기록이 없습니다'));
  rows.forEach(l=>{const d=new Date(l.at);const when=isNaN(d)?'':(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
@@ -601,7 +605,7 @@ function logs(){
   v.push(el('div',{class:'card',style:'padding:14px 16px;margin-bottom:8px'},el('div',{style:'display:flex;gap:8px;align-items:center;flex-wrap:wrap'},b,el('b',null,l.name||'?'),el('span',{style:'color:var(--sub);font-size:14px'},when)),
    el('div',{style:'margin-top:6px;font-weight:600;word-break:break-all'},l.summary||''),
    (l.changes||[]).length?el('div',{style:'margin-top:4px;color:var(--sub);font-size:14px;word-break:break-all'},(l.changes||[]).map(c=>el('div',null,c))):null))});
- v.push(el('p',{class:'foot'},'누가 언제 등록·수정·삭제·상태변경을 했는지 자동으로 남습니다. 운영자만 볼 수 있고, 최근 60일치를 보여 줍니다.'));
+ v.push(el('p',{class:'foot'},'누가 언제 등록·수정·삭제·상태변경을 했는지 자동으로 남습니다. 운영자만 볼 수 있고, 최근 60일치를 보여 줍니다. 접속 기록은 사용자 관리에서 사람별로 봅니다.'));
  return v;
 }
 /* ---------- 캡처로 등록(제미나이) ---------- */
@@ -722,7 +726,7 @@ window.addEventListener('popstate',e=>{const st=e.state||{};NAV.depth=Math.max(0
  if(v!=='form')S.form=null;
  render(true);window.scrollTo(0,0)});
 function fail(m){S.err=m;render(true)}
-function stopAll(){S.meLoaded=false;[unsubR,unsubS,unsubMe,unsubL].forEach(u=>u&&u());unsubR=unsubS=unsubMe=unsubL=null;S.rows=[];S.staff=[];S.logs=[];S.me=null;S.loaded=false}
+function stopAll(){S.meLoaded=false;clearInterval(beatT);beatT=null;[unsubR,unsubS,unsubMe,unsubL,unsubP].forEach(u=>u&&u());unsubR=unsubS=unsubMe=unsubL=unsubP=null;S.pres={};S.rows=[];S.staff=[];S.logs=[];S.me=null;S.loaded=false}
 // 지난 기록 자동 정리 — 완료된 예약은 7일, 그 밖(미시공·취소·전화문의)은 14일이 지나면 삭제. 기기당 하루 한 번
 let pruned=false;
 async function prune(){
@@ -736,11 +740,37 @@ async function prune(){
  try{localStorage.setItem('te_prune',today)}catch(e){}
  if(n)try{await fb.add('logs',{at:new Date().toISOString(),uid:S.user.uid,name:S.me.name,action:'자동정리',resvId:'',summary:'지난 예약 '+n+'건 자동 삭제 (완료 7일·그 외 14일 경과)',changes:[]})}catch(e){}
 }
+/* ---------- 접속 표시·접속 기록(운영자만 열람) ----------
+   접속 표시: presence/{내 uid} 에 1분마다 시각을 남긴다(화면이 켜져 있을 때만). 2분 30초 안에 소식이 있으면 '접속 중'.
+   접속 기록: 앱을 열 때 작업기록(logs)에 '접속' 한 줄(같은 기기에서 30분 안에 다시 열면 생략). */
+const ONLINE_MS=150000;
+function devName(){const u=navigator.userAgent;const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ const d=/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'아이패드':/iPhone/.test(u)?'아이폰':/Android/.test(u)?(/Mobile/.test(u)?'안드로이드폰':'안드로이드 태블릿'):'PC';
+ return d+(app?' · 설치 앱':/KAKAOTALK/i.test(u)?' · 카카오톡 안':' · 브라우저')}
+function beat(on){if(!fb||!S.user||!S.me||S.me.status!=='active')return;fb.set('presence/'+S.user.uid,{uid:S.user.uid,name:S.me.name,at:new Date().toISOString(),on:!!on,dev:devName()}).catch(()=>{})}
+function startPresence(){
+ if(beatT)return;const vis=()=>document.visibilityState==='visible';
+ beat(vis());beatT=setInterval(()=>{if(vis())beat(true);if(S.view==='staff')render()},60000);
+ try{const k='te_acc_'+S.user.uid,last=Number(localStorage.getItem(k)||0);
+  if(Date.now()-last>30*60000){localStorage.setItem(k,String(Date.now()));fb.add('logs',{at:new Date().toISOString(),uid:S.user.uid,name:S.me.name,action:'접속',resvId:'',summary:devName(),changes:[]}).catch(()=>{})}}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(beatT)beat(document.visibilityState==='visible')});
+window.addEventListener('pagehide',()=>{if(beatT)beat(false)});
+function fmtWhen(iso){const d=new Date(iso);if(isNaN(d))return '';const h=d.getHours();return (d.getMonth()+1)+'/'+d.getDate()+'('+DW[d.getDay()]+') '+(h<12?'오전 ':'오후 ')+((h%12)||12)+':'+String(d.getMinutes()).padStart(2,'0')}
+// 사용자 한 명의 접속 상태: {on, at(마지막 접속 시각), dev}
+function seenOf(uid){const p=(S.pres||{})[uid];let at=p&&p.at||'',dev=p&&p.dev||'';
+ S.logs.forEach(l=>{if(l.uid===uid&&String(l.at)>at){at=l.at;if(l.action==='접속')dev=l.summary||dev}});
+ return {on:!!(p&&p.on&&Date.now()-new Date(p.at).getTime()<ONLINE_MS),at,dev}}
+function accessSheet(m){
+ const rows=S.logs.filter(l=>l.uid===m.id&&l.action==='접속').sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,40);
+ ask(m.name+' 님 접속 기록',rows.length?el('span',{style:'display:block;max-height:50vh;overflow-y:auto'},rows.map(l=>el('span',{style:'display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);color:var(--ink);font-weight:700'},el('span',null,fmtWhen(l.at)),el('small',{style:'color:var(--sub);font-weight:600;text-align:right'},l.summary||'')))):'아직 접속 기록이 없습니다. 이 기능이 들어간 뒤 앱을 연 때부터 남습니다.',null);
+}
 function startData(){
- if(unsubR)return;
+ if(unsubR)return;startPresence();
  const timer=setTimeout(()=>{if(!S.loaded){S.stale=true;S.loaded=true;render()}},10000);
  unsubR=fb.listenFrom('reservations','date',addDays(ymd(new Date()),-60),rows=>{clearTimeout(timer);S.rows=rows;S.loaded=true;S.stale=false;S.dbOk=true;render();prune()},()=>{clearTimeout(timer);S.dbOk=false;S.loaded=true;render()});
- if(S.me.role==='owner'&&!unsubS){unsubS=fb.listenCol('staff',rows=>{S.staff=rows;render()},()=>{});unsubL=fb.listenFrom('logs','at',new Date(Date.now()-60*864e5).toISOString(),rows=>{S.logs=rows;if(S.view==='logs')render()},()=>{})}
+ if(S.me.role==='owner'&&!unsubS){unsubS=fb.listenCol('staff',rows=>{S.staff=rows;render()},()=>{});unsubL=fb.listenFrom('logs','at',new Date(Date.now()-60*864e5).toISOString(),rows=>{S.logs=rows;if(S.view==='logs'||S.view==='staff')render()},()=>{});
+  unsubP=fb.listenCol('presence',rows=>{S.pres={};rows.forEach(r=>S.pres[r.id]=r);S.presErr=false;if(S.view==='staff')render()},()=>{S.presErr=true;if(S.view==='staff')render()})}
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.install=e;if(S.view==='home')render()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
