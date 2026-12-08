@@ -149,6 +149,13 @@ dl.info a{color:inherit}
 .npv{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px}.npv img{width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
 .imgv{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.92);overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pinch-zoom pan-x pan-y}.imgv img{display:block;min-width:100%;width:180%;max-width:none}.imgv .btn{position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));background:#fff;color:#191f28;padding:10px 18px}
 @media (min-width:600px){.imgv img{width:100%}}
+.cal{margin:4px 0 8px}.calh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.calh b{font-size:17px;font-weight:800}.calh .btn{padding:6px 16px;font-size:18px;line-height:1}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.cw{text-align:center;font-size:12.5px;font-weight:800;color:var(--sub);padding:2px 0}.cw.r,.cc b.r{color:var(--danger)}.cw.s,.cc b.s{color:#1257b8}
+.cc{min-height:58px;border:1px solid var(--line);border-radius:8px;padding:3px 2px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1px;overflow:hidden}.cc.off{border:0}.cc b{font-size:13.5px;font-weight:800;line-height:1.1}
+.cc small{font-size:9.5px;line-height:1.1;color:var(--danger);font-weight:700;word-break:break-all}.cc .nm{font-size:13px;font-weight:800;line-height:1.15;word-break:keep-all}.cc .al{font-size:10.5px;font-weight:800;color:var(--danger);line-height:1.1}
+.cc.td{outline:2.5px solid var(--brand);outline-offset:-1px}.cc.me .nm{text-decoration:underline;text-underline-offset:2px}
+.call{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:13.5px;font-weight:700}.call span{display:flex;align-items:center;gap:5px;white-space:nowrap}.call i{width:14px;height:14px;border-radius:4px;border:1px solid var(--line)}
+.calt{font-size:12.5px;color:var(--sub);margin-top:4px}.calm{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--brand-soft);color:var(--brand-ink);font-size:14px;font-weight:800}
 .nmeta{font-size:13px;color:var(--sub);padding-bottom:4px}
 .bar.hb h1.shop{flex:0 1 auto}
 @media (max-width:430px){.bar.hb{gap:6px}.bar.hb h1.shop{font-size:18.5px}.bar.hb .salesb,.bar.hb .noticeb{padding:6px 9px;font-size:13px}.bar.hb h1.shop .br{margin-left:4px}}
@@ -928,14 +935,51 @@ function noticeRead(n){if(!n||n.id==='_default'||!UST.ok||(n.updatedBy||n.create
 function noticeReaders(n){const by={};(S.nreads||[]).concat(S.logs.filter(l=>l.action==='공지읽음')).forEach(l=>{if(l.resvId===n.id&&String(l.at)>=nver(n)&&(!by[l.uid]||String(l.at)<by[l.uid].at))by[l.uid]={at:String(l.at),name:l.name}});
  const mem=S.staff.filter(m=>m.status==='active'&&m.name!==(n.updatedBy||n.createdBy)).sort((a,b)=>String(a.createdAt||'9').localeCompare(String(b.createdAt||'9')));
  return {read:mem.filter(m=>by[m.id]).map(m=>({name:m.name,at:by[m.id].at})),unread:mem.filter(m=>!by[m.id]).map(m=>m.name),total:mem.length}}
-function noticeBody(t){
+/* 공지 본문 안의 근무표(휴무 달력):
+     범례: 황=황인규, 민=민선우, 김=김재우, 점=점장
+     [근무표 2027-01]
+     1 신정: 황        ← "날짜 (공휴일 이름): 그날 휴무자"
+     3: 황 민
+   여러 달을 이어 적으면 달력 하나에서 ‹ › 로 넘겨 본다. 1명만 쉬는 칸은 그 사람 색으로 표시. */
+const CALC=['#ffe699','#bdd7ee','#c6e0b4','#f8cbad','#d9c7ec','#f4c2d7'];
+function calNode(cal,id){
+ const ms=Object.keys(cal.m).sort(); if(!ms.length)return null;
+ S.calM=S.calM||{}; const now=ymOf(ymd(new Date())); let ym=S.calM[id]||(cal.m[now]?now:ms.find(x=>x>now)||ms[ms.length-1]); if(!cal.m[ym])ym=ms[0];
+ const i=ms.indexOf(ym),[y,mo]=ym.split('-').map(Number),days=cal.m[ym],first=new Date(y,mo-1,1).getDay(),last=new Date(y,mo,0).getDate(),today=ymd(new Date());
+ const abbr=Object.keys(cal.leg),col=k=>CALC[abbr.indexOf(k)%CALC.length];
+ const mine=abbr.find(k=>S.me&&(cal.leg[k]===S.me.name||(S.me.role==='owner'&&/^점장|^대표|^사장/.test(cal.leg[k]))));
+ const cells=[];for(let k=0;k<first;k++)cells.push(el('div',{class:'cc off'}));
+ const myDays=[];
+ for(let d=1;d<=last;d++){const x=days[d]||{l:'',o:''},names=x.o?x.o.split(/\s+/).filter(Boolean):[],dw=(first+d-1)%7,all=/전체/.test(x.o),one=names.length===1&&!all&&cal.leg[names[0]];
+  if(mine&&(all||names.includes(mine)))myDays.push(d+'일('+DW[dw]+')');
+  const c=el('div',{class:'cc'+(ym+'-'+String(d).padStart(2,'0')===today?' td':'')+((mine&&names.includes(mine))?' me':'')},el('b',{class:(dw===0||x.l)?'r':dw===6?'s':''},String(d)),x.l?el('small',null,x.l):null,
+   all?el('span',{class:'al'},'전체 휴무'):names.length?el('span',{class:'nm'},names.join(' ')):null);
+  if(one){c.style.background=col(names[0]);c.style.color='#191f28'}
+  cells.push(c)}
+ const go2=n=>{S.calM[id]=ms[i+n];render(true)};
+ return el('div',{class:'cal'},
+  el('div',{class:'calh'},el('button',{class:'btn',disabled:i<=0,'aria-label':'이전 달',onclick:()=>go2(-1)},'‹'),el('b',null,y+'년 '+mo+'월'),el('button',{class:'btn',disabled:i>=ms.length-1,'aria-label':'다음 달',onclick:()=>go2(1)},'›')),
+  el('div',{class:'calg'},DW.map((w,k)=>el('div',{class:'cw'+(k===0?' r':k===6?' s':'')},w)),cells),
+  abbr.length?el('div',{class:'call'},abbr.map(k=>el('span',null,el('i',{style:'background:'+col(k)}),k+' = '+cal.leg[k]))):null,
+  el('div',{class:'calt'},'칸에 적힌 이름 = 그날 휴무 · 색칠된 칸은 1명 휴무'),
+  mine?el('div',{class:'calm'},'내 휴무('+mo+'월): '+(myDays.join(', ')||'없음')):null);
+}
+function noticeBody(t,id){
  const lk=x=>String(x).split(/(https?:\/\/[^\s)"']+)/).map(p=>/^https?:\/\//.test(p)?el('a',{href:p,target:'_blank',rel:'noopener',class:'nlink'},p.replace(/^https?:\/\//,'').slice(0,46)+(p.length>54?'…':'')):p);
  const inl=x=>String(x).split(/(\*\*[^*]+\*\*)/).flatMap(p=>/^\*\*[^*]+\*\*$/.test(p)?[el('b',{class:'kw'},p.slice(2,-2))]:lk(p));
- return el('div',{class:'nbody'},String(t||'').split('\n').map(l=>{const x=l.trim();if(!x)return el('div',{class:'nsp'});
-  if(/^\d{1,2}\.\s/.test(x))return el('div',{class:'nh'},inl(x));
-  if(/^["“]/.test(x))return el('div',{class:'nq'},inl(x));
-  if(/^[·\-•]\s?/.test(x))return el('div',{class:'ns'},inl(x));
-  return el('div',{class:'np'},inl(x))}));
+ const cal={m:{},leg:{}},out=[];let cur=null,slot=-1;
+ String(t||'').split('\n').forEach(l=>{const x=l.trim();let m;
+  if((m=x.match(/^\[근무표\s+(\d{4})-(\d{1,2})\]$/))){cur=cal.m[m[1]+'-'+m[2].padStart(2,'0')]={};if(slot<0){slot=out.length;out.push(null)}return}
+  if(cur&&(m=x.match(/^(\d{1,2})\s*([^:：]*)[:：]\s*(.*)$/))){cur[Number(m[1])]={l:m[2].trim(),o:m[3].trim()};return}
+  if((m=x.match(/^범례\s*[:：]\s*(.+)$/))){m[1].split(/[,·]/).forEach(p=>{const q=p.split('=');if(q.length===2)cal.leg[q[0].trim()]=q[1].trim()});return}
+  if(cur&&!x)return; cur=null;
+  if(!x)return out.push(el('div',{class:'nsp'}));
+  if(/^\d{1,2}\.\s/.test(x))return out.push(el('div',{class:'nh'},inl(x)));
+  if(/^["“]/.test(x))return out.push(el('div',{class:'nq'},inl(x)));
+  if(/^[·\-•]\s?/.test(x))return out.push(el('div',{class:'ns'},inl(x)));
+  out.push(el('div',{class:'np'},inl(x)))});
+ if(slot>=0)out[slot]=calNode(cal,id);
+ return el('div',{class:'nbody'},out);
 }
 // 공지 사진: 긴 변 1600px JPEG로 줄여 공지 문서 안에 함께 저장(문서 한도 1MB라 700KB 아래로 맞춘다)
 function noticeImg(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{URL.revokeObjectURL(u);let m=1600,q=.82,out='';
@@ -964,7 +1008,7 @@ function notice(){
  rows.forEach(n=>{const open=S.nopen===n.id;
   const c=el('div',{class:'card ncard'},el('button',{class:'nt','aria-expanded':open?'true':'false',onclick:()=>{S.nopen=open?'':n.id;if(!open)noticeRead(n);render(true)}},el('b',null,unread.has(n.id)?el('i',{class:'nnew'},'NEW'):null,n._no+'. '+n.title),el('span',null,d6(n.createdAt)+(open?' ▴':' ▾'))));
   if(open){if(n.img)c.append(el('button',{class:'nimg','aria-label':'사진 크게 보기',onclick:()=>imgView(n.img)},el('img',{src:n.img,alt:n.title}),el('span',null,'눌러서 크게 보기')));
-   c.append(noticeBody(n.body));
+   c.append(noticeBody(n.body,n.id));
    if(own&&n.id!=='_default'){const r=noticeReaders(n);c.append(el('div',{class:'nrd'},el('b',null,'읽음 확인 '+r.read.length+'/'+r.total+'명'),r.read.map(x=>el('div',null,el('span',{class:'ok'},'✓ '+x.name),el('small',null,fmtWhen(x.at)))),r.unread.length?el('div',null,el('span',{class:'no'},'안 읽음: '+r.unread.join(', '))):null,r.total?null:el('div',null,el('small',null,'승인된 사용자가 없습니다'))))}
    if(n.createdAt)c.append(el('div',{class:'nmeta'},'등록 '+(n.createdBy||'')+' · '+fmtWhen(n.createdAt)+(n.updatedAt?' · 수정 '+fmtWhen(n.updatedAt):'')));
    if(own&&n.id==='_default')c.append(el('div',{class:'nmeta'},'기본 공지입니다. 규칙을 게시하면 수정·삭제할 수 있습니다.'));
