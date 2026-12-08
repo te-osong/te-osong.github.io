@@ -135,6 +135,17 @@ dl.info a{color:inherit}
 @media (max-width:359px){.newbar{width:calc(100% - 20px);margin:0 10px 8px}}
 .mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line)}.mrow:last-child{border-bottom:0}.mrow .mn{font-weight:800;font-size:15px;display:flex;align-items:center;gap:6px}.mrow .mn i{flex:none;width:10px;height:10px;border-radius:3px}.mrow b{font-size:16px;font-weight:800;text-align:right}.mrow small{grid-column:1/3;text-align:right;color:var(--sub);font-size:13px;font-weight:600}.mrow.tot b{color:var(--brand-ink)}
 .mnav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.mnav .btn{padding:10px;font-size:14.5px}
+.noticeb{position:relative;flex:none;font-size:13.5px;font-weight:800;color:var(--brand-ink);background:var(--card);border:1.5px solid var(--brand);padding:6px 12px;border-radius:999px;white-space:nowrap}
+.noticeb.new::after{content:'';position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:var(--danger);border:2px solid var(--bg)}
+.ncard{padding:6px 16px}.ncard .nt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 0;text-align:left}.ncard .nt b{font-size:17px;font-weight:800;min-width:0}.ncard .nt span{flex:none;color:var(--sub);font-size:13.5px;font-weight:700}
+.nbody{padding:2px 0 10px;font-size:15.5px;line-height:1.5}.nbody .nsp{height:10px}.nbody .nh{font-weight:800;font-size:16px;color:var(--brand-ink);margin-top:2px}
+.nbody .nq{margin:5px 0;padding:9px 12px;border-radius:12px;background:var(--bg);border-left:4px solid var(--brand);font-weight:600}.nbody .ns{color:var(--sub);font-size:14.5px;padding-left:2px}.nbody .np{font-weight:600}
+.nbody .kw{font-weight:800;background:linear-gradient(transparent 55%,color-mix(in srgb,var(--brand) 32%,transparent) 55%)}
+.nmeta{font-size:13px;color:var(--sub);padding-bottom:4px}
+.bar.hb h1.shop{flex:0 1 auto}
+@media (max-width:430px){.bar.hb{gap:6px}.bar.hb h1.shop{font-size:18.5px}.bar.hb .salesb,.bar.hb .noticeb{padding:6px 9px;font-size:13px}.bar.hb h1.shop .br{margin-left:4px}}
+@media (max-width:359px){.bar.hb h1.shop{font-size:16.5px}.bar.hb .salesb,.bar.hb .noticeb{padding:5px 8px;font-size:12.5px}.ncard{padding:6px 12px}}
+@media (max-width:319px){.bar.hb{gap:4px;padding-left:10px;padding-right:10px}.bar.hb h1.shop{font-size:14px}.bar.hb .salesb,.bar.hb .noticeb{padding:5px 6px;font-size:11.5px}}
 .pk{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pk span{background:var(--brand-soft);color:var(--brand-ink);font-weight:800;font-size:14.5px;padding:5px 10px;border-radius:10px;white-space:nowrap}
 .card.nw{display:block;width:calc(100% - 32px);text-align:left;padding:11px 14px;margin-bottom:8px;border-radius:16px}.nw .l1{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}.nw .l1 b{font-size:15.5px;font-weight:800}
 .nw .l2{font-size:16px;font-weight:700;margin-top:4px;line-height:1.3}.nw .l3{display:flex;flex-wrap:wrap;column-gap:10px;font-size:14.5px;color:var(--sub);margin-top:2px}.nw .l3 b{color:var(--brand-ink)}.nw .l3>*{min-width:0;max-width:100%}.nw .l4{font-size:13px;color:var(--sub);margin-top:3px}
@@ -175,8 +186,8 @@ const P={
  phone:{n:'전화예약',c:'#333d4b',b:'#e5e8eb'}
 };
 const PK=Object.keys(P), DW=['일','월','화','수','목','금','토'];
-const S={user:null,me:null,staff:[],logs:[],pres:{},presErr:false,cap:null,toast:'',install:null,view:'login',date:ymd(new Date()),id:null,q:'',rows:[],loaded:false,dbOk:null,stale:false,form:null,err:''};
-let fb=null, unsubR=null, unsubS=null, unsubMe=null, unsubL=null, unsubP=null, beatT=null;
+const S={user:null,me:null,staff:[],logs:[],notices:[],noticeErr:false,nopen:null,pres:{},presErr:false,cap:null,toast:'',install:null,view:'login',date:ymd(new Date()),id:null,q:'',rows:[],loaded:false,dbOk:null,stale:false,form:null,err:''};
+let fb=null, unsubR=null, unsubS=null, unsubMe=null, unsubL=null, unsubP=null, unsubN=null, beatT=null;
 
 function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function addDays(s,n){const [y,m,d]=s.split('-').map(Number);return ymd(new Date(y,m-1,d+n))}
@@ -229,7 +240,7 @@ function home(){
  const t=dayRows(today).filter(active), n=dayRows(tmr).filter(active);
  const stat=(title,d,cnt)=>{const [y,m,dd]=d.split('-').map(Number);return el('button',{class:'card stat2','aria-label':title+' '+cnt+'건',onclick:()=>go('list',{date:d})},el('span',{class:'st'},title),el('span',{class:'sn'},cnt),el('span',{class:'sd'},m+'월 '+dd+'일 ('+DW[new Date(y,m-1,dd).getDay()]+')'))};
  const own=S.me&&S.me.role==='owner', pend=S.staff.filter(x=>x.status==='pending').length;
- const v=[el('div',{class:'bar',style:'padding-bottom:2px'},shopTitle(),el('button',{class:'salesb',onclick:salesSheet},'매출요약')),
+ const v=[el('div',{class:'bar hb',style:'padding-bottom:2px'},shopTitle(),el('button',{class:'salesb',onclick:salesSheet},'매출요약'),el('button',{class:'noticeb'+(noticeNew()?' new':''),onclick:openNotice},'공지사항')),
   el('div',{class:'who'},own?el('button',{onclick:()=>go('logs')},'작업기록'):null,own?el('button',{onclick:()=>go('staff')},'사용자관리'+(pend?'('+pend+')':'')):null,
    el('button',{class:'me',style:'color:var(--ink)','aria-label':'내 비밀번호 변경',onclick:pwSheet},(S.me?S.me.name:'')+'('+(own?'운영자':'사용자')+')'),el('button',{style:'color:var(--sub)',onclick:()=>ask('로그아웃할까요?',S.me?S.me.name+' 님':'','로그아웃',()=>fb.signOut())},'로그아웃'))];
  {const n=newRows().length;if(n)v.push(el('button',{class:'newbar',onclick:openNew},el('span',null,'신규 등록 '+n+'건 미확인'),el('span',null,'바로가기 ›')))}
@@ -728,7 +739,7 @@ function render(force){
  const a=document.activeElement, typing=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&a.type!=='date'&&document.getElementById('view').contains(a);
  if(!force&&typing&&lastView===S.view)return; /* 입력 중에는 실시간 갱신으로 화면을 다시 그리지 않음 */
  lastView=S.view;
- document.getElementById('view').replaceChildren(...({home,list,detail,form,login,pending,staff,logs,cap,inq,new:newView})[S.view]());
+ document.getElementById('view').replaceChildren(...({home,list,detail,form,login,pending,staff,logs,cap,inq,new:newView,notice})[S.view]());
 }
 const NAV={depth:0};
 function go(view,extra,replace){Object.assign(S,{view,err:''},extra||{});
@@ -744,7 +755,7 @@ window.addEventListener('popstate',e=>{const st=e.state||{};NAV.depth=Math.max(0
  if(v!=='form')S.form=null;
  render(true);window.scrollTo(0,0)});
 function fail(m){S.err=m;render(true)}
-function stopAll(){S.meLoaded=false;clearInterval(beatT);beatT=null;[unsubR,unsubS,unsubMe,unsubL,unsubP].forEach(u=>u&&u());unsubR=unsubS=unsubMe=unsubL=unsubP=null;S.pres={};S.rows=[];S.staff=[];S.logs=[];S.me=null;S.loaded=false}
+function stopAll(){S.meLoaded=false;clearInterval(beatT);beatT=null;[unsubR,unsubS,unsubMe,unsubL,unsubP,unsubN].forEach(u=>u&&u());unsubR=unsubS=unsubMe=unsubL=unsubP=unsubN=null;S.notices=[];S.pres={};S.rows=[];S.staff=[];S.logs=[];S.me=null;S.loaded=false}
 // 지난 기록 자동 정리 — 월간 집계를 위해 지난 6개월(달 단위)은 그대로 두고, 그보다 오래된 달의 기록부터 지운다. 운영자 기기에서 하루 한 번
 const ymOf=d=>String(d).slice(0,7);
 function ymAdd(ym,n){const [y,m]=ym.split('-').map(Number);const d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
@@ -827,7 +838,7 @@ const lsG=k=>{try{return localStorage.getItem(k)}catch(e){return null}}, lsS=(k,
    서버 규칙이 아직 게시되지 않았으면 기기별로만 기억한다. seen=신규를 어디까지 봤는지, morning=아침 팝업 '오늘 다시 보지 않기'를 누른 날짜 */
 const UST={d:{},ok:false,snooze:null,mShown:false};
 function ustGet(k){const a=lsG('te_'+k+'_'+S.user.uid)||'',b=String(UST.d[k]||'');return a>b?a:b}
-function ustSet(k,v){lsS('te_'+k+'_'+S.user.uid,v);UST.d[k]=v;if(fb)fb.set('userstate/'+S.user.uid,{uid:S.user.uid,seen:ustGet('seen'),morning:ustGet('morning'),brief:ustGet('brief'),at:new Date().toISOString()}).catch(()=>{})}
+function ustSet(k,v){lsS('te_'+k+'_'+S.user.uid,v);UST.d[k]=v;if(fb)fb.set('userstate/'+S.user.uid,{uid:S.user.uid,seen:ustGet('seen'),morning:ustGet('morning'),brief:ustGet('brief'),notice:ustGet('notice'),at:new Date().toISOString()}).catch(()=>{})}
 function ustLoad(){UST.d={};UST.ok=false;UST.snooze=null;UST.mShown=false;const fin=d=>{if(d)UST.d=d;UST.ok=true;checkPopups();if(S.view==='home')render()};fb.get('userstate/'+S.user.uid).then(fin,()=>fin(null))}
 function kindName(r){const x=P[r.platform]||P.phone;return r.kind==='inquiry'?'전화상담':(x.s||x.n)}
 function kindCount(rows){const c={};rows.forEach(r=>{const k=kindName(r);c[k]=(c[k]||0)+1});return Object.keys(c).map(k=>k+' '+c[k]+'건')}
@@ -885,8 +896,52 @@ function newView(){
  v.push(el('p',{class:'foot'},'마지막으로 확인한 뒤 다른 사람이 등록한 예약·전화상담입니다. 눌러서 상세 내용을 볼 수 있습니다.'));
  return v;
 }
+/* ---------- 공지사항: 등록·수정·삭제는 운영자, 사용자는 읽기만 ----------
+   notices/{id} = {title, body, createdAt, createdBy, updatedAt}. 본문은 줄바꿈 그대로, **굵게**, "1. 제목" 줄은 단계 제목, 따옴표로 시작하는 줄은 고객에게 하는 말.
+   서버 규칙이 아직 없으면 기본 공지(마이클 고객응대)를 읽기 전용으로 보여 준다. */
+const NOTICE1={id:'_default',title:'마이클 고객응대',body:"마이클 설문에서 고객이 \"설명을 들었다\"고 바로 떠올릴 수 있도록, **굵은 말**은 빼지 말고 그대로 말합니다.\n\n1. 접수 — 예약 확인\n\"안녕하세요. **마이클로 엔진오일 예약하셨죠?**\"\n· 차량번호와 예약 내용을 고객과 함께 확인합니다.\n\n2. 작업 전 — 오일 안내\n\"**선택하신 지크 엔진오일로** 교환해 드리겠습니다.\"\n· 고객이 고른 제품 이름(지크)을 꼭 말합니다.\n\n3. 작업 전 — 예상 시간\n\"**작업 예상시간은** 40분 정도입니다.\"\n· 기다리실 곳을 함께 안내합니다.\n\n4. 작업 중 — 늦어질 때\n\"죄송합니다. **작업 예상시간이** ○분 정도 더 걸릴 것 같습니다.\"\n· 늦어진 뒤가 아니라, 늦어지기 전에 먼저 말합니다.\n\n5. 작업 중 — 다른 부분 설명\n\"점검해 보니 (타이어 / 브레이크 패드 등) 상태가 이렇습니다.\"\n· 실제로 확인한 상태만, 가능하면 직접 보여 드리며 설명합니다.\n· 이상이 없으면 \"다른 부분은 이상 없습니다\"라고 말합니다.\n\n6. 작업 후 — 완료·서비스 안내\n\"**선택하신 지크 엔진오일로 작업 완료하였습니다.**\"\n\"**서비스는** 공기압 보충과 워셔액 보충을 **해드렸습니다.**\"\n· 서비스 항목은 하나씩 이름을 말합니다.\n\n7. 배웅\n\"이용해 주셔서 감사합니다. 안녕히 가세요.\"\n\n꼭 말해야 하는 5가지\n① **마이클로 엔진오일 예약하셨죠?**\n② **작업 예상시간은** ○○분입니다\n③ **선택하신 지크 엔진오일로** 교환합니다\n④ **작업 완료하였습니다**\n⑤ **서비스는** ○○, ○○ **해드렸습니다**",createdBy:'',createdAt:''};
+function noticeRows(){const r=(S.notices||[]).filter(n=>n.id!=='_meta');return S.noticeErr?[NOTICE1]:r.sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)))}
+function noticeNew(){if(!UST.ok)return false;const seen=ustGet('notice');return noticeRows().some(n=>n.id!=='_default'&&String(n.updatedAt||n.createdAt)>seen)}
+function noticeBody(t){
+ const inl=x=>String(x).split(/(\*\*[^*]+\*\*)/).map(p=>/^\*\*[^*]+\*\*$/.test(p)?el('b',{class:'kw'},p.slice(2,-2)):p);
+ return el('div',{class:'nbody'},String(t||'').split('\n').map(l=>{const x=l.trim();if(!x)return el('div',{class:'nsp'});
+  if(/^\d{1,2}\.\s/.test(x))return el('div',{class:'nh'},inl(x));
+  if(/^["“]/.test(x))return el('div',{class:'nq'},inl(x));
+  if(/^[·\-•]\s?/.test(x))return el('div',{class:'ns'},inl(x));
+  return el('div',{class:'np'},inl(x))}));
+}
+function noticeForm(n){
+ const m=document.getElementById('modal');const close=()=>m.replaceChildren();
+ const ti=el('input',{value:n?n.title:'',placeholder:'제목 (예: 마이클 고객응대)',autocomplete:'off'}), bo=el('textarea',{style:'min-height:42vh',placeholder:'내용을 적어 주세요.\n**굵게** 표시할 말은 별표 두 개로 감쌉니다.\n"1. 제목"처럼 번호로 시작하면 단계 제목이 됩니다.'},n?n.body:''), msg=el('p',{class:'err',style:'min-height:20px'},'');
+ const save=async()=>{const t=ti.value.trim(),b=bo.value.trim();if(!t||!b)return msg.textContent='제목과 내용을 모두 넣어 주세요.';const now=new Date().toISOString();
+  try{if(n)await fb.update('notices/'+n.id,{title:t,body:b,updatedAt:now,updatedBy:S.me.name});else await fb.add('notices',{title:t,body:b,createdAt:now,createdBy:S.me.name});close()}
+  catch(e){msg.textContent='저장하지 못했습니다. ('+((e&&e.code)||'오류')+')'}};
+ m.replaceChildren(el('div',{class:'dim'},el('div',{class:'sheet',role:'dialog','aria-modal':'true'},el('h3',null,n?'공지 수정':'공지 등록'),el('label',{class:'f'},el('span',null,'제목'),ti),el('label',{class:'f',style:'margin:0'},el('span',null,'내용'),bo),msg,
+  el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('button',{class:'btn pri',onclick:save},'저장')))));
+}
+function notice(){
+ const own=S.me&&S.me.role==='owner', rows=noticeRows();
+ const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('home'))},'←'),el('h1',null,'공지사항'),(own&&!S.noticeErr)?el('button',{class:'txt',onclick:()=>noticeForm(null)},'+ 등록'):null)];
+ if(S.noticeErr&&own)v.push(el('div',{class:'note'},'공지 등록·삭제는 아직 꺼져 있습니다. Firebase 콘솔 > Firestore > 규칙에 새 규칙(notices)을 게시하면 켜집니다. 그 전까지는 기본 공지만 보입니다.'));
+ if(!rows.length)v.push(el('div',{class:'card empty'},'등록된 공지가 없습니다'));
+ if(S.nopen==null&&rows.length)S.nopen=rows[0].id;
+ rows.forEach((n,i)=>{const open=S.nopen===n.id;
+  const c=el('div',{class:'card ncard'},el('button',{class:'nt','aria-expanded':open?'true':'false',onclick:()=>{S.nopen=open?'':n.id;render(true)}},el('b',null,(i+1)+'. '+n.title),el('span',null,open?'접기':'펼치기')));
+  if(open){c.append(noticeBody(n.body));
+   if(n.createdAt)c.append(el('div',{class:'nmeta'},'등록 '+(n.createdBy||'')+' · '+fmtWhen(n.createdAt)+(n.updatedAt?' · 수정 '+fmtWhen(n.updatedAt):'')));
+   if(own&&n.id!=='_default')c.append(el('div',{class:'btns',style:'margin-top:12px'},el('button',{class:'btn',style:'padding:10px;font-size:14.5px',onclick:()=>noticeForm(n)},'수정'),el('button',{class:'btn red',style:'padding:10px;font-size:14.5px',onclick:()=>ask('"'+n.title+'" 공지를 삭제할까요?','삭제하면 되돌릴 수 없습니다.','삭제',async()=>{try{await fb.del('notices/'+n.id)}catch(e){ask('삭제하지 못했습니다','잠시 후 다시 시도하세요.',null)}})},'삭제')))}
+  v.push(c)});
+ v.push(el('p',{class:'foot'},own?'공지 등록·수정·삭제는 운영자만 할 수 있고, 사용자는 읽기만 합니다.':'공지는 운영자가 등록합니다.'));
+ return v;
+}
+function openNotice(){const rows=noticeRows().filter(n=>n.id!=='_default');const last=rows.map(n=>String(n.updatedAt||n.createdAt)).sort().pop();if(last&&UST.ok&&last>ustGet('notice'))ustSet('notice',last);S.nopen=null;go('notice')}
+// 처음 한 번: 운영자 기기에서 기본 공지(마이클 고객응대)를 서버에 등록해 둔다. 이후에는 운영자가 고치거나 지울 수 있다
+async function seedNotice(){if(seedNotice.done||!S.me||S.me.role!=='owner'||S.noticeErr)return;seedNotice.done=true;
+ if((S.notices||[]).some(n=>n.id==='_meta'))return;
+ try{const now=new Date().toISOString();await fb.set('notices/_meta',{seeded:true,at:now});await fb.add('notices',{title:NOTICE1.title,body:NOTICE1.body,createdAt:now,createdBy:S.me.name})}catch(e){seedNotice.done=false}}
 function startData(){
  if(unsubR)return;startPresence();ustLoad();
+ unsubN=fb.listenCol('notices',rows=>{S.notices=rows;S.noticeErr=false;seedNotice();if(S.view==='notice'||S.view==='home')render()},()=>{S.noticeErr=true;if(S.view==='notice')render()});
  const timer=setTimeout(()=>{if(!S.loaded){S.stale=true;S.loaded=true;render()}},10000);
  unsubR=fb.listenFrom('reservations','date',addDays(ymd(new Date()),-60),rows=>{clearTimeout(timer);S.rows=rows;S.loaded=true;S.stale=false;S.dbOk=true;render();prune();checkPopups()},()=>{clearTimeout(timer);S.dbOk=false;S.loaded=true;render()});
  if(S.me.role==='owner'&&!unsubS){unsubS=fb.listenCol('staff',rows=>{S.staff=rows;render()},()=>{});unsubL=fb.listenFrom('logs','at',new Date(Date.now()-60*864e5).toISOString(),rows=>{S.logs=rows;if(S.view==='logs'||S.view==='staff')render()},()=>{});

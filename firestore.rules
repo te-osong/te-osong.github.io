@@ -48,6 +48,11 @@ service cloud.firestore {
     match /userstate/{uid} {
       allow read, write: if isActive() && request.auth.uid == uid;
     }
+    // 공지사항 — 승인된 사용자는 읽기만, 등록·수정·삭제는 운영자만
+    match /notices/{id} {
+      allow read: if isActive();
+      allow write: if isOwner();
+    }
     // 작업 기록 — 승인된 직원이 본인 이름으로만 남기고, 운영자만 열람. 수정·삭제 불가
     match /logs/{id} {
       allow read: if isOwner();
