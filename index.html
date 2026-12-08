@@ -27,6 +27,7 @@ button{cursor:pointer;border:0;background:none}
 .rcb .tm{font-size:19px;font-weight:800;white-space:nowrap}
 .rcb .l2{font-size:16px;font-weight:700;margin-top:3px;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}
 .rc2{position:relative}.rc2 .okb{position:absolute;top:11px;right:12px;height:30px;padding:0 14px;display:flex;align-items:center;background:#fff;color:#191f28;border:1.5px solid #c9ced6;box-shadow:0 1px 2px rgba(0,0,0,.08)}.rc2:has(.okb) .l1{padding-right:72px;min-height:30px}
+.wl{display:block}.wl>span{display:flex;gap:5px;align-items:baseline}.wl>span+span{margin-top:2px}.wl i{flex:none;font-style:normal;min-width:1.15em;color:var(--sub);font-variant-numeric:tabular-nums}.wl>span>span{min-width:0;word-break:keep-all;overflow-wrap:anywhere}
 .rcb .l3{display:flex;flex-wrap:wrap;column-gap:10px;font-size:14.5px;color:var(--sub);margin-top:2px}
 .rcb .l3 b{color:var(--brand-ink);white-space:nowrap}.rcb .l3 span{white-space:nowrap}
 .dg{padding:10px 14px;margin-bottom:10px}
@@ -295,13 +296,28 @@ function shortWork(w){
  const d=[t.join(' '),visc].filter(Boolean).join('-');
  return (d?head+'('+d+')':head)+rest;
 }
+/* 품목이 여러 개면 번호를 붙여 한 줄에 하나씩: "A · a / B · b / C" → 1. A(a)  2. B(b)  3. C
+   구분: 줄바꿈, 앞뒤가 띄어진 " / "·" + ", 쉼표(숫자 사이 쉼표 제외). "235/55R19", "에어컨/히터"처럼 붙어 있는 /는 나누지 않는다 */
+function workItems(w){return String(w||'').split(/\s*\n\s*|\s+[\/+]\s+|\s*,(?!\d)\s*/).map(x=>x.replace(/^\d{1,2}[.)]\s*/,'').trim()).filter(Boolean)}
+// 목록용 한 품목: 제품명 안에 작업명이 또 나오면 뺀다 — "브레이크 오일 교체 · DOT.4 브레이크 오일" → "브레이크 오일(DOT.4)"
+function shortItem(it){
+ const ps=it.split('·').map(x=>x.trim()).filter(Boolean); if(ps.length<2)return shortWork(it);
+ const head=ps[0].replace(/\s*(교체|교환)$/,'').trim();
+ if(head){const re=new RegExp(head.split(/\s+/).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('\\s*'),'g');
+  const t=ps[1].replace(re,' ').replace(/[()]/g,' ').replace(/\s+/g,' ').trim(); ps[1]=t}
+ return shortWork(ps.filter(Boolean).join(' · '));
+}
+function workNode(w,short){
+ const its=workItems(w); if(its.length<2)return short?shortWork(w):String(w||'');
+ return el('span',{class:'wl'},...its.map((it,i)=>el('span',null,el('i',null,(i+1)+'.'),el('span',null,short?shortItem(it):it))));
+}
 function resCard(r){
  const st=statusText(r);
  const c=el('div',{class:'card rc2'+(r.status==='done'?' done':'')+(r.status==='cancel'?' cancel':'')});
  {const x=P[r.platform]||P.phone;c.style.background='color-mix(in srgb, '+x.c+' 13%, var(--card))';c.style.borderLeft='6px solid '+x.c}
  c.append(el('button',{class:'rcb',onclick:()=>go('detail',{id:r.id})},
   el('div',{class:'l1'},el('span',{class:'tm'},r.time?fmtTime(r.time):'시간 미정'),(()=>{const b=badge(r.platform,true);b.style.background='#fff';return b})(),partBadge(r,true),st?el('span',{class:'badge',style:'background:var(--bg);color:var(--sub)'},st):null),
-  el('div',{class:'l2'},shortWork(r.work)||'(작업내용 없음)'),
+  el('div',{class:'l2'},workNode(r.work,true)||'(작업내용 없음)'),
   el('div',{class:'l3'},el('b',null,(r.carNo||'차량번호 없음')+(r.carModel?'('+r.carModel+')':'')),(r.name||r.phone)?el('span',null,(r.name||'')+(r.phone?'('+r.phone+')':'')):null)));
  if(r.kind!=='inquiry'&&r.status==='open')c.append(el('button',{class:'okb','aria-label':'작업 완료로 표시',onclick:()=>setStatus(r,'done')},'완료'));
  return c;
@@ -320,7 +336,7 @@ function detail(){
  v.push(el('div',{class:'card'},el('dl',{class:'info'},
   r.kind==='inquiry'?dd('문의일',fmtDate(r.date)):dd('예약시간',r.status==='open'?el('button',{class:'tapv'+(r.time?'':' warn'),onclick:()=>editSheet(r.time?'날짜·시간 변경':'일정 확정',r.time?'':'지금 날짜는 고객 희망일입니다. 해피콜로 협의한 날짜와 시간을 넣어 주세요.',[{label:'시공 날짜',type:'date',value:r.date},{label:'시간',type:'time',value:r.time||''}],r.time?'변경 저장':'일정 확정',async([d,t])=>{if(!d)return '날짜를 넣어 주세요.';if(d===r.date&&t===(r.time||''))return '바뀐 내용이 없습니다.';
    await fb.update('reservations/'+r.id,{date:d,time:t,updatedBy:S.me.name,updatedAt:new Date().toISOString()});logAct('수정',r.id,Object.assign({},r,{date:d,time:t}),r)})},dtNode(r),el('i',null,'✎')):dtNode(r)),r.inquiryDate?dd('문의일',fmtDate(r.inquiryDate)):null,dd('플랫폼',badge(r.platform)),dd('구분',r.kind==='inquiry'?'단순문의':'예약 확정'),dd('부품',partBadge(r)||(pMode(r)==='none'?'확인 불필요':PARTS[pOf(r)])),
-  dd('작업내용',r.work),dd('견적',won(r.quote)),dd('요청·메모',r.memo||'없음'),dd('상태',r.status==='done'?'작업 완료':r.status==='cancel'?'예약 취소':'진행 전'),dd('입력',r.createdBy||'—'))));
+  dd('작업내용',workNode(r.work,false)),dd('견적',won(r.quote)),dd('요청·메모',r.memo||'없음'),dd('상태',r.status==='done'?'작업 완료':r.status==='cancel'?'예약 취소':'진행 전'),dd('입력',r.createdBy||'—'))));
  v.push(el('h2',{class:'sec'},'고객 정보'));
  {const need=!r.phone||/\*/.test(r.phone);
   const editC=()=>editSheet('예약자·연락처 수정',need?(r.phone?'연락처가 가려져 있습니다. 실제 번호를 넣어 주세요.':'연락처가 없습니다. 확인되면 넣어 주세요.'):'',[{label:'예약자',value:r.name||''},{label:'연락처',type:'tel',ph:'010-0000-0000',value:/\*/.test(r.phone||'')?'':(r.phone||'')}],'저장',async([n,ph])=>{n=n.trim();ph=ph.trim()||r.phone||'';if(n===(r.name||'')&&ph===(r.phone||''))return '바뀐 내용이 없습니다.';
@@ -374,7 +390,7 @@ function form(){
      :[el('div',{class:'two'},fld('시공 날짜','date',{type:'date'},true),fld('시간','time',{type:'time',step:'600'},true)),lw,
        el('div',{class:'two'},fld('고객명','name',{autocomplete:'off'}),tel()),
        el('div',{class:'two'},fld('차량번호','carNo',{placeholder:'12가3456',autocomplete:'off'}),fld('차종','carModel',{placeholder:'예: 쏘렌토',autocomplete:'off'})),
-       fld('작업내용','work',{placeholder:'예: 엔진오일 / 타이어 235/55R19 4본'},true),
+       fld('작업내용','work',{placeholder:'예: 엔진오일 / 타이어 235/55R19 4본 ( / 로 품목 구분)'},true),
        fld('견적 (원)','quote',{inputmode:'numeric',placeholder:'숫자만'}),
        null],
   el('label',{class:'f'},el('span',null,inq?'메모':'요청·메모'),el('textarea',{oninput:e=>f.memo=e.target.value},f.memo||'')),
@@ -643,7 +659,7 @@ function cap(){
    v.push(el('div',{class:'card',style:'display:flex;gap:12px;align-items:flex-start;padding:16px;margin-bottom:8px'},cb,el('div',{style:'min-width:0;flex:1'},
     el('div',{style:'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px'},badge(pf),r.noDate?el('span',{class:'badge',style:'background:#c81e1e;color:#fff'},'날짜 확인 필요'):null,!r.time?el('span',{class:'badge',style:'background:var(--warn-bg);color:var(--warn)'},'시간 없음'):null,r.dup?(r.merge?el('span',{class:'badge',style:'background:#1257b8;color:#fff'},'이미 등록됨 · 빠진 정보 채움: '+Object.keys(r.merge.upd).map(k=>FILL[k]).join('·')):el('span',{class:'badge',style:'background:#c81e1e;color:#fff'},'이미 등록됨 · 저장 안 함')):null),
     el('div',{style:'display:flex;gap:8px'},di,ti),
-    el('div',{style:'font-weight:800;font-size:17px;margin-top:8px;word-break:break-all'},r.work||'(작업내용 못 읽음)'),
+    el('div',{style:'font-weight:800;font-size:17px;margin-top:8px;word-break:break-all'},workNode(r.work,false)||'(작업내용 못 읽음)'),
     el('div',{style:'color:var(--brand-ink);font-weight:800;margin-top:4px'},r.carNo||'차량번호 없음',' ',el('span',{style:'color:var(--sub);font-weight:600'},r.carModel)),
     el('div',{style:'color:var(--sub);font-size:14px'},[r.name,r.phone].filter(Boolean).join(' ')),
     r.quote?el('div',{style:'font-size:14px;font-weight:700'},'견적 '+Number(r.quote).toLocaleString()+'원'):null,
@@ -660,7 +676,7 @@ function cap(){
   [...new Set(near.map(r=>r.date))].forEach(d=>{const rs=near.filter(r=>r.date===d);
    const box=el('div',{class:'card dg'});box.style.borderLeft='6px solid '+x.c;
    box.append(el('div',{class:'dgh'},el('b',null,dl(d)),d===today?el('span',{class:'dgt'},'오늘'):d===addDays(today,1)?el('span',{class:'dgt'},'내일'):null,el('span',{class:'dgn'},rs.length+'건')));
-   rs.forEach(r=>box.append(el('button',{class:'dgr',onclick:()=>go('detail',{id:r.id})},el('span',{class:'dgm'},r.time?fmtTime(r.time):'시간 미정'),el('span',{class:'dgw'},el('b',null,shortWork(r.work)||'(작업내용 없음)'),el('small',null,(r.carNo||'차량번호 없음')+(r.carModel?'('+r.carModel+')':''))),el('span',{class:'dga'},'›'))));
+   rs.forEach(r=>box.append(el('button',{class:'dgr',onclick:()=>go('detail',{id:r.id})},el('span',{class:'dgm'},r.time?fmtTime(r.time):'시간 미정'),el('span',{class:'dgw'},el('b',null,workNode(r.work,true)||'(작업내용 없음)'),el('small',null,(r.carNo||'차량번호 없음')+(r.carModel?'('+r.carModel+')':''))),el('span',{class:'dga'},'›'))));
    v.push(box)});
   if(far.length){v.push(el('h2',{class:'sec'},'그 이후 '+far.length+'건'));const fb2=el('div',{class:'card dg'});
    [...new Set(far.map(r=>r.date))].forEach(d=>fb2.append(el('button',{class:'dgr',onclick:()=>go('list',{date:d})},el('span',{class:'dgm'},dl(d)),el('span',{class:'dgw'},el('b',null,far.filter(r=>r.date===d).length+'건')),el('span',{class:'dga'},'›'))));v.push(fb2)}
