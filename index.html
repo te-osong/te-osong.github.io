@@ -544,6 +544,8 @@ async function salesSheet(){
  show(el('div',{class:'sbox'},
    row('타이어 총량 (이번 달)',tot+'본',true),
    el('div',{class:'ssub'},'넥센 '+num(d.tireG)+' · 렌탈 '+num(d.tireR)+' · 기타 '+num(d.tireE)),
+   row('오늘 판매',d.dayG==null?'집계 대기':(Number(d.dayG||0)+Number(d.dayR||0)+Number(d.dayE||0))+'본',true),
+   d.dayG==null?null:el('div',{class:'ssub'},'넥센 '+num(d.dayG)+' · 렌탈 '+num(d.dayR)+' · 기타 '+num(d.dayE)),
    row('오늘 총매출',num(d.day)+'원',true),
    row('누적 매출 (이번 달)',num(d.tot)+'원',true),
    el('div',{class:'ssub'},'렌탈수수료 제외 '+num(d.cum)+'원 · 오늘 입차 '+num(d.visits)+'대')),
