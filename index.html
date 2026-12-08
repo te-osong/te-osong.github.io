@@ -530,7 +530,8 @@ function pending(){
 function staff(){
  const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('home'))},'←'),el('h1',null,'사용자 관리'))];
  const lab={pending:'승인 대기',active:'사용 중',out:'중지'};
- const rows=S.staff.slice().sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||a.name.localeCompare(b.name));
+ // 운영자가 맨 위, 나머지는 가입(신청)한 순서
+ const rows=S.staff.slice().sort((a,b)=>(a.role==='owner'?0:1)-(b.role==='owner'?0:1)||String(a.createdAt||'9').localeCompare(String(b.createdAt||'9'))||a.name.localeCompare(b.name));
  if(!rows.length)v.push(el('div',{class:'card'},el('div',{class:'empty'},'등록된 사용자가 없습니다')));
  const sb='padding:8px 12px;font-size:14px';
  if(S.presErr)v.push(el('div',{class:'note'},'"접속 중" 표시는 아직 꺼져 있습니다. Firebase 콘솔 > Firestore > 규칙에 새 규칙(presence)을 게시하면 켜집니다. 마지막 접속 시각과 접속 기록은 지금도 보입니다.'));
