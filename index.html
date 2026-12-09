@@ -160,7 +160,7 @@ dl.info a{color:inherit}
 .calt{font-size:12.5px;color:var(--sub);margin-top:4px}.calm{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--brand-soft);color:var(--brand-ink);font-size:14px;font-weight:800}
 .nmeta{font-size:13px;color:var(--sub);padding-bottom:4px}
 .bar.hb h1.shop{flex:0 1 auto}
-@media (max-width:430px){.bar.hb{gap:6px}.bar.hb h1.shop{font-size:18.5px}.bar.hb .salesb,.bar.hb .noticeb{padding:6px 9px;font-size:13px}.bar.hb h1.shop .br{margin-left:4px}}
+@media (max-width:430px){.bar.hb{gap:6px}.bar.hb h1.shop{font-size:17px}.bar.hb .salesb,.bar.hb .noticeb{padding:6px 9px;font-size:13px}.bar.hb h1.shop .br{margin-left:4px}}
 @media (max-width:359px){.bar.hb h1.shop{font-size:16.5px}.bar.hb .salesb,.bar.hb .noticeb{padding:5px 8px;font-size:12.5px}.ncard{padding:6px 12px}}
 @media (max-width:319px){.bar.hb{gap:4px;padding-left:10px;padding-right:10px}.bar.hb h1.shop{font-size:14px}.bar.hb .salesb,.bar.hb .noticeb{padding:5px 6px;font-size:11.5px}}
 .pk{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pk span{background:var(--brand-soft);color:var(--brand-ink);font-weight:800;font-size:14.5px;padding:5px 10px;border-radius:10px;white-space:nowrap}
@@ -185,6 +185,7 @@ html{overflow-x:hidden}
 @media (max-width:430px){.two input[type=date],.two input[type=time]{padding-left:10px;padding-right:8px;font-size:15.5px}}
 .sheet{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
 @media (min-width:600px){.app,.sheet{max-width:640px}}
+.salesb.stockb{margin-left:0;margin-right:auto;background:#333d4b}.bar.hb .salesb:not(.stockb){margin-right:0}
 .stkb{display:flex;align-items:center;gap:8px;width:calc(100% - 32px);margin:0 16px 12px;padding:12px 16px;border-radius:16px;background:var(--card);text-align:left;font-weight:800;font-size:16px}.stkb b{margin-left:auto;color:var(--brand-ink);font-size:17px;white-space:nowrap}.stkb .arr{color:var(--sub)}
 .stf{display:flex;gap:8px;margin:0 16px 10px}.stf .stq{flex:1;min-width:0;font-size:19px;font-weight:800;padding:13px 14px;border-width:1.5px}.stabc{flex:none;width:56px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-weight:800;font-size:14.5px}
 .bchips{display:flex;gap:8px;overflow-x:auto;padding:0 16px 10px;-webkit-overflow-scrolling:touch}.bchip{flex:none;min-width:76px;padding:7px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);text-align:center}.bchip span{display:block;font-size:13.5px;font-weight:700;color:var(--sub);white-space:nowrap}.bchip b{display:block;font-size:18px;font-weight:800;line-height:1.2}
@@ -271,7 +272,7 @@ function home(){
  const t=dayRows(today).filter(active), n=dayRows(tmr).filter(active);
  const stat=(title,d,cnt)=>{const [y,m,dd]=d.split('-').map(Number);return el('button',{class:'card stat2','aria-label':title+' '+cnt+'건',onclick:()=>go('list',{date:d})},el('span',{class:'st'},title),el('span',{class:'sn'},cnt),el('span',{class:'sd'},m+'월 '+dd+'일 ('+DW[new Date(y,m-1,dd).getDay()]+')'))};
  const own=S.me&&S.me.role==='owner', pend=S.staff.filter(x=>x.status==='pending').length;
- const v=[el('div',{class:'bar hb',style:'padding-bottom:2px'},shopTitle(),el('button',{class:'salesb',onclick:salesSheet},'매출요약'),el('button',{class:'noticeb'+(noticeNew()?' new':''),onclick:openNotice},'공지사항')),
+ const v=[el('div',{class:'bar hb',style:'padding-bottom:2px'},shopTitle(),el('button',{class:'salesb',onclick:salesSheet},'매출요약'),el('button',{class:'salesb stockb','aria-label':'재고 현황 보기',onclick:()=>go('stock')},'재고'),el('button',{class:'noticeb'+(noticeNew()?' new':''),'aria-label':'공지사항',onclick:openNotice},'공지')),
   el('div',{class:'who'},own?el('button',{onclick:()=>go('logs')},'작업기록'):null,own?el('button',{onclick:()=>go('staff')},'사용자관리'+(pend?'('+pend+')':'')):null,
    el('button',{class:'me',style:'color:var(--ink)','aria-label':'내 비밀번호 변경',onclick:pwSheet},(S.me?S.me.name:'')+'('+(own?'운영자':'사용자')+')'),el('button',{style:'color:var(--sub)',onclick:()=>ask('로그아웃할까요?',S.me?S.me.name+' 님':'','로그아웃',()=>fb.signOut())},'로그아웃'))];
  {const n=newRows().length;if(n)v.push(el('button',{class:'newbar',onclick:openNew},el('span',null,'신규 등록 '+n+'건 미확인'),el('span',null,'바로가기 ›')))}
@@ -281,7 +282,6 @@ function home(){
  notes(v); installCard(v);
  v.push(el('div',{class:'grid2'},
   stat('오늘 예약',today,t.length),stat('내일 예약',tmr,n.length)));
- v.push(el('button',{class:'stkb','aria-label':'재고 현황 보기',onclick:()=>go('stock')},el('span',null,'재고 현황'),STK.d?el('b',null,stkTotal().toLocaleString()+'본'):null,el('span',{class:'arr'},'›')));
  v.push(el('h2',{class:'sec'},'플랫폼별 오늘 건수 · 눌러서 등록'));
  v.push(el('div',{class:'pgrid'},PK.map(k=>{const x=P[k];const c=el('button',{class:'pcell','aria-label':x.n+' '+t.filter(r=>r.platform===k).length+'건',onclick:()=>{S.cap={platform:k,busy:false,err:'',items:null,n:0};go('cap')}},el('span',{class:'pn'},x.s||x.n),el('span',{class:'pc'},t.filter(r=>r.platform===k).length));c.style.background=x.c;return c})));
  v.push(el('h2',{class:'sec'},'오늘 일정'));
