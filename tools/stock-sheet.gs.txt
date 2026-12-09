@@ -1,6 +1,6 @@
 /**
  * 타이어이글스 재고현황 — 구글시트 스크립트
- * 메뉴 [재고 관리]: 지금 앱으로 보내기 / 앱 자동 보내기 켜기·끄기 / 넥센 품목 줄 추가 / 월 마감
+ * 메뉴 [재고 관리]: 지금 앱으로 보내기 / 앱 자동 보내기 켜기·끄기 / 매출 출고 반영(지금·매일 밤 9시) / 넥센 품목 줄 추가 / 월 마감
  * 예약 앱(te-osong.github.io)의 [재고 현황] 화면은 이 스크립트가 보내는 값(stock/now, stock/price0..n)을 읽습니다.
  */
 var STK = {
@@ -15,6 +15,10 @@ function onOpen() {
     .addItem('지금 앱으로 보내기', 'stkSendNow')
     .addItem('앱 자동 보내기 켜기 (약 10분마다)', 'stkAutoOn')
     .addItem('앱 자동 보내기 끄기', 'stkAutoOff')
+    .addSeparator()
+    .addItem('매출 출고 지금 반영', 'stkOutNow')
+    .addItem('매출 출고 자동 반영 켜기 (매일 밤 9시)', 'stkOutAutoOn')
+    .addItem('매출 출고 자동 반영 끄기', 'stkOutAutoOff')
     .addSeparator()
     .addItem('넥센 품목 줄 추가 (선택한 줄 아래)', 'stkAddRow')
     .addItem('월 마감 (다음 달 시작)', 'stkMonthClose')
@@ -157,3 +161,130 @@ function stkMonthClose() {
   try { stkPush_(true); } catch (e) {}
   ui.alert('마감했습니다. 이전 내용은 "' + ss.getName() + '_' + label + ' 마감본" 파일에 남아 있습니다.');
 }
+
+/* ================= 매출 → 출고 자동 반영 =================
+   매출현황_MM월 파일의 타이어·기타타이어·오프렌탈 탭에서 그날 판매한 타이어를 읽어 재고표에 넣는다.
+   - 넥센(재고표에 줄이 있는 품목): [출고] 탭 그 날짜 칸에 더한다.
+   - 재고가 모자라면(없던 타이어를 판 경우) 모자란 만큼을 같은 날 [입고]에도 넣는다 = 당일 입고 후 바로 출고.
+   - 렌탈: 재고가 있으면 출고만 넣는다(대체 타이어는 1~2일 뒤 도착하면 [입고]에 직접 입력). 재고가 없으면 위와 같이 입고+출고.
+   - 넥센 외 브랜드·재고표에 줄이 없는 품목: [기타타이어] 탭에 한 줄씩 적는다.
+   - 같은 판매를 두 번 넣지 않도록 [자동출고기록] 탭에 반영한 수량을 적어 두고, 다음에는 차이만 반영한다.
+   - [현재고] 탭 L6 '자동출고 시작일' 이전 판매는 건드리지 않는다(실사 수량에 이미 빠져 있으므로). */
+function stkDg_(s) { return String(s == null ? '' : s).replace(/\(.*?\)/g, '').replace(/\D/g, ''); }
+function stkNm_(s) { return String(s == null ? '' : s).toUpperCase().replace(/[\s'’\-_.·]/g, ''); }
+function stkDay_(v) { if (v instanceof Date) return v.getDate(); var m = String(v == null ? '' : v).match(/(\d{1,2})\s*일?\s*$/); return m ? Number(m[1]) : 0; }
+
+/** 매출 탭 값(2차원 배열들) → [{day,kind,brand,size,pat,qty}] */
+function stkSalesRows_(tire, etc, rental) {
+  var out = [], day = 0;
+  (tire || []).forEach(function (r) { var d = stkDay_(r[1]); if (d) day = d; var q = Number(r[6]) || 0; if (day && stkDg_(r[4]) && q > 0) out.push({ day: day, kind: '일반', brand: '넥센', size: String(r[4]).trim(), pat: String(r[5]).trim(), qty: q }); });
+  day = 0;
+  (etc || []).forEach(function (r) { var d = stkDay_(r[1]); if (d) day = d; var q = Number(r[7]) || 0; if (day && stkDg_(r[4]) && q > 0) out.push({ day: day, kind: '기타', brand: String(r[5]).trim() || '기타', size: String(r[4]).trim(), pat: String(r[6]).trim(), qty: q }); });
+  day = 0;
+  (rental || []).forEach(function (r) { var d = stkDay_(r[2]); if (d) day = d; var q = Number(r[7]) || 0; if (day && stkDg_(r[4]) && q > 0) out.push({ day: day, kind: '렌탈', brand: '넥센', size: String(r[4]).trim(), pat: String(r[6]).trim(), qty: q }); });
+  return out;
+}
+
+/** 반영 계획을 세운다(시트를 건드리지 않는 순수 계산).
+ *  sales: stkSalesRows_ 결과 / inv: [{row,size,pat,stock}] 현재고 줄 / etc: {키:수량} 기타타이어 현재고
+ *  alias: {매출표기:재고표 패턴} / applied: {키:이미 반영한 출고 수량} / fromDay~toDay 범위만 */
+function stkPlan_(sales, inv, etc, alias, applied, fromDay, toDay, meta) {
+  meta = meta || {};
+  var idx = {}; inv.forEach(function (x) { if (x.pat) idx[stkDg_(x.size) + '|' + stkNm_(x.pat)] = x; });
+  var agg = {}, order = [];
+  sales.forEach(function (s) {
+    if (s.day < fromDay || s.day > toDay) return;
+    var pat = s.brand === '넥센' ? (alias[stkNm_(s.pat)] || s.pat) : s.pat;
+    var k = s.day + '|' + s.brand + '|' + stkDg_(s.size) + '|' + stkNm_(pat);
+    if (!agg[k]) { agg[k] = { key: k, day: s.day, brand: s.brand, size: s.size, pat: s.pat, mapped: pat, qty: 0, kinds: {} }; order.push(k); }
+    agg[k].qty += s.qty; agg[k].kinds[s.kind] = 1;
+  });
+  // 예전에 반영했는데 지금 매출에서 사라진 줄(매출 수정·삭제)도 되돌린다
+  Object.keys(applied).forEach(function (k) { if (!agg[k] && applied[k]) { var p = k.split('|'); if (Number(p[0]) >= fromDay && Number(p[0]) <= toDay) { var mt = meta[k] || {}; agg[k] = { key: k, day: Number(p[0]), brand: p[1], size: mt.size || p[2], pat: mt.pat || p[3], mapped: p[3], qty: 0, kinds: { '수정': 1 }, gone: true }; order.push(k); } } });
+  order.sort(function (a, b) { return agg[a].day - agg[b].day; });
+  var acts = [];
+  order.forEach(function (k) {
+    var a = agg[k], done = Number(applied[k]) || 0, delta = a.qty - done;
+    if (!delta) return;
+    var row = a.brand === '넥센' ? idx[stkDg_(a.size) + '|' + stkNm_(a.mapped)] : null;
+    var ek = a.brand + '|' + stkDg_(a.size) + '|' + stkNm_(a.mapped);
+    var have = row ? row.stock : (Number(etc[ek]) || 0), inq = 0, note = [];
+    var kinds = Object.keys(a.kinds).join('+');
+    if (delta > 0) {
+      inq = Math.max(0, delta - Math.max(have, 0));
+      if (inq) note.push('재고 부족 ' + inq + '본 → 당일 입고 후 출고');
+      else if (a.kinds['렌탈']) note.push('렌탈 선출고 — 대체 타이어 도착 시 [입고]에 입력');
+    } else note.push('매출 수정 반영(출고 ' + delta + ') — 자동 입고분이 있었다면 확인 필요');
+    if (a.brand === '넥센' && !row) note.push('재고표에 줄 없음 → 기타타이어 탭에 기록');
+    if (row) row.stock += inq - delta; else etc[ek] = have + inq - delta;
+    acts.push({ key: k, day: a.day, kind: kinds, brand: a.brand, size: a.size, pat: a.pat, mapped: a.mapped, sold: a.qty, out: delta, inq: inq, row: row ? row.row : 0, note: note.join(' / ') });
+  });
+  return acts;
+}
+
+function stkOutRun_(interactive) {
+  var ss = SpreadsheetApp.getActive(), st = ss.getSheetByName('현재고'), tz = 'Asia/Seoul', now = new Date();
+  var y = Number(Utilities.formatDate(now, tz, 'yyyy')), mo = Number(Utilities.formatDate(now, tz, 'M')), today = Number(Utilities.formatDate(now, tz, 'd'));
+  var label = st.getRange('L1').getDisplayValue(), want = y + '년 ' + mo + '월';
+  if (label.replace(/\s/g, '') !== want.replace(/\s/g, '')) throw new Error('재고표의 기준 월(' + label + ')이 이번 달(' + want + ')과 다릅니다. [재고 관리] → [월 마감]을 먼저 해 주세요.');
+  var sv = st.getRange('L6').getValue(), fromDay = 1;
+  if (sv instanceof Date) {
+    var sy = Number(Utilities.formatDate(sv, tz, 'yyyy')), sm = Number(Utilities.formatDate(sv, tz, 'M')), sd = Number(Utilities.formatDate(sv, tz, 'd'));
+    if (sy > y || (sy === y && sm > mo)) return { n: 0, msg: '자동출고 시작일(' + sm + '/' + sd + ') 전이라 반영하지 않았습니다.' };
+    if (sy === y && sm === mo) fromDay = sd;
+  } else throw new Error('[현재고] 탭 L6 칸에 자동출고 시작일(날짜)을 적어 주세요.');
+  if (fromDay > today) return { n: 0, msg: '자동출고 시작일(' + mo + '/' + fromDay + ') 전이라 반영하지 않았습니다.' };
+  var name = '매출현황_' + ('0' + mo).slice(-2) + '월', it = DriveApp.getFilesByName(name), file = null;
+  while (it.hasNext()) { var f = it.next(); if (f.isTrashed() || f.getMimeType() !== MimeType.GOOGLE_SHEETS) continue; if (!file || f.getLastUpdated() > file.getLastUpdated()) file = f; }
+  if (!file) throw new Error('구글 드라이브에서 "' + name + '" 파일을 찾지 못했습니다.');
+  var sales = SpreadsheetApp.openById(file.getId());
+  var grab = function (tab, first, cols) { var sh = sales.getSheetByName(tab); if (!sh || sh.getLastRow() < first) return []; return sh.getRange(first, 1, sh.getLastRow() - first + 1, cols).getValues(); };
+  var rows = stkSalesRows_(grab('타이어', 6, 8), grab('기타타이어', 6, 9), grab('오프렌탈', 7, 9));
+  var last = st.getLastRow(), cnt = last - STK.FIRST + 1;
+  var inv = st.getRange(STK.FIRST, 1, cnt, 8).getValues().map(function (v, i) { return { row: STK.FIRST + i, size: String(v[2]).trim(), pat: String(v[3]).trim(), stock: Number(v[7]) || 0 }; }).filter(function (x) { return x.size; });
+  var etSh = ss.getSheetByName('기타타이어'), etc = {};
+  etSh.getRange('J3:M1000').getValues().forEach(function (v) { if (String(v[0]).trim()) etc[String(v[0]).trim() + '|' + stkDg_(v[1]) + '|' + stkNm_(v[2])] = Number(v[3]) || 0; });
+  var alias = {}, al = ss.getSheetByName('패턴연결');
+  if (al && al.getLastRow() > 1) al.getRange(2, 1, al.getLastRow() - 1, 2).getValues().forEach(function (v) { if (String(v[0]).trim() && String(v[1]).trim()) alias[stkNm_(v[0])] = String(v[1]).trim(); });
+  var lg = ss.getSheetByName('자동출고기록'), applied = {}, meta = {};
+  if (lg.getLastRow() > 1) lg.getRange(2, 1, lg.getLastRow() - 1, 11).getValues().forEach(function (v) { var k = String(v[10]); if (k && String(v[1]) === want) { applied[k] = (applied[k] || 0) + (Number(v[8]) || 0); meta[k] = { size: String(v[5]), pat: String(v[6]) }; } });
+  var acts = stkPlan_(rows, inv, etc, alias, applied, fromDay, today, meta);
+  if (!acts.length) return { n: 0, msg: '새로 반영할 판매가 없습니다. (' + mo + '/' + fromDay + '~' + mo + '/' + today + ')' };
+  var inSh = ss.getSheetByName('입고'), outSh = ss.getSheetByName('출고'), stamp = Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm'), logRows = [], etRows = [];
+  var bump = function (sh, row, day, n) { var c = sh.getRange(row, STK.DAY0 + day - 1), v = (Number(c.getValue()) || 0) + n; c.setValue(v === 0 ? '' : v); };
+  acts.forEach(function (a) {
+    if (a.row) { bump(outSh, a.row, a.day, a.out); if (a.inq) bump(inSh, a.row, a.day, a.inq); }
+    else {
+      var d = new Date(y, mo - 1, a.day), sz = a.size, pt = a.pat;
+      if (a.inq) etRows.push([d, '입고', a.brand, sz, pt, a.inq, '자동(매출) 당일 입고']);
+      if (a.out > 0) etRows.push([d, '출고', a.brand, sz, pt, a.out, '자동(매출)']);
+      if (a.out < 0) etRows.push([d, '입고', a.brand, sz, pt, -a.out, '자동(매출 수정 되돌림)']);
+    }
+    logRows.push([stamp, want, a.day, a.kind, a.brand, a.size, a.pat, a.sold, a.out, a.inq, a.key, a.note]);
+  });
+  if (etRows.length) {
+    var colA = etSh.getRange('A3:F1000').getValues(), free = 0;
+    for (var i = colA.length - 1; i >= 0; i--) { if (colA[i].join('') !== '') { free = i + 1; break; } }
+    if (free + etRows.length > colA.length) throw new Error('[기타타이어] 탭에 빈 줄이 모자랍니다. 지난 줄을 정리해 주세요.');
+    etSh.getRange(3 + free, 4, etRows.length, 2).setNumberFormat('@');
+    etSh.getRange(3 + free, 1, etRows.length, 7).setValues(etRows);
+  }
+  lg.getRange(lg.getLastRow() + 1, 1, logRows.length, 12).setValues(logRows);
+  SpreadsheetApp.flush();
+  try { stkPush_(true); } catch (e) {}
+  var so = 0, si = 0, miss = 0; acts.forEach(function (a) { so += a.out; si += a.inq; if (!a.row && a.brand === '넥센') miss++; });
+  return { n: acts.length, msg: acts.length + '건 반영: 출고 ' + so + '본, 당일 입고 ' + si + '본' + (miss ? ' · 재고표에 줄이 없어 기타타이어에 적은 넥센 ' + miss + '건' : '') + '. 자세한 내용은 [자동출고기록] 탭' };
+}
+
+function stkDailyOut() { // 매일 밤 9시 자동 실행
+  try { stkOutRun_(false); }
+  catch (e) { try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), '[재고표] 매출 출고 자동 반영 실패', String(e.message || e)); } catch (x) {} throw e; }
+}
+function stkOutNow() { var ui = SpreadsheetApp.getUi(); try { ui.alert(stkOutRun_(true).msg); } catch (e) { ui.alert(String(e.message || e)); } }
+function stkOutAutoOff_() { ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'stkDailyOut') ScriptApp.deleteTrigger(t); }); }
+function stkOutAutoOn() {
+  stkOutAutoOff_();
+  ScriptApp.newTrigger('stkDailyOut').timeBased().atHour(21).nearMinute(0).everyDays(1).inTimezone('Asia/Seoul').create();
+  SpreadsheetApp.getUi().alert('켜졌습니다. 매일 밤 9시쯤 그날 판매한 타이어를 출고에 넣습니다.\n시작일은 [현재고] 탭 L6 칸입니다.');
+}
+function stkOutAutoOff() { stkOutAutoOff_(); SpreadsheetApp.getUi().alert('매출 출고 자동 반영을 껐습니다.'); }
