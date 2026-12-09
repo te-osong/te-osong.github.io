@@ -193,14 +193,17 @@ html{overflow-x:hidden}
 .bchip.on{border-color:var(--brand);background:var(--brand-soft)}.bchip.on span,.bchip.on b{color:var(--brand-ink)}
 .stsum{margin:0 20px 8px;font-size:14px;font-weight:700;color:var(--sub)}
 .strow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.dgh+.strow{border-top:0}
-.strow .sp{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.strow .s1{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.strow .s1 i{flex:none;font-style:normal;font-size:12.5px;font-weight:800;padding:1px 7px;border-radius:7px;background:var(--bg);color:var(--sub)}.strow .s1 i.nx{background:var(--brand-soft);color:var(--brand-ink)}
-.strow .s1 b{font-size:16.5px;font-weight:800;line-height:1.3;min-width:0}.strow .s2{font-size:14px;font-weight:700;color:var(--sub)}.strow .s3{font-size:14.5px;font-weight:800;color:var(--ink)}
-.strow .sn{flex:none;min-width:44px;text-align:right;font-size:24px;font-weight:800;line-height:1.05;color:var(--brand-ink);font-variant-numeric:tabular-nums}.strow .sn small{display:block;font-size:11.5px;font-weight:700;color:var(--sub)}
+.strow .sp{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.strow .s0{display:flex;gap:5px;flex-wrap:wrap}.strow .s0 i{flex:none;font-style:normal;font-size:12.5px;font-weight:800;padding:1px 7px;border-radius:7px;background:var(--bg);color:var(--sub)}.strow .s0 i.nx{background:var(--brand-soft);color:var(--brand-ink)}.strow .s0 i.tg{background:none;border:1px solid var(--line);font-weight:700}
+.strow .st{font-size:17px;font-weight:800;line-height:1.3}.strow .s2{font-size:14px;font-weight:700;color:var(--sub)}
+.strow .s3{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;font-size:14.5px;margin-top:1px}.strow .s3 .pl{font-size:12.5px;font-weight:700;color:var(--sub)}.strow .s3 b{font-size:16px;font-weight:800;white-space:nowrap}.strow .s3 s{color:var(--sub);font-weight:700;white-space:nowrap}.strow .s3 small{font-size:12px;color:var(--sub);font-weight:700}
+.strow .s3 .pd{display:flex;align-items:baseline;gap:6px;flex-basis:100%}.strow .s3 .pd em{font-style:normal;font-weight:800;font-size:16px;color:var(--danger)}.strow .s3 .pd b{font-size:20px}
+.stdcr{display:flex;align-items:center;gap:8px;margin:0 16px 10px;font-weight:800;font-size:15px}.stdcr .stdc{width:76px;flex:none;text-align:right;font-size:18px;font-weight:800;padding:9px 12px;border-width:1.5px}.stdcr small{font-size:12.5px;font-weight:600;color:var(--sub);min-width:0}
+.strow .sn{flex:none;min-width:44px;text-align:right;font-size:24px;font-weight:800;line-height:1.05;color:var(--brand-ink);font-variant-numeric:tabular-nums}.strow .sn small{display:block;font-size:11.5px;font-weight:700;color:var(--sub);white-space:nowrap}
 .stfold{width:100%;text-align:left}.stfold.shut{border-bottom:0;padding-bottom:0}.dg:has(.stfold.shut){padding-top:12px;padding-bottom:12px;margin-bottom:8px}
 .strow.zero .sn{color:var(--sub)}.strow.zero .s1 b{font-weight:700}.strow.neg .sn{color:var(--danger)}
 .sttg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px;padding:12px 20px;border-radius:999px;background:#333d4b;color:#fff;font-weight:800;font-size:15.5px;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:5}
 .sttg i{position:relative;width:44px;height:26px;border-radius:999px;background:#8b95a1;transition:background .15s}.sttg i::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}.sttg.on i{background:var(--brand)}.sttg.on i::after{left:21px}
-@media (max-width:359px){.stkb{width:calc(100% - 20px);margin:0 10px 10px}.bchips{padding:0 10px 8px}.stf{margin:0 10px 8px}.stf .stq{font-size:17px}.strow .sn{font-size:21px}.sttg{font-size:14.5px;padding:11px 16px}}
+@media (max-width:359px){.stdcr{margin:0 10px 8px}.stdcr small{display:none}.strow .s3 .pd b{font-size:18px}.stkb{width:calc(100% - 20px);margin:0 10px 10px}.bchips{padding:0 10px 8px}.stf{margin:0 10px 8px}.stf .stq{font-size:17px}.strow .sn{font-size:21px}.sttg{font-size:14.5px;padding:11px 16px}}
 </style>
 </head>
 <body>
@@ -770,7 +773,7 @@ function cap(){
 /* ---------- 재고 ----------
    구글시트 '타이어이글스_재고현황'이 약 10분마다 보내 주는 값을 읽어 보여 준다. 수량 입력·수정은 시트에서 한다.
    stock/now = 우리 재고 [[구분,브랜드,사이즈,패턴,수량]] · stock/price0..n = 공장도가 목록(시트 '공가' 탭) [[사이즈키,브랜드,패턴명,영문명,규격,공장도가,등급·시즌,비고]] */
-const STK={d:null,rows:[],err:'',busy:false,at:0,brand:'',q:'',have:true,open:null,cat:null,pv:'',alias:{}};
+const STK={d:null,rows:[],err:'',busy:false,at:0,brand:'',q:'',have:false,dc:'',open:null,cat:null,pv:'',alias:{}};
 const stkN=s=>String(s||'').toUpperCase().replace(/[\s'’\-_.·]/g,'');
 function stkSize(s){s=String(s||'').trim();const m=s.match(/^([^(]*)(\(.*)?$/)||[],tail=(m[2]||'').trim();let t=(m[1]||s).match(/\d+/g)||[];
  if(t.length===1&&t[0].length===7)t=[t[0].slice(0,3),t[0].slice(3,5),t[0].slice(5)];else if(t.length===1&&t[0].length===5)t=[t[0].slice(0,3),t[0].slice(3)];
@@ -800,19 +803,24 @@ async function stkLoad(force){if(!fb||STK.busy)return;if(!force&&STK.d&&Date.now
  try{const d=await fb.get('stock/now');STK.d=d;STK.rows=d?stkParse(d):[];STK.at=Date.now();if(d){stkJoin();await stkCatLoad(d)}}catch(e){STK.err=(e&&e.code)||'오류'}
  STK.busy=false;if(S.view==='stock'||S.view==='home')render(S.view==='stock')}
 function stkTotal(){return STK.rows.reduce((a,r)=>a+r.n,0)}
-function stkPrice(m){const ps=[...new Set(m.map(x=>x.price).filter(Boolean))].sort((a,b)=>a-b);if(!ps.length)return '';
- return '공장도가 '+(ps.length===1?won(ps[0]):ps[0].toLocaleString('ko-KR')+'~'+won(ps[ps.length-1])+' (규격별)')}
+function stkPs(m){return [...new Set(m.map(x=>x.price).filter(Boolean))].sort((a,b)=>a-b)}
+// 할인율(%)을 넣으면 공장도가에서 뺀 금액을 100원 단위로 반올림해 보여 준다(고객 상담용 견적)
+function stkDc(){const d=Number(String(STK.dc).replace(/[^\d.]/g,''));return d>0&&d<100?d:0}
+function stkPriceEl(ps){if(!ps||!ps.length)return null;const d=stkDc(), f=v=>v.toLocaleString('ko-KR'), cut=v=>Math.round(v*(100-d)/10000)*100, rng=(a,g)=>a.length===1?g(a[0])+'원':g(a[0])+'~'+g(a[a.length-1])+'원';
+ const multi=ps.length>1?el('small',null,' 규격별'):null;
+ if(!d)return el('span',{class:'s3'},el('span',{class:'pl'},'공장도가'),el('b',null,rng(ps,f)),multi);
+ return el('span',{class:'s3 dc'},el('span',{class:'pl'},'공장도가'),el('s',null,rng(ps,f)),el('span',{class:'pd'},el('em',null,d+'%'),el('b',null,rng(ps,v=>f(cut(v)))),multi))}
 // 검색어·보유재고 조건에 맞는 줄: 우리 재고 + (보유재고만 끔 & 사이즈 3자리 이상일 때) 공장도가 목록의 나머지 상품
 function stkItems(){
- const raw=STK.q.trim(), dg=raw.replace(/[\s\/Rr\-]/g,''), isNum=/^\d+$/.test(dg), q=isNum?dg:'', t=isNum?'':stkN(raw);
+ const raw=STK.q.trim(), dg=raw.replace(/[\s\/Rr\-]/g,''), isNum=/^\d+$/.test(dg), q=isNum?dg:'', t=isNum?'':stkN(raw), have=STK.have||!raw;
  const hitS=r=>(!q||(q.length<=2?String(r.inch).startsWith(q):r.key.startsWith(q)))&&(!t||stkN(r.pat).includes(t)||stkN(r.brand).includes(t)||r.m.some(x=>x.nn.includes(t)||x.ne.includes(t)));
  const out=[];const used=new Set();
- STK.rows.forEach(r=>{if(!hitS(r))return;r.m.forEach(x=>used.add(x));if(STK.have&&r.n===0)return;
+ STK.rows.forEach(r=>{if(!hitS(r))return;r.m.forEach(x=>used.add(x));if(have&&r.n===0)return;
   const names=[...new Set(r.m.map(x=>x.name))];
-  out.push({own:true,key:r.key,inch:r.inch,disp:r.disp,brand:r.brand,title:r.pat||'(패턴 미입력)',sub:[names.length&&stkN(names[0])!==stkN(r.pat)?names.slice(0,2).join(' / '):'',r.kind&&r.kind!=='승용'&&r.kind!=='기타'?r.kind:''].filter(Boolean).join(' · '),price:stkPrice(r.m),n:r.n})});
- if(!STK.have&&STK.cat&&((q&&q.length>=3)||(t&&t.length>=2))){
+  out.push({own:true,key:r.key,inch:r.inch,disp:r.disp,brand:r.brand,title:r.pat||'(패턴 미입력)',sub:[names.length&&stkN(names[0])!==stkN(r.pat)?names.slice(0,2).join(' / '):'',r.kind&&r.kind!=='승용'&&r.kind!=='기타'?r.kind:''].filter(Boolean).join(' · '),tag:[...new Set(r.m.map(x=>x.tag).filter(Boolean))].slice(0,1).join(''),ps:stkPs(r.m),n:r.n})});
+ if(!have&&STK.cat&&((q&&q.length>=3)||(t&&t.length>=2))){
   Object.keys(STK.cat).forEach(k=>{if(q&&!k.startsWith(q))return;STK.cat[k].forEach(x=>{if(used.has(x))return;if(t&&!(x.nn.includes(t)||x.ne.includes(t)||stkN(x.brand).includes(t)))return;
-   out.push({own:false,key:x.key,inch:x.inch,disp:x.disp,brand:x.brand,title:x.name,sub:[x.spec.replace(/^\S+\s*/,''),x.tag,x.note].filter(Boolean).join(' · '),price:x.price?'공장도가 '+won(x.price):'',n:0})})})}
+   out.push({own:false,key:x.key,inch:x.inch,disp:x.disp,brand:x.brand,title:x.name,sub:[x.spec.replace(/^\S+\s*/,''),x.note].filter(Boolean).join(' · '),tag:x.tag,ps:x.price?[x.price]:[],n:0})})})}
  return out}
 function stkFill(box,chipBox){
  const all=stkItems();
@@ -822,7 +830,7 @@ function stkFill(box,chipBox){
  const chip=(name,n,val)=>el('button',{class:'bchip'+(STK.brand===val?' on':''),'aria-pressed':STK.brand===val?'true':'false',onclick:()=>{STK.brand=val;stkFill(box,chipBox)}},el('span',null,name),el('b',null,n.toLocaleString()));
  chipBox.replaceChildren(chip(STK.q.trim()?'전체':'총재고',all.reduce((a,r)=>a+r.n,0),''),...brands.map(b=>chip(b,bt[b].n,b)));
  const rows=all.filter(r=>!STK.brand||r.brand===STK.brand).sort((p,q)=>p.inch-q.inch||p.key.localeCompare(q.key)||((q.n!==0)-(p.n!==0))||((q.brand==='넥센')-(p.brand==='넥센'))||p.brand.localeCompare(q.brand)||p.title.localeCompare(q.title));
- if(!rows.length){box.replaceChildren(el('div',{class:'card'},el('div',{class:'empty'},!STK.rows.length&&!STK.q.trim()?'재고표에 입력된 수량이 아직 없습니다':STK.have?'조건에 맞는 보유 재고가 없습니다. 아래 “보유재고만 표시”를 끄면 공장도가 목록까지 봅니다.':'조건에 맞는 상품이 없습니다')));return}
+ if(!rows.length){box.replaceChildren(el('div',{class:'card'},el('div',{class:'empty'},!STK.rows.length&&!STK.q.trim()?'재고표에 입력된 수량이 아직 없습니다':(STK.have&&STK.q.trim())?'조건에 맞는 보유 재고가 없습니다. 아래 “보유재고만 표시”를 끄면 다른 브랜드·공장도가 목록까지 봅니다.':'조건에 맞는 상품이 없습니다')));return}
  // 줄이 많으면 인치별로 접어서 보여 주고, 인치를 누르면 그 묶음만 펼친다
  const MAX=120, fold=rows.length>MAX;
  const kids=[el('div',{class:'stsum'},rows.length+'품목 · 보유 '+rows.reduce((a,r)=>a+r.n,0).toLocaleString()+'본'+(fold?' · 인치를 눌러 펼치세요':''))];
@@ -831,8 +839,8 @@ function stkFill(box,chipBox){
   const head=[el('b',null,i?i+'인치':'기타 규격'),fold?el('span',{class:'dgt'},g.length+'품목'):null,el('span',{class:'dgn'},g.reduce((a,r)=>a+r.n,0).toLocaleString()+'본'+(fold?(open?' ▲':' ▼'):''))];
   kids.push(el('div',{class:'card dg'},fold?el('button',{class:'dgh stfold'+(open?'':' shut'),'aria-expanded':open?'true':'false',onclick:()=>{STK.open=open?null:i;stkFill(box,chipBox)}},head):el('div',{class:'dgh'},head),
    open?g.map(r=>el('div',{class:'strow'+(r.n===0?' zero':'')+(r.n<0?' neg':'')},
-    el('span',{class:'sp'},el('span',{class:'s1'},el('i',{class:r.brand==='넥센'?'nx':''},r.brand),el('b',null,r.title)),el('span',{class:'s2'},r.disp+(r.sub?' · '+r.sub:'')),r.price?el('span',{class:'s3'},r.price):null),
-    el('span',{class:'sn'},el('small',null,'재고'),r.n.toLocaleString()))):null))});
+    el('span',{class:'sp'},el('span',{class:'s0'},el('i',{class:r.brand==='넥센'?'nx':''},r.brand),(r.tag||'').split('·').filter(Boolean).map(t=>el('i',{class:'tg'},t))),el('b',{class:'st'},r.title),el('span',{class:'s2'},r.disp+(r.sub?' · '+r.sub:'')),stkPriceEl(r.ps)),
+    el('span',{class:'sn'},el('small',null,'우리 재고'),r.n.toLocaleString()))):null))});
  box.replaceChildren(...kids)}
 function stock(){
  if(!STK.d&&!STK.busy&&!STK.err)stkLoad();
@@ -842,7 +850,8 @@ function stock(){
  const box=el('div',{id:'stbox'}), chips=el('div',{class:'bchips'});
  const inp=el('input',{class:'search stq',type:'search',inputmode:'numeric',placeholder:'사이즈 숫자 입력',value:STK.q,'aria-label':'사이즈 검색',oninput:e=>{STK.q=e.target.value;stkFill(box,chips)}});
  const abc=el('button',{class:'stabc','aria-label':'패턴 이름으로 검색(한글 자판)',onclick:()=>{const n=inp.getAttribute('inputmode')==='numeric';inp.setAttribute('inputmode',n?'text':'numeric');inp.placeholder=n?'패턴·브랜드 이름 (예: 슈프림)':'사이즈 숫자 입력';abc.textContent=n?'123':'가나';inp.blur();inp.focus()}},'가나');
- v.push(el('div',{class:'stf'},inp,abc));v.push(chips);v.push(box);stkFill(box,chips);
+ const dcI=el('input',{class:'search stdc',type:'text',inputmode:'decimal',maxlength:'5',placeholder:'0',value:STK.dc,'aria-label':'할인율(%)',oninput:e=>{STK.dc=e.target.value;stkFill(box,chips)}});
+ v.push(el('div',{class:'stf'},inp,abc));v.push(el('label',{class:'stdcr'},el('span',null,'할인율'),dcI,el('b',null,'%'),el('small',null,'넣으면 할인가가 함께 나옵니다')));v.push(chips);v.push(box);stkFill(box,chips);
  const at=STK.d.at?new Date(STK.d.at):null, old=at?Math.round((Date.now()-at.getTime())/60000):null, stale=old==null||old>60*24;
  v.push(el('p',{class:'foot'+(stale?' err':'')},(at?'재고 기준 '+(at.getMonth()+1)+'/'+at.getDate()+' '+String(at.getHours()).padStart(2,'0')+':'+String(at.getMinutes()).padStart(2,'0'):'기준 시각 없음')+(stale?' · 하루 넘게 갱신되지 않았습니다(시트 연동 확인 필요)':' · 약 10분마다 갱신')+' · 공장도가는 시트 ‘공가’ 탭 기준'+(STK.cat?'':' (목록 받는 중)')));
  const sw=el('button',{class:'sttg'+(STK.have?' on':''),role:'switch','aria-checked':STK.have?'true':'false',onclick:()=>{STK.have=!STK.have;sw.className='sttg'+(STK.have?' on':'');sw.setAttribute('aria-checked',STK.have?'true':'false');stkFill(box,chips)}},el('i'),el('span',null,'보유재고만 표시'));
