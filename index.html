@@ -783,6 +783,8 @@ function cap(){
    구글시트 '타이어이글스_재고현황'이 약 10분마다 보내 주는 값을 읽어 보여 준다. 수량 입력·수정은 시트에서 한다.
    stock/now = 우리 재고 [[구분,브랜드,사이즈,패턴,수량]] · stock/price0..n = 공장도가 목록(시트 '공가' 탭) [[사이즈키,브랜드,패턴명,영문명,규격,공장도가,등급·시즌,비고]] */
 const STK={d:null,rows:[],err:'',busy:false,at:0,mode:'home',brand:'',q:'',iq:'',have:false,dc:'',sort:0,ov:{},bsel:new Set(),cat:null,pv:'',alias:{}};
+try{const z=JSON.parse(sessionStorage.getItem('te_stk')||'null');if(z){Object.assign(STK,{q:z.q||'',iq:z.iq||'',dc:z.dc||'',have:!!z.have,sort:z.sort||0,brand:z.brand||''});STK.bsel=new Set(z.bsel||[])}}catch(e){}
+function stkSave(){try{sessionStorage.setItem('te_stk',JSON.stringify({q:STK.q,iq:STK.iq,dc:STK.dc,have:STK.have,sort:STK.sort,brand:STK.brand,bsel:[...STK.bsel]}))}catch(e){}}
 const stkN=s=>String(s||'').toUpperCase().replace(/[\s'’\-_.·]/g,'');
 function stkSize(s){s=String(s||'').trim();const m=s.match(/^([^(]*)(\(.*)?$/)||[],tail=(m[2]||'').trim();let t=(m[1]||s).match(/\d+/g)||[];
  if(t.length===1&&t[0].length===7)t=[t[0].slice(0,3),t[0].slice(3,5),t[0].slice(5)];else if(t.length===1&&t[0].length===5)t=[t[0].slice(0,3),t[0].slice(3)];
@@ -830,7 +832,7 @@ function stkItems(raw,have,brands){
 const STK_BR=['한국','금호','넥센','미쉐린','피렐리','브리지스톤','콘티넨탈','던롭','굿이어','라우펜','BFG','요코하마','프레데터','쿠퍼'];
 function stkBrands(){const s=new Set();if(STK.cat)Object.keys(STK.cat).forEach(k=>STK.cat[k].forEach(x=>s.add(x.brand)));STK.rows.forEach(r=>s.add(r.brand));
  return [...s].sort((a,b)=>{const i=STK_BR.indexOf(a),j=STK_BR.indexOf(b);return (i<0?99:i)-(j<0?99:j)||a.localeCompare(b)})}
-function stkMode(m,extra){Object.assign(STK,{mode:m},extra||{});try{history.pushState({view:'stock',sm:m,date:S.date,id:S.id},'');NAV.depth++}catch(e){}render(true);window.scrollTo(0,0)}
+function stkMode(m,extra){Object.assign(STK,{mode:m},extra||{});stkSave();try{history.pushState({view:'stock',sm:m,date:S.date,id:S.id},'');NAV.depth++}catch(e){}render(true);window.scrollTo(0,0)}
 function stkFoot(){const at=STK.d&&STK.d.at?new Date(STK.d.at):null, old=at?Math.round((Date.now()-at.getTime())/60000):null, stale=old==null||old>60*24;
  return el('p',{class:'foot'+(stale?' err':'')},(at?'재고 기준 '+(at.getMonth()+1)+'/'+at.getDate()+' '+String(at.getHours()).padStart(2,'0')+':'+String(at.getMinutes()).padStart(2,'0'):'기준 시각 없음')+(stale?' · 하루 넘게 갱신되지 않았습니다(시트 연동 확인 필요)':' · 약 10분마다 갱신')+' · 공장도가는 시트 ‘공가’ 탭 기준'+(STK.cat?'':' (목록 받는 중)'))}
 function stkToggle(onchg){const sw=el('button',{class:'stsw'+(STK.have?' on':''),role:'switch','aria-checked':STK.have?'true':'false',onclick:()=>{STK.have=!STK.have;sw.className='stsw'+(STK.have?' on':'');sw.setAttribute('aria-checked',STK.have?'true':'false');onchg()}},el('span',null,'보유재고만'),el('i'));return sw}
@@ -872,7 +874,7 @@ function stkCard(r,redraw){
   tbox)}
 function stkRes(){
  const raw=STK.q.trim(), box=el('div'), bar=el('div',{class:'bsel'});
- const fill=()=>{
+ const fill=()=>{stkSave();
   const all=stkItems(raw,STK.have,raw?null:STK.bsel), bs=[...new Set(all.map(r=>r.brand))], order=stkBrands().filter(b=>bs.includes(b));
   [...STK.bsel].forEach(b=>{if(raw&&!bs.includes(b))STK.bsel.delete(b)});
   const bb=(name,on,fn)=>el('button',{class:'bbtn sm'+(on?' on':''),'aria-pressed':on?'true':'false',onclick:fn},name);
@@ -887,12 +889,12 @@ function stkRes(){
  const dcI=el('input',{class:'stdc',type:'text',inputmode:'decimal',maxlength:'5',placeholder:'0',value:STK.dc,'aria-label':'할인율 일괄 적용(%)',oninput:e=>{STK.dc=e.target.value;STK.ov=Object.fromEntries(Object.entries(STK.ov).map(([k,v])=>[k,{q:v.q}]));fill()}});
  const sortB=el('button',{class:'stsort',onclick:()=>{STK.sort=(STK.sort+1)%3;sortB.textContent='정렬: '+['재고 우선','가격 낮은순','가격 높은순'][STK.sort];fill()}},'정렬: '+['재고 우선','가격 낮은순','가격 높은순'][STK.sort]);
  fill();
- return [el('div',{class:'stbar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('home'))},'←'),el('b',null,raw?'‘'+raw+'’':[...STK.bsel].join('·')),stkToggle(fill)),
+ return [el('div',{class:'stbar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>{STK.mode='home';go('stock',null,true)})},'←'),el('b',null,raw?'‘'+raw+'’':[...STK.bsel].join('·')),stkToggle(fill)),
   bar,el('div',{class:'sttool'},el('label',{class:'stdcr'},el('span',null,'할인율'),dcI,el('b',null,'%')),sortB),box,stkFoot()]}
 /* ③ 우리 재고 현황(표) */
 function stkInv(){
  const box=el('div'), chips=el('div',{class:'bchips'});
- const fill=()=>{const q=STK.iq.replace(/\D/g,'');
+ const fill=()=>{stkSave();const q=STK.iq.replace(/\D/g,'');
   const base=STK.rows.filter(r=>(!STK.have||r.n!==0)&&(!q||(q.length<=2?String(r.inch).startsWith(q):r.key.startsWith(q))));
   const bt={};STK.rows.forEach(r=>{bt[r.brand]=(bt[r.brand]||0)+r.n});
   const chip=(name,n,val)=>el('button',{class:'bchip'+(STK.brand===val?' on':''),'aria-pressed':STK.brand===val?'true':'false',onclick:()=>{STK.brand=val;fill()}},el('span',null,name),el('b',null,n.toLocaleString()));
@@ -903,7 +905,7 @@ function stkInv(){
     rows.length?rows.map(r=>{const nm=[...new Set(r.m.map(x=>x.name))];return el('div',{class:'itr'+(r.n===0?' zero':'')+(r.n<0?' neg':'')},el('span',null,r.brand),el('span',null,nm.length===1?nm[0]:(r.pat||'-'),r.kind&&r.kind!=='승용'&&r.kind!=='기타'?el('small',null,' '+r.kind):null),el('span',null,r.disp),el('b',null,r.n.toLocaleString()))}):el('div',{class:'empty'},STK.rows.length?'조건에 맞는 재고가 없습니다':'재고표에 입력된 수량이 아직 없습니다')))};
  const inp=el('input',{class:'search',type:'search',inputmode:'numeric',placeholder:'사이즈를 입력해주세요',value:STK.iq,'aria-label':'사이즈로 찾기',oninput:e=>{STK.iq=e.target.value;fill()}});
  fill();
- return [el('div',{class:'stbar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('home'))},'←'),el('b',null,'우리 재고 현황'),stkToggle(fill)),chips,el('div',{style:'margin:0 16px 10px'},inp),box,stkFoot()]}
+ return [el('div',{class:'stbar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>{STK.mode='home';go('stock',null,true)})},'←'),el('b',null,'우리 재고 현황'),stkToggle(fill)),chips,el('div',{style:'margin:0 16px 10px'},inp),box,stkFoot()]}
 function stock(){
  if(!STK.d&&!STK.busy&&!STK.err)stkLoad();
  const head=el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('home'))},'←'),el('h1',null,'재고·견적'),el('button',{class:'txt',onclick:()=>stkLoad(true)},'새로 고침'));
@@ -921,7 +923,7 @@ function render(force){
  lastView=S.view;
  document.getElementById('view').replaceChildren(...({home,list,detail,form,login,pending,staff,logs,cap,inq,new:newView,notice,stock})[S.view]());
 }
-const NAV={depth:0};
+const NAV={depth:0};let BOOT=true;
 function go(view,extra,replace){Object.assign(S,{view,err:''},extra||{});
  if(view!=='login'&&view!=='pending'){const st={view,date:S.date,id:S.id,pf:S.cap?S.cap.platform:null};try{if(replace)history.replaceState(st,'');else{history.pushState(st,'');NAV.depth++}}catch(e){}}
  render(true);window.scrollTo(0,0);checkPopups()}
@@ -1205,7 +1207,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
  try{fb=window.__fb.create(window.TE_FIREBASE)}catch(e){document.getElementById('view').replaceChildren(el('div',{class:'bar'},el('h1',null,'타이어이글스 예약')),el('div',{class:'note'},'앱 설정이 아직 끝나지 않았습니다. (저장소 연결 정보 없음)'));return}
  fb.onAuth(u=>{
   stopAll();S.user=u;
-  if(!u){S.view='login';render(true);return}
+  if(!u){BOOT=false;S.view='login';render(true);return}
   S.view='pending';render(true);
   unsubMe=fb.listenDoc('staff/'+u.uid,m=>{
    if(!m&&S.signing)return;
@@ -1213,7 +1215,12 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
    if(m&&AUTH.typed){try{localStorage.setItem('te_name',m.name)}catch(e){}}
    S.meLoaded=true;
    const was=S.me&&S.me.status;S.me=m;
-   if(m&&m.status==='active'){startData();if(was!=='active'||S.view==='pending'||S.view==='login'){S.view='home';NAV.depth=0;try{history.replaceState({view:'home'},'')}catch(e){}render(true)}else render()}
+   if(m&&m.status==='active'){startData();if(was!=='active'||S.view==='pending'||S.view==='login'){
+    /* 새로 고침(당겨서 새로 고침 포함)으로 다시 열렸으면 보던 화면으로 돌아간다. 로그인 직후에는 홈 */
+    const st=(BOOT&&history.state)||{}, RV=['list','detail','staff','logs','inq','new','notice','stock','cap'];BOOT=false;
+    let v=RV.includes(st.view)?st.view:'home';if((v==='staff'||v==='logs')&&m.role!=='owner')v='home';
+    Object.assign(S,{view:v,date:st.date||S.date,id:st.id||null});S.cap=v==='cap'?{platform:st.pf||'phone',busy:false,err:'',items:null,n:0}:null;if(v==='stock')STK.mode=st.sm||'home';
+    NAV.depth=0;if(v==='home'){try{history.replaceState({view:'home'},'')}catch(e){}}render(true)}else render()}
    else{if(unsubR){unsubR();unsubR=null;S.rows=[]}S.view='pending';render(true)}
   },()=>{S.view='pending';render(true)});
  });
