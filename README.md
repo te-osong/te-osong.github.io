@@ -9,7 +9,8 @@
 ## 데이터
 - `meta/shop` — 매장 정보, `ownerUid`(최초 가입자 = 사장)
 - `staff/{uid}` — 직원(name, role: owner/staff, status: pending/active/out)
-- `meta/stock` — 재고(구글시트 '타이어이글스_재고현황' 스크립트가 약 10분마다 보냄: at, rows=[[구분,브랜드,사이즈,패턴,수량]] JSON 문자열)
+- `stock/now` — 재고(구글시트 '타이어이글스_재고현황' 스크립트가 약 10분마다 보냄: at, rows=[[구분,브랜드,사이즈,패턴,수량]] JSON 문자열, pv·pn=공장도가 목록 판·조각 수)
+- `stock/price0..n` — 공장도가 목록(시트 '공가' 탭, 바뀔 때만 보냄: rows=[[사이즈키,브랜드,패턴명,영문명,규격,공장도가,등급·시즌,비고]], price0에 alias=패턴 약어표)
 - `reservations/{id}` — 예약·문의(date, time, platform, kind, name, phone, carNo, carModel, work, quote, memo, status)
 
 ## 권한

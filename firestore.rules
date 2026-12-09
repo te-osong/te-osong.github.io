@@ -18,8 +18,9 @@ service cloud.firestore {
       allow create, update: if request.resource.data.k is string && hashing.sha256(request.resource.data.k).toHexString().lower() == 'c3b5a9eaec9aeb4c4372464a10fab6a97ab51a17ecbe61f6672052159c1aec00';
       allow delete: if false;
     }
-    // 재고 — 재고현황 시트의 스크립트가 보낸다(비밀값의 해시로 확인). 승인된 사용자만 읽기
-    match /meta/stock {
+    // 재고·공장도가 — 재고현황 시트의 스크립트가 보낸다(비밀값의 해시로 확인). 승인된 사용자만 읽기
+    //   stock/now = 우리 재고, stock/price0..n = 공장도가 목록
+    match /stock/{id} {
       allow read: if isActive();
       allow create, update: if request.resource.data.k is string && hashing.sha256(request.resource.data.k).toHexString().lower() == '543474d409512b6bc05321d6869377e616a594c67f1544a50fb3742b4f88f4a7';
       allow delete: if false;
