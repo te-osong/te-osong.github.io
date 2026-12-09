@@ -464,7 +464,10 @@ function form(){
  const f=S.form, edit=!!f.id&&S.rows.some(x=>x.id===f.id);
  const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>edit?go('detail',{id:f.id}):go('home'))},'←'),el('h1',null,f.converting?'확정 예약으로 변경':edit?(f.kind==='inquiry'?'문의 수정':'예약 수정'):(f.kind==='inquiry'?'전화문의 입력':'예약 입력')))];
  notes(v);
- const fld=(label,key,attrs,req)=>el('label',{class:'f'},el('span',null,label,req?el('em',null,' *'):null),el('input',Object.assign({value:f[key]??'',oninput:e=>{f[key]=e.target.value;if(key==='time')lunch()}},attrs||{})));
+ // 금액 칸은 숫자를 누르는 대로 1,000 단위 쉼표를 넣어 보여 준다(저장은 숫자만)
+ const cm=v=>{const d=String(v??'').replace(/[^0-9]/g,'');return d?Number(d).toLocaleString('ko-KR'):''};
+ const money=e=>{const t=e.target, before=t.value.slice(0,t.selectionStart).replace(/[^0-9]/g,'').length, v=cm(t.value);t.value=v;let i=0,n=0;while(i<v.length&&n<before){if(/[0-9]/.test(v[i]))n++;i++}try{t.setSelectionRange(i,i)}catch(x){}f.quote=v.replace(/[^0-9]/g,'')};
+ const fld=(label,key,attrs,req)=>el('label',{class:'f'},el('span',null,label,req?el('em',null,' *'):null),el('input',Object.assign(key==='quote'?{value:cm(f[key]),oninput:money}:{value:f[key]??'',oninput:e=>{f[key]=e.target.value;if(key==='time')lunch()}},attrs||{})));
  const pick=(key,opts)=>{const w=el('div',{class:'pick'});opts.forEach(([val,txt])=>w.append(el('button',{type:'button',class:f[key]===val?'on':'','aria-pressed':String(f[key]===val),onclick:()=>{f[key]=val;if(key==='platform'){if(val!=='phone')f.kind='resv';else if(!f.id)f.kind='inquiry'}render(true)}},txt)));return w};
  const lw=el('div',{class:'note',style:'margin:-6px 0 16px;display:none'},'점심시간(12시~)과 겹칩니다. 작업 가능한 시간인지 확인하세요.');
  function lunch(){lw.style.display=(f.time>='11:30'&&f.time<'13:00')?'block':'none'}
@@ -475,12 +478,12 @@ function form(){
   f.platform==='phone'&&!conv?el('div',{class:'f'},el('span',null,'전화 내용'),pick('kind',[['inquiry','단순문의(견적)'],['resv','예약 확정']])):null,
   inq?[fld('문의 날짜','date',{type:'date'},true),tel(),
        fld('문의 내용','work',{placeholder:'예: 쏘렌토 타이어 235/55R19 4본 가격'},true),
-       fld('안내한 견적 (원)','quote',{inputmode:'numeric',placeholder:'숫자만'})]
+       fld('안내한 견적 (원)','quote',{type:'text',inputmode:'numeric',placeholder:'숫자만 (쉼표 자동)'})]
      :[el('div',{class:'two'},fld('시공 날짜','date',{type:'date'},true),fld('시간','time',{type:'time',step:'600'},true)),lw,
        el('div',{class:'two'},fld('고객명','name',{autocomplete:'off'}),tel()),
        el('div',{class:'two'},fld('차량번호','carNo',{placeholder:'12가3456',autocomplete:'off'}),fld('차종','carModel',{placeholder:'예: 쏘렌토',autocomplete:'off'})),
        fld('작업내용','work',{placeholder:'예: 엔진오일 / 타이어 235/55R19 4본 ( / 로 품목 구분)'},true),
-       fld('견적 (원)','quote',{inputmode:'numeric',placeholder:'숫자만'}),
+       fld('견적 (원)','quote',{type:'text',inputmode:'numeric',placeholder:'숫자만 (쉼표 자동)'}),
        null],
   el('label',{class:'f'},el('span',null,inq?'메모':'요청·메모'),el('textarea',{oninput:e=>f.memo=e.target.value},f.memo||'')),
   S.err?el('p',{class:'err',role:'alert'},S.err):null,
