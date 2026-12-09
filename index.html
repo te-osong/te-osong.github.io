@@ -185,6 +185,16 @@ html{overflow-x:hidden}
 @media (max-width:430px){.two input[type=date],.two input[type=time]{padding-left:10px;padding-right:8px;font-size:15.5px}}
 .sheet{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
 @media (min-width:600px){.app,.sheet{max-width:640px}}
+.stkb{display:flex;align-items:center;gap:8px;width:calc(100% - 32px);margin:0 16px 12px;padding:12px 16px;border-radius:16px;background:var(--card);text-align:left;font-weight:800;font-size:16px}.stkb b{margin-left:auto;color:var(--brand-ink);font-size:17px;white-space:nowrap}.stkb .arr{color:var(--sub)}
+.bchips{display:flex;gap:8px;overflow-x:auto;padding:0 16px 10px;-webkit-overflow-scrolling:touch}.bchip{flex:none;min-width:84px;padding:8px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);text-align:center}.bchip span{display:block;font-size:13.5px;font-weight:700;color:var(--sub);white-space:nowrap}.bchip b{display:block;font-size:19px;font-weight:800;line-height:1.2}
+.bchip.on{border-color:var(--brand);background:var(--brand-soft)}.bchip.on span,.bchip.on b{color:var(--brand-ink)}
+.stf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0 16px 8px}.stf .search{min-width:0;padding:12px 12px}
+.sthave{display:flex;align-items:center;gap:8px;margin:0 20px 10px;font-weight:700;font-size:15px}.sthave input{width:20px;height:20px;accent-color:var(--brand)}
+.stsum{margin:0 20px 8px;font-size:14px;font-weight:700;color:var(--sub)}
+.strow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.dgh+.strow{border-top:0}
+.strow .ss{flex:none;width:104px;font-weight:800;font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums}.strow .sp{flex:1;min-width:0;display:flex;flex-direction:column}.strow .sp b{font-size:15.5px;font-weight:700;line-height:1.3}.strow .sp small{font-size:13px;color:var(--brand-ink);font-weight:700}
+.strow .sn{flex:none;min-width:36px;text-align:right;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}.strow.zero{opacity:.5}.strow.neg .sn{color:var(--danger)}
+@media (max-width:359px){.stkb{width:calc(100% - 20px);margin:0 10px 10px}.bchips{padding:0 10px 8px}.stf{margin:0 10px 8px}.strow .ss{width:92px;font-size:15px}}
 </style>
 </head>
 <body>
@@ -267,6 +277,7 @@ function home(){
  notes(v); installCard(v);
  v.push(el('div',{class:'grid2'},
   stat('오늘 예약',today,t.length),stat('내일 예약',tmr,n.length)));
+ v.push(el('button',{class:'stkb','aria-label':'재고 현황 보기',onclick:()=>go('stock')},el('span',null,'재고 현황'),STK.d?el('b',null,stkTotal().toLocaleString()+'본'):null,el('span',{class:'arr'},'›')));
  v.push(el('h2',{class:'sec'},'플랫폼별 오늘 건수 · 눌러서 등록'));
  v.push(el('div',{class:'pgrid'},PK.map(k=>{const x=P[k];const c=el('button',{class:'pcell','aria-label':x.n+' '+t.filter(r=>r.platform===k).length+'건',onclick:()=>{S.cap={platform:k,busy:false,err:'',items:null,n:0};go('cap')}},el('span',{class:'pn'},x.s||x.n),el('span',{class:'pc'},t.filter(r=>r.platform===k).length));c.style.background=x.c;return c})));
  v.push(el('h2',{class:'sec'},'오늘 일정'));
@@ -751,13 +762,63 @@ function cap(){
  }
  return v;
 }
+/* ---------- 재고 ----------
+   구글시트 '타이어이글스_재고현황'이 약 10분마다 보내 주는 값(meta/stock)을 읽어 보여 준다. 수량 입력·수정은 시트에서 한다. */
+const STK={d:null,rows:[],err:'',busy:false,at:0,brand:'',pat:'',q:'',have:true};
+function stkSize(s){s=String(s||'').trim();const m=s.match(/^([^(]*)(\(.*)?$/)||[],tail=(m[2]||'').trim();let t=(m[1]||s).match(/\d+/g)||[];
+ if(t.length===1&&t[0].length===7)t=[t[0].slice(0,3),t[0].slice(3,5),t[0].slice(5)];else if(t.length===1&&t[0].length===5)t=[t[0].slice(0,3),t[0].slice(3)];
+ if(t.length<2)return {key:t.join(''),inch:0,disp:s||'-'};
+ const inch=Number(String(t[t.length-1]).slice(0,2))||0;
+ return {key:t.join(''),inch,disp:(t.length>=3?t[0]+'/'+t[1]+'R'+t[2]:t[0]+'R'+t[1])+(tail?' '+tail:'')}}
+function stkParse(d){let a=[];try{a=JSON.parse(d.rows||'[]')}catch(e){}
+ return a.map(x=>{const z=stkSize(x[2]);return {kind:String(x[0]||''),brand:String(x[1]||'기타'),pat:String(x[3]||''),n:Number(x[4])||0,key:z.key,inch:z.inch,disp:z.disp}})
+  .sort((p,q)=>p.inch-q.inch||p.key.localeCompare(q.key)||((q.brand==='넥센')-(p.brand==='넥센'))||p.brand.localeCompare(q.brand)||p.pat.localeCompare(q.pat))}
+async function stkLoad(force){if(!fb||STK.busy)return;if(!force&&STK.d&&Date.now()-STK.at<120000)return;
+ STK.busy=true;STK.err='';if(S.view==='stock')render(true);
+ try{const d=await fb.get('meta/stock');STK.d=d;STK.rows=d?stkParse(d):[];STK.at=Date.now()}catch(e){STK.err=(e&&e.code)||'오류'}
+ STK.busy=false;if(S.view==='stock'||S.view==='home')render(S.view==='stock')}
+function stkTotal(){return STK.rows.reduce((a,r)=>a+r.n,0)}
+function stkFill(box){
+ const q=STK.q.replace(/\D/g,'');
+ const rows=STK.rows.filter(r=>(!STK.brand||r.brand===STK.brand)&&(!STK.pat||r.pat===STK.pat)&&(!STK.have||r.n!==0)&&(!q||(q.length<=2?String(r.inch).startsWith(q)||r.key.startsWith(q):r.key.includes(q))));
+ if(!rows.length){box.replaceChildren(el('div',{class:'card'},el('div',{class:'empty'},STK.rows.length?'조건에 맞는 재고가 없습니다':'재고표에 입력된 수량이 아직 없습니다')));return}
+ const kids=[el('div',{class:'stsum'},'검색 결과 '+rows.length+'품목 · '+rows.reduce((a,r)=>a+r.n,0).toLocaleString()+'본')];
+ const by={};rows.forEach(r=>{(by[r.inch]=by[r.inch]||[]).push(r)});
+ Object.keys(by).map(Number).sort((a,b)=>a-b).forEach(i=>{const g=by[i];
+  kids.push(el('div',{class:'card dg'},el('div',{class:'dgh'},el('b',null,i?i+'인치':'기타 규격'),el('span',{class:'dgn'},g.reduce((a,r)=>a+r.n,0).toLocaleString()+'본')),
+   g.map(r=>el('div',{class:'strow'+(r.n===0?' zero':'')+(r.n<0?' neg':'')},el('span',{class:'ss'},r.disp),
+    el('span',{class:'sp'},el('b',null,r.pat||'(패턴 미입력)'),(r.brand!=='넥센'||(r.kind&&r.kind!=='승용'))?el('small',null,[r.brand!=='넥센'?r.brand:null,r.kind&&r.kind!=='승용'&&r.kind!=='기타'?r.kind:null].filter(Boolean).join(' · ')):null),
+    el('span',{class:'sn'},r.n.toLocaleString())))))});
+ box.replaceChildren(...kids)}
+function stock(){
+ if(!STK.d&&!STK.busy&&!STK.err)stkLoad();
+ const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('home'))},'←'),el('h1',null,'재고 현황'),el('button',{class:'txt',onclick:()=>stkLoad(true)},'새로 고침'))];
+ if(STK.err){v.push(el('div',{class:'note'},/permission/.test(STK.err)?'재고 화면 연결 준비 중입니다. (보안 규칙 게시 전)':'재고를 불러오지 못했습니다. ('+STK.err+')'));return v}
+ if(!STK.d){v.push(el('div',{class:'card'},el('div',{class:'empty'},STK.busy?'불러오는 중…':'아직 재고현황 파일과 연결되지 않았습니다. 재고현황 시트 메뉴 [재고 관리] → [앱 자동 보내기 켜기]를 한 번 눌러 주세요.')));return v}
+ const box=el('div',{id:'stbox'}), redraw=()=>{render(true)};
+ const bt={};STK.rows.forEach(r=>{bt[r.brand]=(bt[r.brand]||0)+r.n});
+ const brands=Object.keys(bt).sort((a,b)=>((b==='넥센')-(a==='넥센'))||bt[b]-bt[a]||a.localeCompare(b));
+ if(STK.brand&&!bt.hasOwnProperty(STK.brand))STK.brand='';
+ const chip=(name,n,val)=>el('button',{class:'bchip'+(STK.brand===val?' on':''),'aria-pressed':STK.brand===val?'true':'false',onclick:()=>{STK.brand=val;STK.pat='';redraw()}},el('span',null,name),el('b',null,n.toLocaleString()));
+ v.push(el('div',{class:'bchips'},chip('총재고',stkTotal(),''),brands.map(b=>chip(b,bt[b],b))));
+ const pats=[...new Set(STK.rows.filter(r=>(!STK.brand||r.brand===STK.brand)&&r.pat).map(r=>r.pat))].sort((a,b)=>a.localeCompare(b));
+ if(STK.pat&&!pats.includes(STK.pat))STK.pat='';
+ const sel=el('select',{class:'search','aria-label':'패턴 선택',onchange:e=>{STK.pat=e.target.value;stkFill(box)}},el('option',{value:''},'패턴 전체'),pats.map(p=>el('option',{value:p,selected:p===STK.pat},p)));
+ const inp=el('input',{class:'search',type:'search',inputmode:'numeric',placeholder:'사이즈 숫자',value:STK.q,'aria-label':'사이즈 검색',oninput:e=>{STK.q=e.target.value;stkFill(box)}});
+ v.push(el('div',{class:'stf'},sel,inp));
+ v.push(el('label',{class:'sthave'},el('input',{type:'checkbox',checked:STK.have,onchange:e=>{STK.have=e.target.checked;stkFill(box)}}),el('span',null,'보유재고만 표시')));
+ v.push(box);stkFill(box);
+ const at=STK.d.at?new Date(STK.d.at):null, old=at?Math.round((Date.now()-at.getTime())/60000):null, stale=old==null||old>60*24;
+ v.push(el('p',{class:'foot'+(stale?' err':'')},(at?'기준 '+(at.getMonth()+1)+'/'+at.getDate()+' '+String(at.getHours()).padStart(2,'0')+':'+String(at.getMinutes()).padStart(2,'0'):'기준 시각 없음')+(stale?' · 하루 넘게 갱신되지 않았습니다(시트 연동 확인 필요)':' · 재고현황 시트에서 약 10분마다 갱신')+' · 수량 입력은 시트에서 합니다'));
+ return v;
+}
 let lastView='';
 function render(force){
  if(S.view==='form'&&!S.form)S.view='home';
  const a=document.activeElement, typing=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&a.type!=='date'&&document.getElementById('view').contains(a);
  if(!force&&typing&&lastView===S.view)return; /* 입력 중에는 실시간 갱신으로 화면을 다시 그리지 않음 */
  lastView=S.view;
- document.getElementById('view').replaceChildren(...({home,list,detail,form,login,pending,staff,logs,cap,inq,new:newView,notice})[S.view]());
+ document.getElementById('view').replaceChildren(...({home,list,detail,form,login,pending,staff,logs,cap,inq,new:newView,notice,stock})[S.view]());
 }
 const NAV={depth:0};
 function go(view,extra,replace){Object.assign(S,{view,err:''},extra||{});
@@ -773,7 +834,7 @@ window.addEventListener('popstate',e=>{const st=e.state||{};NAV.depth=Math.max(0
  if(v!=='form')S.form=null;
  render(true);window.scrollTo(0,0)});
 function fail(m){S.err=m;render(true)}
-function stopAll(){S.meLoaded=false;clearInterval(beatT);beatT=null;[unsubR,unsubS,unsubMe,unsubL,unsubP,unsubN].forEach(u=>u&&u());unsubR=unsubS=unsubMe=unsubL=unsubP=unsubN=null;S.notices=[];S.pres={};S.rows=[];S.staff=[];S.logs=[];S.me=null;S.loaded=false}
+function stopAll(){S.meLoaded=false;clearInterval(beatT);beatT=null;[unsubR,unsubS,unsubMe,unsubL,unsubP,unsubN].forEach(u=>u&&u());unsubR=unsubS=unsubMe=unsubL=unsubP=unsubN=null;S.notices=[];S.pres={};S.rows=[];S.staff=[];S.logs=[];S.me=null;S.loaded=false;Object.assign(STK,{d:null,rows:[],err:'',busy:false,at:0})}
 // 지난 기록 자동 정리 — 월간 집계를 위해 지난 6개월(달 단위)은 그대로 두고, 그보다 오래된 달의 기록부터 지운다. 운영자 기기에서 하루 한 번
 const ymOf=d=>String(d).slice(0,7);
 function ymAdd(ym,n){const [y,m]=ym.split('-').map(Number);const d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
@@ -1029,7 +1090,7 @@ async function upgradeNotice(){if(upgradeNotice.done||!S.me||S.me.role!=='owner'
  const n=(S.notices||[]).find(x=>x.id!=='_meta'&&!x.updatedAt&&(x.title===NOTICE1.title||x.title==='마이클 고객응대')&&(x.seedV||1)<NOTICE1.v);if(!n)return;upgradeNotice.done=true;
  try{await fb.update('notices/'+n.id,{title:NOTICE1.title,body:NOTICE1.body,seedV:NOTICE1.v})}catch(e){upgradeNotice.done=false}}
 function startData(){
- if(unsubR)return;startPresence();ustLoad();
+ if(unsubR)return;startPresence();ustLoad();stkLoad();
  unsubN=fb.listenCol('notices',rows=>{S.notices=rows;S.noticeErr=false;if(rows.some(n=>n.id==='_meta'))upgradeNotice();else seedNotice();if(S.view==='notice'||S.view==='home')render()},()=>{S.noticeErr=true;if(S.view==='notice')render()});
  const timer=setTimeout(()=>{if(!S.loaded){S.stale=true;S.loaded=true;render()}},10000);
  unsubR=fb.listenFrom('reservations','date',addDays(ymd(new Date()),-60),rows=>{clearTimeout(timer);S.rows=rows;S.loaded=true;S.stale=false;S.dbOk=true;render();prune();checkPopups()},()=>{clearTimeout(timer);S.dbOk=false;S.loaded=true;render()});
