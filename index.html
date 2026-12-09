@@ -846,20 +846,30 @@ function stkHome(){
   el('button',{class:'stkb','aria-label':'우리 재고 현황 보기',onclick:()=>{STK.have=true;STK.brand='';STK.iq='';stkMode('inv')}},el('span',null,'우리 재고 현황'),el('b',null,stkTotal().toLocaleString()+'본'),el('span',{class:'arr'},'›')),stkFoot()]}
 /* ② 검색 결과: 브랜드 단추 · 할인율 · 상품 카드 */
 function stkCard(r,redraw){
- const d0=stkDc(), ov=STK.ov[r.id]||{}, d=ov.d!=null&&ov.d!==''?(Number(ov.d)>0&&Number(ov.d)<100?Number(ov.d):0):d0, qty=ov.q||1, f=v=>v.toLocaleString('ko-KR'), cut=v=>Math.round(v*(100-d)/10000)*100;
- const ps=r.ps||[], rng=g=>ps.length===1?g(ps[0]):g(ps[0])+'~'+g(ps[ps.length-1]);
- const set=(k,v)=>{STK.ov[r.id]=Object.assign({},STK.ov[r.id],{[k]:v});redraw()};
- const pct=el('input',{class:'cpc',type:'text',inputmode:'decimal',maxlength:'5',value:ov.d!=null?ov.d:(d0||''),placeholder:'0','aria-label':'이 상품 할인율(%)',onchange:e=>set('d',e.target.value)});
+ const f=v=>v.toLocaleString('ko-KR'), ps=r.ps||[];
+ const cur=()=>{const d0=stkDc(), ov=STK.ov[r.id]||{}, d=ov.d!=null&&ov.d!==''?(Number(ov.d)>0&&Number(ov.d)<100?Number(ov.d):0):(ov.d===''?0:d0);return {d,qty:ov.q||1,ov,d0}};
+ const set=(k,v)=>{STK.ov[r.id]=Object.assign({},STK.ov[r.id],{[k]:v})};
+ const pbox=el('div',{class:'qp'}), tbox=el('div',{class:'qt'}), qn=el('b',null,'1');
+ // 숫자를 넣는 즉시 이 카드의 금액·합계만 다시 계산한다(입력 칸은 그대로 두어 자판이 닫히지 않게)
+ const upd=()=>{const {d,qty}=cur(), cut=v=>Math.round(v*(100-d)/10000)*100, rng=g=>ps.length===1?g(ps[0]):g(ps[0])+'~'+g(ps[ps.length-1]);
+  qn.textContent=qty;
+  if(ps.length){pbox.className='qp';pbox.replaceChildren(el('s',null,rng(f)+'원(공장도가)'),el('div',{class:'qpp'},d?el('em',null,d+'%'):null,el('b',null,rng(v=>f(d?cut(v):v))),el('span',null,'원'),ps.length>1?el('small',null,'규격별'):null))}
+  else{pbox.className='qp none';pbox.replaceChildren('공장도가 자료 없음')}
+  if(qty>1&&ps.length===1){tbox.style.display='';tbox.replaceChildren(qty+'개 합계 ',el('b',null,f((d?cut(ps[0]):ps[0])*qty)+'원'))}else{tbox.style.display='none';tbox.replaceChildren()}};
+ const c0=cur();
+ const pct=el('input',{class:'cpc',type:'text',inputmode:'decimal',maxlength:'5',value:c0.ov.d!=null?c0.ov.d:(c0.d0||''),placeholder:'0','aria-label':'이 상품 할인율(%)',oninput:e=>{set('d',e.target.value);upd()}});
+ const step=n=>{set('q',Math.min(99,Math.max(1,cur().qty+n)));upd()};
+ upd();
  return el('div',{class:'card qc'+(r.n>0?' has':'')},
   el('div',{class:'qtags'},el('i',{class:'qb'+(r.brand==='넥센'?' nx':'')},r.brand),(r.tag||'').split('·').filter(Boolean).map(t=>el('i',null,t))),
   el('b',{class:'qn'},r.title),
   el('div',{class:'qs'},el('span',{class:'qz'},r.disp),r.spec?el('span',null,r.spec):null,r.own&&r.pat&&stkN(r.pat)!==stkN(r.title)?el('span',null,'('+r.pat+')'):null),
   r.note?el('div',{class:'qf'},r.note):null,
-  ps.length?el('div',{class:'qp'},el('s',null,rng(f)+'원(공장도가)'),el('div',{class:'qpp'},d?el('em',null,d+'%'):null,el('b',null,rng(v=>f(d?cut(v):v))),el('span',null,'원'),ps.length>1?el('small',null,'규격별'):null)):el('div',{class:'qp none'},'공장도가 자료 없음'),
+  pbox,
   el('div',{class:'qr'},el('span',{class:'qst'},'재고 ',el('b',null,r.n.toLocaleString())),
-   el('span',{class:'qq'},el('button',{'aria-label':'수량 줄이기',onclick:()=>set('q',Math.max(1,qty-1))},'−'),el('b',null,qty),el('button',{'aria-label':'수량 늘리기',onclick:()=>set('q',Math.min(99,qty+1))},'+'),el('span',null,'개')),
+   el('span',{class:'qq'},el('button',{'aria-label':'수량 줄이기',onclick:()=>step(-1)},'−'),qn,el('button',{'aria-label':'수량 늘리기',onclick:()=>step(1)},'+'),el('span',null,'개')),
    el('span',{class:'qd'},pct,el('span',null,'%'))),
-  (qty>1&&ps.length===1)?el('div',{class:'qt'},qty+'개 합계 ',el('b',null,f((d?cut(ps[0]):ps[0])*qty)+'원')):null)}
+  tbox)}
 function stkRes(){
  const raw=STK.q.trim(), box=el('div'), bar=el('div',{class:'bsel'});
  const fill=()=>{
