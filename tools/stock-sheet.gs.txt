@@ -1,0 +1,159 @@
+/**
+ * 타이어이글스 재고현황 — 구글시트 스크립트
+ * 메뉴 [재고 관리]: 지금 앱으로 보내기 / 앱 자동 보내기 켜기·끄기 / 넥센 품목 줄 추가 / 월 마감
+ * 예약 앱(te-osong.github.io)의 [재고 현황] 화면은 이 스크립트가 보내는 값(stock/now, stock/price0..n)을 읽습니다.
+ */
+var STK = {
+  PROJECT: 'tire-eagles-resv',
+  KEY: '__KEY__',          // 앱 보안 규칙과 짝이 되는 값 — 바꾸지 마세요
+  FIRST: 3,             // 품목 첫 줄
+  DAY0: 7, DAYS: 31     // 입고·출고 탭의 1일 칸(G열)부터 31칸
+};
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('재고 관리')
+    .addItem('지금 앱으로 보내기', 'stkSendNow')
+    .addItem('앱 자동 보내기 켜기 (약 10분마다)', 'stkAutoOn')
+    .addItem('앱 자동 보내기 끄기', 'stkAutoOff')
+    .addSeparator()
+    .addItem('넥센 품목 줄 추가 (선택한 줄 아래)', 'stkAddRow')
+    .addItem('월 마감 (다음 달 시작)', 'stkMonthClose')
+    .addToUi();
+}
+
+/** 현재고(넥센) + 기타타이어 요약을 [[구분,브랜드,사이즈,패턴,수량],...] 로 모은다 */
+function stkCollect_() {
+  var ss = SpreadsheetApp.getActive(), out = [];
+  var sh = ss.getSheetByName('현재고'), last = sh.getLastRow();
+  if (last >= STK.FIRST) {
+    sh.getRange(STK.FIRST, 1, last - STK.FIRST + 1, 8).getValues().forEach(function (v) {
+      var size = String(v[2]).trim(), pat = String(v[3]).trim(), n = Number(v[7]) || 0;
+      if (size && (pat || n !== 0)) out.push([String(v[0]).trim(), '넥센', size, pat, n]);
+    });
+  }
+  var et = ss.getSheetByName('기타타이어');
+  et.getRange('J3:M1000').getValues().forEach(function (v) {
+    var brand = String(v[0]).trim();
+    if (brand) out.push(['', brand, String(v[1]).trim(), String(v[2]).trim(), Number(v[3]) || 0]);
+  });
+  return out;
+}
+
+function stkSend_(doc, fields) {
+  var url = 'https://firestore.googleapis.com/v1/projects/' + STK.PROJECT + '/databases/(default)/documents/stock/' + doc;
+  var f = { k: { stringValue: STK.KEY } };
+  Object.keys(fields).forEach(function (n) { f[n] = typeof fields[n] === 'number' ? { integerValue: String(fields[n]) } : { stringValue: String(fields[n]) }; });
+  var res = UrlFetchApp.fetch(url, { method: 'patch', contentType: 'application/json', payload: JSON.stringify({ fields: f }), muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('앱으로 보내지 못했습니다 (' + res.getResponseCode() + ') ' + res.getContentText().slice(0, 200));
+}
+function stkSig_(text) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, text, Utilities.Charset.UTF_8)); }
+
+/** '공가' 탭(공장도가 목록)과 '패턴별칭' 탭을 앱으로 보낸다. 내용이 바뀌었을 때만 다시 보낸다. */
+function stkPushPrices_(force) {
+  var ss = SpreadsheetApp.getActive(), props = PropertiesService.getDocumentProperties();
+  var sh = ss.getSheetByName('공가');
+  if (!sh || sh.getLastRow() < 2) return;
+  var rows = [];
+  sh.getRange(2, 1, sh.getLastRow() - 1, 12).getValues().forEach(function (v) {
+    var brand = String(v[0]).trim(); if (!brand) return;
+    var spec = String(v[5]).trim();
+    var key = String(v[6]).replace(/\D/g, '') || (spec.split(/\s+/)[0] || '').replace(/\D/g, '');
+    if (!key) return;
+    rows.push([key, brand, String(v[3]).trim(), String(v[4]).trim(), spec, Number(v[7]) || 0,
+      [String(v[1]).trim(), String(v[2]).trim()].filter(String).join('·'), String(v[11]).trim()]);
+  });
+  var alias = [], as = ss.getSheetByName('패턴별칭');
+  if (as && as.getLastRow() > 1) as.getRange(2, 1, as.getLastRow() - 1, 2).getValues().forEach(function (v) { if (String(v[0]).trim() && String(v[1]).trim()) alias.push([String(v[0]).trim(), String(v[1]).trim()]); });
+  var all = JSON.stringify(rows) + JSON.stringify(alias), pv = stkSig_(all);
+  if (!force && props.getProperty('stkPv') === pv) return;
+  var N = 1500, n = Math.ceil(rows.length / N);
+  for (var i = 0; i < n; i++) {
+    var f = { pv: pv, rows: JSON.stringify(rows.slice(i * N, (i + 1) * N)) };
+    if (i === 0) f.alias = JSON.stringify(alias);
+    stkSend_('price' + i, f);
+  }
+  props.setProperty('stkPv', pv); props.setProperty('stkPn', String(n));
+}
+
+function stkPush_(force) {
+  stkPushPrices_(false);
+  var rows = JSON.stringify(stkCollect_());
+  var props = PropertiesService.getDocumentProperties();
+  var pv = props.getProperty('stkPv') || '', pn = Number(props.getProperty('stkPn') || 0);
+  var sig = stkSig_(rows + pv);
+  var lastAt = Number(props.getProperty('stkAt') || 0);
+  // 바뀐 것이 없으면 3시간에 한 번만 보낸다(앱의 '기준 시각' 갱신용)
+  if (!force && props.getProperty('stkSig') === sig && Date.now() - lastAt < 3 * 3600 * 1000) return 'same';
+  stkSend_('now', { at: new Date().toISOString(), rows: rows, pv: pv, pn: pn });
+  props.setProperty('stkSig', sig); props.setProperty('stkAt', String(Date.now()));
+  return 'sent';
+}
+
+function stkTick() { stkPush_(false); }   // 자동 실행용
+
+function stkSendNow() {
+  try { stkPush_(true); SpreadsheetApp.getActive().toast('예약 앱 재고 화면에 반영했습니다.', '재고 관리', 5); }
+  catch (e) { SpreadsheetApp.getUi().alert(String(e.message || e)); }
+}
+
+function stkAutoOff_() { ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'stkTick') ScriptApp.deleteTrigger(t); }); }
+function stkAutoOn() {
+  stkAutoOff_();
+  ScriptApp.newTrigger('stkTick').timeBased().everyMinutes(10).create();
+  try { stkPush_(true); SpreadsheetApp.getUi().alert('켜졌습니다. 지금 한 번 보냈고, 앞으로 약 10분마다 앱에 반영됩니다.'); }
+  catch (e) { SpreadsheetApp.getUi().alert('자동 보내기는 켜졌지만 첫 전송에 실패했습니다.\n' + (e.message || e)); }
+}
+function stkAutoOff() { stkAutoOff_(); SpreadsheetApp.getUi().alert('자동 보내기를 껐습니다.'); }
+
+/** 세 탭(현재고·입고·출고)에 같은 위치로 줄을 한 번에 추가한다 */
+function stkAddRow() {
+  var ss = SpreadsheetApp.getActive(), ui = SpreadsheetApp.getUi();
+  var cur = ss.getActiveSheet(), name = cur.getName();
+  if (['현재고', '입고', '출고'].indexOf(name) < 0) { ui.alert('[현재고]·[입고]·[출고] 탭에서 줄을 선택한 뒤 실행하세요.'); return; }
+  var r = cur.getActiveRange().getRow(), st = ss.getSheetByName('현재고');
+  if (r < STK.FIRST || r >= st.getLastRow()) { ui.alert('품목 줄(3행부터, 맨 마지막 줄 제외)을 선택한 뒤 실행하세요.'); return; }
+  var size = st.getRange(r, 3).getDisplayValue();
+  if (ui.alert('넥센 품목 줄 추가', (size || '(빈 줄)') + ' 아래에 새 줄을 추가합니다. 계속할까요?', ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
+  var n = r + 1;
+  ['현재고', '입고', '출고'].forEach(function (nm) { ss.getSheetByName(nm).insertRowAfter(r); });
+  st.getRange(r, 1, 1, 3).copyTo(st.getRange(n, 1, 1, 3), SpreadsheetApp.CopyPasteType.PASTE_VALUES, false);
+  st.getRange(n, 4, 1, 2).clearContent(); st.getRange(n, 9).clearContent();
+  st.getRange(n, 6, 1, 3).setFormulas([['=입고!F' + n, '=출고!F' + n, '=E' + n + '+F' + n + '-G' + n]]);
+  ['입고', '출고'].forEach(function (nm) {
+    var w = ss.getSheetByName(nm);
+    w.getRange(n, STK.DAY0, 1, STK.DAYS).clearContent();
+    w.getRange(n, 1, 1, 6).setFormulas([[
+      '=IF(현재고!A' + n + '="","",현재고!A' + n + ')', '=IF(현재고!B' + n + '="","",현재고!B' + n + ')',
+      '=IF(현재고!C' + n + '="","",현재고!C' + n + ')', '=IF(현재고!D' + n + '="","",현재고!D' + n + ')',
+      '=현재고!H' + n, '=SUM(G' + n + ':AK' + n + ')']]);
+  });
+  ss.setActiveSheet(st); st.setActiveRange(st.getRange(n, 4));
+  ss.toast('새 줄의 패턴(D열)을 적어 주세요. 사이즈가 다르면 C열과 B열(인치)도 고쳐 주세요.', '재고 관리', 8);
+}
+
+/** 월 마감: 사본을 남기고, 현재고를 전월재고로 넘긴 뒤 날짜 칸을 비운다 */
+function stkMonthClose() {
+  var ss = SpreadsheetApp.getActive(), ui = SpreadsheetApp.getUi();
+  var st = ss.getSheetByName('현재고'), label = st.getRange('L1').getDisplayValue();
+  var d = new Date(), next = d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월';
+  var msg = '"' + label + '" 재고를 마감합니다.\n\n1) 지금 파일의 사본을 남깁니다.\n2) 현재고를 전월재고(실사) 칸으로 넘깁니다.\n3) 입고·출고의 1~31일 칸을 비웁니다.\n4) 기타타이어는 남은 수량만 "실사" 줄로 정리합니다.\n\n새 기준 월: ' + next + '\n계속할까요?';
+  if (ui.alert('월 마감', msg, ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
+  var last = st.getLastRow(), cnt = last - STK.FIRST + 1;
+  ss.copy(ss.getName() + '_' + label + ' 마감본');
+  var keep = ss.getSheetByName('기타타이어').getRange('J3:M1000').getValues().filter(function (v) { return String(v[0]).trim() && Number(v[3]) !== 0; });
+  var cur = st.getRange(STK.FIRST, 8, cnt, 1).getValues();
+  var sizes = st.getRange(STK.FIRST, 3, cnt, 1).getValues();
+  st.getRange(STK.FIRST, 5, cnt, 1).setValues(cur.map(function (v, i) { return [String(sizes[i][0]).trim() && Number(v[0]) !== 0 ? Number(v[0]) : '']; }));
+  ['입고', '출고'].forEach(function (nm) { ss.getSheetByName(nm).getRange(STK.FIRST, STK.DAY0, cnt, STK.DAYS).clearContent(); });
+  var et = ss.getSheetByName('기타타이어');
+  et.getRange('A3:G1000').clearContent();
+  if (keep.length) {
+    var first = new Date(d.getFullYear(), d.getMonth(), 1);
+    et.getRange(3, 4, keep.length, 2).setNumberFormat('@');
+    et.getRange(3, 1, keep.length, 7).setValues(keep.map(function (v) { return [first, '실사', v[0], String(v[1]), String(v[2]), Number(v[3]), '전월 이월']; }));
+  }
+  st.getRange('L1').setValue(next);
+  SpreadsheetApp.flush();
+  try { stkPush_(true); } catch (e) {}
+  ui.alert('마감했습니다. 이전 내용은 "' + ss.getName() + '_' + label + ' 마감본" 파일에 남아 있습니다.');
+}

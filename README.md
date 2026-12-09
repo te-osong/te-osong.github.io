@@ -4,6 +4,7 @@
 
 - `index.html` — 앱 본체 / `fb.js` — Firebase 어댑터 / `firebase-config.js` — 프로젝트 설정값
 - `firestore.rules` — 보안 규칙(콘솔 > Firestore > 규칙에 게시된 내용과 동일하게 유지)
+- `tools/stock-sheet.gs.txt` — 재고현황 구글시트에 넣는 스크립트 원본(비밀값 KEY는 빠져 있음. 시트의 스크립트에만 들어 있다)
 - `manifest.webmanifest`, `sw.js`, `icon-*.png` — 홈 화면 설치(PWA)
 
 ## 데이터
