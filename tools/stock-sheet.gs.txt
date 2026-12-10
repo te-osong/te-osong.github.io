@@ -463,14 +463,14 @@ function stkTidy() {
 /* ================= 일자별 입고·출고 모아 보기 =================
    [입고]·[출고] 탭 맨 윗줄(1행)의 날짜별 합계 숫자를 누르면 그날 수량이 있는 사이즈만 남기고 나머지 줄을 숨긴다.
    - 합계 칸(F1)을 누르면 이번 달에 한 번이라도 입고(출고)된 사이즈만.
-   - 제목 칸(A1)이나 0인 숫자를 누르면 전체 줄을 다시 보여 준다.
+   - 제목(A1~D1)이나 0인 숫자를 누르면 전체 줄을 다시 보여 준다.
    컴퓨터 브라우저에서 시트를 열어 둔 상태에서 동작한다(휴대폰 시트 앱은 누르기 동작을 전달하지 않음). */
 function onSelectionChange(e) {
   try {
     var r = e.range; if (!r || r.getNumRows() !== 1 || r.getNumColumns() !== 1 || r.getRow() !== 1) return;
     var sh = r.getSheet(), nm = sh.getName(); if (nm !== '입고' && nm !== '출고') return;
     var c = r.getColumn();
-    if (c === 1) { stkDayShow_(sh, 0); return; }
+    if (c <= 4) { stkDayShow_(sh, 0); return; }   // 제목 줄(A1~D1) 어디든
     if (c === 6 || (c >= STK.DAY0 && c < STK.DAY0 + STK.DAYS)) stkDayShow_(sh, c);
   } catch (err) {}
 }
@@ -489,7 +489,7 @@ function stkDayShow_(sh, col) {
     if (k < keep.length) { s = keep[k]; p = keep[k]; }
   }
   var label = col === 6 ? '이번 달' : (col - STK.DAY0 + 1) + '일';
-  ss.toast(label + ' ' + nm + ' ' + sum + '본 · ' + keep.length + '개 사이즈만 표시 중입니다. 제목 칸(A1)을 누르면 전체가 다시 보입니다.', nm, 8);
+  ss.toast(label + ' ' + nm + ' ' + sum + '본 · ' + keep.length + '개 사이즈만 표시 중입니다. 왼쪽 위 제목을 누르면 전체가 다시 보입니다.', nm, 8);
 }
 function stkDayShowAll() { var ss = SpreadsheetApp.getActive(); ['입고', '출고'].forEach(function (nm) { var sh = ss.getSheetByName(nm); if (sh && sh.getLastRow() >= STK.FIRST) sh.showRows(STK.FIRST, sh.getLastRow() - STK.FIRST + 1); }); ss.toast('입고·출고 탭의 전체 줄을 다시 표시했습니다.', '재고 관리', 3); }
 
