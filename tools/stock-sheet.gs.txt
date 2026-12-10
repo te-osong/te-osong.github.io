@@ -401,7 +401,7 @@ function stkOutRun_(interactive) {
   acts.forEach(function (a) {
     if (a.row) { bump(outSh, a.row, a.day, a.out); if (a.inq) bump(inSh, a.row, a.day, a.inq); }
     else {
-      var d = new Date(y, mo - 1, a.day), sz = a.size, pt = a.pat;
+      var d = new Date(y, mo - 1, a.day, 12), sz = a.size, pt = a.pat;   // 정오로 적어 시트 시간대가 달라도 날짜가 밀리지 않게
       if (a.inq) etRows.push([d, '입고', a.brand, sz, pt, a.inq, '자동(매출) 당일 입고']);
       if (a.out > 0) etRows.push([d, '출고', a.brand, sz, pt, a.out, '자동(매출)']);
       if (a.out < 0) etRows.push([d, '입고', a.brand, sz, pt, -a.out, '자동(매출 수정 되돌림)']);
