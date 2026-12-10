@@ -36,10 +36,13 @@ export function create(cfg){
     async update(path,data){await updateDoc(ref(path),clean(data))},
     async del(path){await deleteDoc(ref(path))},
     // 캡처 이미지에서 예약을 읽어 [{date,time,work,carNo,carModel,name,phone,memo}] 로 돌려준다
-    async readCapture(images,prompt,models){
+    // 명세서·송장 사진에서 배터리·패드 품목을 읽어 [{kind,code,qty}] 로 돌려준다
+    async readParts(images,prompt,models){return this.readCapture(images,prompt,models,['kind','code','qty'])},
+    async readCapture(images,prompt,models,fields){
       const ai=getAI(app,{backend:new GoogleAIBackend()});
       const S=Schema;
-      const schema=S.object({properties:{items:S.array({items:S.object({properties:{date:S.string(),time:S.string(),work:S.string(),carNo:S.string(),carModel:S.string(),name:S.string(),phone:S.string(),memo:S.string(),quote:S.string()}})})}});
+      const props={};(fields||['date','time','work','carNo','carModel','name','phone','memo','quote']).forEach(k=>{props[k]=S.string()});
+      const schema=S.object({properties:{items:S.array({items:S.object({properties:props})})}});
       const parts=[{text:prompt},...images.map(i=>({inlineData:{data:i.b64,mimeType:i.type}}))];
       let last;
       // 생각(추론) 단계를 낮게: 표·양식 옮겨 적기는 깊은 추론이 필요 없어 응답이 빨라진다. 모델이 이 설정을 거부하면 설정 없이 한 번 더.

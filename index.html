@@ -191,7 +191,13 @@ html{overflow-x:hidden}
 @media (max-width:430px){.hbt{gap:12px}.hbt>button{min-width:48px}}@media (max-width:359px){.hbt{gap:9px}.hbt>button{min-width:42px}}@media (max-width:319px){.hbt{gap:7px}.hbt>button{min-width:36px}}
 .sttabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#26282b;padding:0 16px}.sttabs button{min-height:48px;padding:10px 4px;font-size:16.5px;font-weight:800;color:#aeb5bd;border-bottom:3px solid transparent}.sttabs button.on{color:#fff;border-bottom-color:#fff}
 .sthero.pt{padding:16px 20px 20px}.pthd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.pthd .sth{padding-bottom:6px}
-.card.ptc{padding:12px 14px;margin-bottom:8px;border-radius:12px;border:1.5px solid var(--line)}.card.ptc.zero{opacity:.55}.bsel.pfb{padding-top:0}.bsel.pfb .bbtn.sm{min-width:0;padding:6px 12px;font-size:14.5px}.sthero.pt{margin-bottom:12px}
+.card.ptc{padding:12px 14px;margin-bottom:8px;border-radius:12px;border:1.5px solid var(--line)}.card.ptc.zero{opacity:.55}
+.inb{margin-left:auto;flex:none;padding:6px 14px;border-radius:999px;border:1.5px solid var(--brand);color:var(--brand-ink);background:var(--card);font-weight:800;font-size:14.5px}.card.ptc.zero .inb{opacity:1}
+.inw{margin-top:6px;font-size:13.5px;font-weight:800;color:#0a6b35}.itr.pdr small.inw{color:#0a6b35;font-weight:800}.itr.pdr[role=button]{cursor:pointer}
+.inbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 16px 10px}.inbar .btn{flex:none;padding:10px 14px;font-size:15px}.inbar small{color:var(--sub);font-size:13px;font-weight:600}
+.card.inlog{padding:10px 14px;margin-bottom:10px;border-radius:12px}.inlog summary{font-weight:800;font-size:15px;cursor:pointer}.inli{display:grid;grid-template-columns:44px minmax(0,1fr) 48px 52px 44px;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--line);font-size:14.5px;font-weight:600;margin-top:6px}.inli b{font-weight:800;overflow-wrap:anywhere}.inli i{font-style:normal;font-weight:800;font-size:13px}.inli i.ok{color:#0a6b35}.inli i.wt{color:var(--warn)}.inli button{font-size:13px;font-weight:800;color:#c81e1e;text-decoration:underline}
+.sheet p.err{color:var(--danger);font-size:14px;font-weight:700}.inh{font-size:20px;font-weight:800;margin:0 0 12px}.inqr{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px}.inqr .inq{text-align:center;font-size:22px;font-weight:800}.inqr .btn{font-size:22px;padding:0}
+.inl{max-height:44vh;overflow-y:auto;border:1.5px solid var(--line);border-radius:12px}.inr{display:grid;grid-template-columns:28px minmax(0,1fr) 56px;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid var(--line)}.inr:first-child{border-top:0}.inr.no{background:#fdecec}.inr input[type=checkbox]{width:22px;height:22px}.inm small{display:block;font-size:12.5px;color:var(--sub);font-weight:700}.inm select{width:100%;font-size:15px;font-weight:700;padding:6px 4px}.inr input[type=text]{width:100%;text-align:center;font-size:17px;font-weight:800;padding:8px 2px}.bsel.pfb{padding-top:0}.bsel.pfb .bbtn.sm{min-width:0;padding:6px 12px;font-size:14.5px}.sthero.pt{margin-bottom:12px}
 .pth{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}.pth>b{font-size:19px;font-weight:800}.pth small{font-size:14px;font-weight:700;color:var(--sub)}.pth .pn{margin-left:auto;font-size:15px;font-weight:700;white-space:nowrap}.pth .pn b{font-size:22px;font-weight:800;color:var(--danger);margin-left:4px}
 .ptp{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:6px;font-size:15px;font-weight:700;color:var(--sub)}.ptp span{white-space:nowrap}.ptp{align-items:baseline}.ptp b{font-size:17px;font-weight:800;color:var(--ink);margin-left:6px}.ptp .sell{color:var(--ink)}.ptp .sell b{font-size:23px;color:var(--brand-ink)}
 .card.ptc p{margin:6px 0 0;font-size:13.5px;line-height:1.45;color:var(--sub);word-break:keep-all}
@@ -230,7 +236,7 @@ html{overflow-x:hidden}
 <div id="modal"></div>
 <script src="firebase-config.js"></script>
 <script type="module">
-import * as F from "./fb.js?v=33"; window.__fb=F;
+import * as F from "./fb.js?v=34"; window.__fb=F;
 
 const P={
  place:{n:'스마트플레이스',c:'#0a6b35',b:'#dff5e7'},
@@ -795,7 +801,7 @@ function cap(){
 /* ---------- 재고 ----------
    구글시트 '타이어이글스_재고현황'이 약 10분마다 보내 주는 값을 읽어 보여 준다. 수량 입력·수정은 시트에서 한다.
    stock/now = 우리 재고 [[구분,브랜드,사이즈,패턴,수량]] · stock/price0..n = 공장도가 목록(시트 '공가' 탭) [[사이즈키,브랜드,패턴명,영문명,규격,공장도가,등급·시즌,비고]] */
-const STK={d:null,rows:[],err:'',busy:false,at:0,mode:'home',tab:'tire',brand:'',q:'',iq:'',pq:'',pf:'all',have:false,dc:'',sort:0,ov:{},bsel:new Set(),cat:null,pv:'',alias:{},p:null,batt:[],pad:[]};
+const STK={d:null,rows:[],err:'',busy:false,at:0,mode:'home',tab:'tire',brand:'',q:'',iq:'',pq:'',pf:'all',have:false,dc:'',sort:0,ov:{},bsel:new Set(),cat:null,pv:'',alias:{},p:null,batt:[],pad:[],tok:'',inbox:[],seen:new Set(),unIn:null};
 /* 검색했던 사이즈는 남기지 않는다: 새로 고침·뒤로가기 뒤에는 빈 칸에서 새로 입력한다(예전 버전이 남긴 기록도 지움) */
 try{sessionStorage.removeItem('te_stk')}catch(e){}
 function stkSave(){}
@@ -828,11 +834,13 @@ async function stkLoad(force){if(!fb||STK.busy)return;if(!force&&STK.d&&Date.now
  STK.busy=true;STK.err='';if(S.view==='stock')render(true);
  try{const d=await fb.get('stock/now');STK.d=d;STK.rows=d?stkParse(d):[];STK.at=Date.now();
   try{stkParts(await fb.get('stock/parts'))}catch(e){}
+  stkInboxOn();
   if(d){stkJoin();await stkCatLoad(d)}}catch(e){STK.err=(e&&e.code)||'오류'}
  STK.busy=false;if(S.view==='stock'||S.view==='home')render(S.view==='stock')}
 function stkTotal(){return STK.rows.reduce((a,r)=>a+r.n,0)}
 /* 배터리·패드: 시트 '배터리'·'패드' 탭 → stock/parts { at, batt:[[용량,AH,매입단가,공가,판매금액,적용차종,현재고,비고]], pad:[[브랜드,코드,호환코드,단가(매입가),대표차종,현재고,메모]] } */
-function stkParts(p){STK.p=p||null;let b=[],d=[];if(p){try{b=JSON.parse(p.batt||'[]')}catch(e){}try{d=JSON.parse(p.pad||'[]')}catch(e){}}
+function stkParts(p){STK.p=p||null;let b=[],d=[],sn=[];if(p){try{b=JSON.parse(p.batt||'[]')}catch(e){}try{d=JSON.parse(p.pad||'[]')}catch(e){}try{sn=JSON.parse(p.seen||'[]')}catch(e){}}
+ STK.seen=new Set(sn);
  const num=v=>Number(String(v==null?'':v).replace(/[^\d.\-]/g,''))||0;
  STK.batt=b.map(x=>({name:String(x[0]||''),ah:String(x[1]||''),buy:num(x[2]),list:num(x[3]),sell:num(x[4]),cars:String(x[5]||''),n:num(x[6]),note:String(x[7]||'')}));
  STK.pad=d.map(x=>({brand:String(x[0]||''),code:String(x[1]||''),alt:String(x[2]||''),buy:num(x[3]),car:String(x[4]||''),n:num(x[5]),note:String(x[6]||'')}))}
@@ -848,6 +856,76 @@ function stkPHead(title,ph,mode,fill){
  draw();
  return [el('div',{class:'sthero pt'},el('div',{class:'pthd'},el('b',{class:'sth'},title)),el('div',{class:'stsrch'},inp)),bar]}
 function stkNoParts(){return el('div',{class:'card'},el('div',{class:'empty'},STK.busy?'불러오는 중…':'아직 배터리·패드 자료가 앱에 오지 않았습니다. 재고현황 시트 메뉴 [재고 관리] → [지금 앱으로 보내기]를 한 번 눌러 주세요.'))}
+/* ---------- 배터리·패드 입고 ----------
+   앱에서 넣은 입고는 inbox/<토큰>/items 에 한 건씩 올라가고, 재고현황 시트가 약 10분마다 읽어 [부품입출고] 탭에 적는다.
+   토큰은 시트가 meta/inbox 에 올려 둔다. 시트가 가져간 기록번호는 stock/parts.seen 으로 돌아온다(= 반영됨). */
+async function stkInboxOn(){if(STK.unIn||!fb)return;let t='';try{const m=await fb.get('meta/inbox');t=(m&&m.token)||''}catch(e){}
+ STK.tok=t;if(!t)return;
+ STK.unIn=fb.listenCol('inbox/'+t+'/items',rows=>{STK.inbox=rows.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  /* 운영자 기기에서 45일 지난 기록은 지운다(시트에는 이미 적혀 있음) */
+  if(S.me&&S.me.role==='owner'){const old=new Date(Date.now()-45*864e5).toISOString();rows.filter(x=>String(x.at)<old).forEach(x=>fb.del('inbox/'+t+'/items/'+x.id).catch(()=>{}))}
+  if(S.view==='stock'&&STK.mode==='home'&&STK.tab!=='tire')render()},()=>{})}
+const stkPend=(type,code)=>STK.inbox.filter(x=>x.type===type&&x.code===code&&!STK.seen.has(x.id)).reduce((a,x)=>a+(Number(x.qty)||0),0);
+function stkNoInbox(){ask('입고 연결 준비 중','재고현황 시트가 앱 입고함을 아직 열지 않았습니다. 시트 메뉴 [재고 관리] → [지금 앱으로 보내기]를 한 번 누른 뒤 다시 시도해 주세요.',null)}
+async function stkInSave(list,date,memo){ /* list: [{type,code,qty}] */
+ let ok=0;const at=new Date().toISOString();
+ for(const x of list){const id=fb.newId('inbox');try{await fb.set('inbox/'+STK.tok+'/items/'+id,{at,date,type:x.type,code:x.code,qty:Math.round(Number(x.qty)),memo:String(memo||'').slice(0,80),uid:S.user.uid});ok++;
+   fb.add('logs',{at,uid:S.user.uid,name:S.me.name,action:'부품입고',resvId:'',summary:x.type+' '+x.code+' '+x.qty+'개'+(memo?' · '+memo:''),changes:[]}).catch(()=>{})}catch(e){}}
+ return ok}
+function stkInSheet(type,code){
+ if(!STK.tok)return stkNoInbox();
+ const m=document.getElementById('modal'),close=()=>m.replaceChildren();let busy=false;
+ const q=el('input',{type:'text',inputmode:'numeric',maxlength:'3',value:'1',class:'inq','aria-label':'입고 수량',oninput:e=>{e.target.value=e.target.value.replace(/\D/g,'')}});
+ const step=n=>{q.value=String(Math.min(999,Math.max(1,(Number(q.value)||0)+n)))};
+ const d=el('input',{type:'date',value:ymd(new Date())}), memo=el('input',{type:'text',maxlength:'40',placeholder:'예: 세방전지, 상신 대리점',autocomplete:'off'}), msg=el('p',{class:'err',style:'min-height:1.2em;margin:8px 0 0'});
+ const ok=async()=>{if(busy)return;const n=Number(q.value);if(!(n>=1&&n<=999)){msg.textContent='수량을 1~999 사이로 적어 주세요.';return}
+  busy=true;msg.textContent='등록하는 중…';const c=await stkInSave([{type,code,qty:n}],d.value||ymd(new Date()),memo.value.trim());
+  if(c){close();ask('입고를 등록했습니다',type+' '+code+' '+n+'개 — 재고표에는 약 10분 안에 반영됩니다. 그 전까지는 “입고 대기”로 표시됩니다.',null)}else{busy=false;msg.textContent='등록하지 못했습니다. 잠시 후 다시 시도해 주세요.'}};
+ m.replaceChildren(el('div',{class:'dim',onclick:e=>{if(e.target.classList.contains('dim'))close()}},el('div',{class:'sheet',role:'dialog','aria-modal':'true'},el('h3',null,type+' 입고'),el('p',{class:'inh'},code),
+  el('label',{class:'f'},el('span',null,'수량'),el('div',{class:'inqr'},el('button',{class:'btn','aria-label':'수량 줄이기',onclick:()=>step(-1)},'−'),q,el('button',{class:'btn','aria-label':'수량 늘리기',onclick:()=>step(1)},'+'))),
+  el('div',{class:'two'},el('label',{class:'f',style:'margin:0'},el('span',null,'입고일'),d),el('label',{class:'f',style:'margin:0'},el('span',null,'거래처·메모'),memo)),msg,
+  el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('button',{class:'btn pri',onclick:ok},'입고 등록')))))}
+/* 명세서·송장 사진 → 품목·수량 읽기 → 확인 후 한 번에 등록 */
+const stkPadKey=x=>{const t=String(x||'').toUpperCase().replace(/\s/g,'');return /^\d{1,3}(\D.*)?$/.test(t)?'SM'+t:t};
+function stkMatch(type,raw){const t=String(raw||'').toUpperCase().replace(/\s/g,'');if(!t)return '';
+ if(type==='패드'){const k=stkPadKey(t.replace(/^(상신|베랄|하드론|HARDRON|SANGSIN|BERAL)/,''));const r=STK.pad.find(r=>stkPadKey(r.code)===k);return r?r.code:''}
+ const agm=/AGM/.test(t),mm=t.match(/(\d{5})/)||t.match(/(\d{2,3})(AL|L|R)?/);if(!mm)return '';const num=mm[1],side=mm[2]==='AL'?'L':(mm[2]||'');
+ const c=STK.batt.filter(r=>{const b=r.name.toUpperCase().replace(/\(.*$/,'').replace(/\s/g,'');return /^AGM/.test(b)===agm&&(b.match(/\d+/)||[''])[0]===num});
+ if(c.length<=1)return c.length?c[0].name:'';const h=c.find(r=>new RegExp('\\dA?'+(side||'L')+'$').test(r.name.toUpperCase().replace(/\(.*$/,'')));return (h||c[0]).name}
+const STK_PP='이 사진은 자동차 부품 거래명세서 또는 송장입니다. 자동차 배터리와 브레이크 패드(라이닝·슈 포함) 품목만 골라 items 배열로 답하세요. kind 는 "배터리" 또는 "패드", code 는 사진에 적힌 품번·규격을 그대로(예: AGM70, AGM95L, 90L, 57219, SM 159, 1836, HP1546), qty 는 수량 숫자만. 타이어·오일·필터·공임 등 다른 품목과 합계 줄은 넣지 마세요. 읽을 수 없는 줄은 추측하지 말고 빼세요.';
+async function stkInPhoto(files){
+ if(!files.length)return;if(!STK.tok)return stkNoInbox();
+ const m=document.getElementById('modal'),close=()=>m.replaceChildren();
+ const frame=(...k)=>m.replaceChildren(el('div',{class:'dim'},el('div',{class:'sheet',role:'dialog','aria-modal':'true'},el('h3',null,'명세서 사진으로 입고'),...k)));
+ if(files.length>4){frame(el('p',null,'한 번에 4장까지 올려 주세요.'),el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('span')));return}
+ frame(el('p',null,'사진 '+files.length+'장을 읽는 중입니다… (10~30초)'));
+ let got=[];try{const imgs=[];for(const f of files)imgs.push(await shrink(f));got=await fb.readParts(imgs,STK_PP,window.TE_AI_MODELS||['gemini-2.5-flash'])}
+ catch(e){frame(el('p',null,'사진을 읽지 못했습니다. 밝은 곳에서 글자가 또렷하게 다시 찍어 주세요.'),el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('span')));return}
+ const rows=got.map(x=>{const type=/패드/.test(x.kind||'')?'패드':'배터리',raw=String(x.code||'').trim();return {type,raw,code:stkMatch(type,raw),qty:String(x.qty||'').replace(/\D/g,'')||'1',on:true}}).filter(r=>r.raw);
+ if(!rows.length){frame(el('p',null,'사진에서 배터리·패드 품목을 찾지 못했습니다.'),el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('span')));return}
+ const d=el('input',{type:'date',value:ymd(new Date())}), memo=el('input',{type:'text',maxlength:'40',placeholder:'거래처',autocomplete:'off'}), msg=el('p',{class:'err',style:'min-height:1.2em;margin:8px 0 0'});let busy=false;
+ const list=el('div',{class:'inl'},rows.map(r=>{const opts=(r.type==='패드'?STK.pad.map(x=>x.code):STK.batt.map(x=>x.name));
+  const sel=el('select',{'aria-label':'재고표 품목',onchange:e=>{r.code=e.target.value;box.className='inr'+(r.code?'':' no')}},el('option',{value:''},'— 재고표 품목 고르기 —'),opts.map(o=>el('option',{value:o,selected:o===r.code},o)));
+  const q=el('input',{type:'text',inputmode:'numeric',maxlength:'3',value:r.qty,'aria-label':'수량',oninput:e=>{e.target.value=e.target.value.replace(/\D/g,'');r.qty=e.target.value}});
+  const cb=el('input',{type:'checkbox',checked:true,'aria-label':'이 줄 등록',onchange:e=>{r.on=e.target.checked}});
+  const box=el('div',{class:'inr'+(r.code?'':' no')},cb,el('div',{class:'inm'},el('small',null,r.type+' · 사진: '+r.raw),sel),q);return box}));
+ const ok=async()=>{if(busy)return;const pick=rows.filter(r=>r.on);if(!pick.length){msg.textContent='등록할 줄을 하나 이상 골라 주세요.';return}
+  if(pick.some(r=>!r.code)){msg.textContent='붉은 줄은 재고표 품목을 골라 주세요(없으면 체크를 빼 주세요).';return}
+  if(pick.some(r=>!(Number(r.qty)>=1&&Number(r.qty)<=999))){msg.textContent='수량을 확인해 주세요.';return}
+  busy=true;msg.textContent='등록하는 중…';const c=await stkInSave(pick.map(r=>({type:r.type,code:r.code,qty:Number(r.qty)})),d.value||ymd(new Date()),memo.value.trim());
+  close();ask(c?'입고 '+c+'건을 등록했습니다':'등록하지 못했습니다',c?'재고표에는 약 10분 안에 반영됩니다.'+(c<pick.length?' ('+(pick.length-c)+'건은 실패 — 다시 시도해 주세요)':''):'잠시 후 다시 시도해 주세요.',null)};
+ frame(el('p',null,'읽은 내용을 확인하고 틀린 곳은 고쳐 주세요.'),list,el('div',{class:'two',style:'margin-top:12px'},el('label',{class:'f',style:'margin:0'},el('span',null,'입고일'),d),el('label',{class:'f',style:'margin:0'},el('span',null,'거래처·메모'),memo)),msg,
+  el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('button',{class:'btn pri',onclick:ok},'입고 등록')))}
+/* 탭 위쪽: 사진 입고 단추 + 최근 입고(대기·반영) */
+function stkInBar(type){
+ const fi=el('input',{type:'file',accept:'image/*',multiple:true,style:'display:none',onchange:e=>{const f=[...e.target.files];e.target.value='';stkInPhoto(f)}});
+ const mine=STK.inbox.filter(x=>x.type===type).slice(0,8), wait=mine.filter(x=>!STK.seen.has(x.id)).length;
+ const fmt=x=>{const p=String(x.date||'').split('-');return p.length===3?Number(p[1])+'/'+Number(p[2]):''};
+ const det=mine.length?el('details',{class:'card inlog'},el('summary',null,'최근 입고 '+mine.length+'건'+(wait?' · 반영 대기 '+wait+'건':'')),
+  mine.map(x=>{const done=STK.seen.has(x.id), can=!done&&(x.uid===S.user.uid||(S.me&&S.me.role==='owner'));
+   return el('div',{class:'inli'},el('span',null,fmt(x)),el('b',null,x.code),el('span',null,x.qty+'개'),el('i',{class:done?'ok':'wt'},done?'반영됨':'대기'),
+    can?el('button',{'aria-label':x.code+' 입고 취소',onclick:()=>ask('입고 취소',x.code+' '+x.qty+'개 입고 등록을 취소할까요?','취소하기',()=>fb.del('inbox/'+STK.tok+'/items/'+x.id).catch(()=>ask('취소하지 못했습니다','이미 재고표에 반영됐을 수 있습니다. 재고현황 시트에서 고쳐 주세요.',null)))},'취소'):el('span'))})):null;
+ return [el('div',{class:'inbar'},fi,el('button',{class:'btn',onclick:()=>{if(!STK.tok)return stkNoInbox();fi.click()}},'명세서 사진으로 입고'),el('small',null,type==='배터리'?'품목의 “입고”를 누르면 한 건씩 등록':'줄을 누르면 한 건씩 입고 등록')),det]}
 /* 배터리: 사이즈 · 판매단가 · 재고 수량 · 매입가 */
 function stkBatt(){
  const box=el('div');
@@ -857,11 +935,12 @@ function stkBatt(){
   if(!rows.length)kids.push(el('div',{class:'card'},el('div',{class:'empty'},'조건에 맞는 배터리가 없습니다')));
   rows.forEach(r=>kids.push(el('div',{class:'card ptc'+(r.n<=0?' zero':'')},
    el('div',{class:'pth'},el('b',null,r.name),r.ah?el('small',null,r.ah+'AH'):null,el('span',{class:'pn'+(r.n<0?' neg':'')},'재고 ',el('b',null,r.n.toLocaleString()))),
-   el('div',{class:'ptp'},el('span',{class:'sell'},'판매가',el('b',null,stkWon(r.sell))),el('span',null,'매입가',el('b',null,stkWon(r.buy)))),
+   el('div',{class:'ptp'},el('span',{class:'sell'},'판매가',el('b',null,stkWon(r.sell))),el('span',null,'매입가',el('b',null,stkWon(r.buy))),el('button',{class:'inb','aria-label':r.name+' 입고 등록',onclick:()=>stkInSheet('배터리',r.name)},'입고')),
+   stkPend('배터리',r.name)?el('div',{class:'inw'},'입고 대기 +'+stkPend('배터리',r.name)+' (약 10분 안에 반영)'):null,
    r.cars?el('p',null,r.cars):null,r.note?el('p',null,r.note):null)));
   box.replaceChildren(...kids)};
  fill();
- return [...stkPHead('배터리 재고','용량·차종 (예: AGM70, 쏘렌토)','text',fill),STK.p?box:stkNoParts(),stkPFoot()]}
+ return [...stkPHead('배터리 재고','용량·차종 (예: AGM70, 쏘렌토)','text',fill),...stkInBar('배터리'),STK.p?box:stkNoParts(),stkPFoot()]}
 /* 패드: 번호 · 재고 수량 · 매입가 */
 function stkPad(){
  const box=el('div');
@@ -872,12 +951,12 @@ function stkPad(){
   const rows=STK.pad.filter(r=>stkPfOk(r.n)&&hit(r)), MAX=150;
   const kids=[el('div',{class:'stsum'},rows.length+'품목 · 재고 '+rows.reduce((a,r)=>a+r.n,0).toLocaleString()+'개'+(rows.length>MAX?' · 앞 '+MAX+'개만 표시(번호를 입력해 주세요)':''))];
   kids.push(el('div',{class:'card itb'},el('div',{class:'itr pdr ith'},el('span',null,'브랜드'),el('span',null,'번호'),el('span',null,'매입가'),el('span',null,'재고')),
-   rows.length?rows.slice(0,MAX).map(r=>el('div',{class:'itr pdr'+(r.n===0?' zero':'')+(r.n<0?' neg':'')},el('span',null,r.brand),
-    el('span',null,el('b',{class:'pdc'},r.code),r.car?el('small',null,r.car):null,r.alt?el('small',{class:'alt'},'호환 '+r.alt):null),
+   rows.length?rows.slice(0,MAX).map(r=>el('div',{class:'itr pdr'+(r.n===0?' zero':'')+(r.n<0?' neg':''),role:'button',tabindex:'0','aria-label':r.code+' 입고 등록',onclick:()=>stkInSheet('패드',r.code),onkeydown:e=>{if(e.key==='Enter')stkInSheet('패드',r.code)}},el('span',null,r.brand),
+    el('span',null,el('b',{class:'pdc'},r.code),r.car?el('small',null,r.car):null,r.alt?el('small',{class:'alt'},'호환 '+r.alt):null,stkPend('패드',r.code)?el('small',{class:'inw'},'입고 대기 +'+stkPend('패드',r.code)):null),
     el('span',null,r.buy?r.buy.toLocaleString('ko-KR'):'미등록'),el('b',null,r.n.toLocaleString()))):el('div',{class:'empty'},'조건에 맞는 패드가 없습니다')));
   box.replaceChildren(...kids)};
  fill();
- return [...stkPHead('패드 재고','번호·차종 (예: 159, 쏘렌토)','text',fill),STK.p?box:stkNoParts(),stkPFoot()]}
+ return [...stkPHead('패드 재고','번호·차종 (예: 159, 쏘렌토)','text',fill),...stkInBar('패드'),STK.p?box:stkNoParts(),stkPFoot()]}
 function stkPs(m){return [...new Set(m.map(x=>x.price).filter(Boolean))].sort((a,b)=>a-b)}
 // 할인율(%)을 넣으면 공장도가에서 뺀 금액을 100원 단위로 반올림해 보여 준다(고객 상담용 견적)
 function stkDc(){const d=Number(String(STK.dc).replace(/[^\d.]/g,''));return d>0&&d<100?d:0}
@@ -1003,7 +1082,7 @@ window.addEventListener('popstate',e=>{const st=e.state||{};NAV.depth=Math.max(0
  if(v!=='form')S.form=null;
  render(true);window.scrollTo(0,0)});
 function fail(m){S.err=m;render(true)}
-function stopAll(){S.meLoaded=false;clearInterval(beatT);beatT=null;[unsubR,unsubS,unsubMe,unsubL,unsubP,unsubN].forEach(u=>u&&u());unsubR=unsubS=unsubMe=unsubL=unsubP=unsubN=null;S.notices=[];S.pres={};S.rows=[];S.staff=[];S.logs=[];S.me=null;S.loaded=false;Object.assign(STK,{d:null,rows:[],err:'',busy:false,at:0})}
+function stopAll(){S.meLoaded=false;clearInterval(beatT);beatT=null;[unsubR,unsubS,unsubMe,unsubL,unsubP,unsubN].forEach(u=>u&&u());unsubR=unsubS=unsubMe=unsubL=unsubP=unsubN=null;S.notices=[];S.pres={};S.rows=[];S.staff=[];S.logs=[];S.me=null;S.loaded=false;if(STK.unIn){STK.unIn();STK.unIn=null}Object.assign(STK,{d:null,rows:[],err:'',busy:false,at:0,tok:'',inbox:[]})}
 // 지난 기록 자동 정리 — 월간 집계를 위해 지난 6개월(달 단위)은 그대로 두고, 그보다 오래된 달의 기록부터 지운다. 운영자 기기에서 하루 한 번
 const ymOf=d=>String(d).slice(0,7);
 function ymAdd(ym,n){const [y,m]=ym.split('-').map(Number);const d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}

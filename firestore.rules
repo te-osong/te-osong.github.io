@@ -25,6 +25,22 @@ service cloud.firestore {
       allow create, update: if request.resource.data.k is string && hashing.sha256(request.resource.data.k).toHexString().lower() == '543474d409512b6bc05321d6869377e616a594c67f1544a50fb3742b4f88f4a7';
       allow delete: if false;
     }
+    // 앱 입고함(배터리·패드) — 재고현황 시트가 만든 토큰을 meta/inbox 에 올려 둔다(승인된 사용자만 읽기).
+    //   앱은 inbox/<토큰>/items 에 입고를 한 건씩 올리고, 시트 스크립트가 약 10분마다 읽어 [부품입출고] 탭에 적는다.
+    //   토큰을 아는 쪽(승인된 직원·시트)만 읽을 수 있고, 올리는 것은 승인된 직원 본인 이름으로만. 품목·수량만 들어 있다(고객 정보 없음)
+    match /meta/inbox {
+      allow read: if isActive();
+      allow create, update: if request.resource.data.k is string && hashing.sha256(request.resource.data.k).toHexString().lower() == '543474d409512b6bc05321d6869377e616a594c67f1544a50fb3742b4f88f4a7';
+      allow delete: if false;
+    }
+    match /inbox/{token}/items/{id} {
+      allow get, list: if true;
+      allow create: if isActive() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.type in ['배터리', '패드'] && request.resource.data.qty is int && request.resource.data.qty >= 1 && request.resource.data.qty <= 999
+        && request.resource.data.code is string && request.resource.data.code.size() <= 40;
+      allow update: if false;
+      allow delete: if isOwner() || (isActive() && resource.data.uid == request.auth.uid);
+    }
     // 직원 — 본인 문서는 '승인 대기'로만 만들 수 있고, 승인·중지는 사장만
     match /staff/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isOwner());
