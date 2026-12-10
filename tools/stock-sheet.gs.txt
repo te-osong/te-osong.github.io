@@ -211,6 +211,8 @@ function stkPartsRoll_(ss) {
    - 배터리·패드: 매출현황 [정비] 탭의 '배터리'·'패드번호' 칸(패드는 [마이클] 탭 '패드번호' 칸도)을 읽어 한 줄에 1개씩
      [배터리]·[패드] 탭의 출고 칸에 더한다. 재고가 모자라면 같은 수만큼 입고에도 넣는다(당일 입고 후 출고).
      패드번호 세 자리(예: 159)는 베랄 'SM 159', 네 자리(예: 1836)는 상신 번호로 본다. 재고표에 없는 번호는 기록만 남긴다. */
+/** 기록 탭 '기준 월' 칸 비교용: 시트가 '2026년 12월'을 날짜로 바꿔 저장해도 같은 달로 알아본다 */
+function stkYm_(v) { if (v instanceof Date) return Utilities.formatDate(v, 'Asia/Seoul', 'yyyy') + '-' + Number(Utilities.formatDate(v, 'Asia/Seoul', 'M')); var m = String(v == null ? '' : v).match(/(\d{4})\D+(\d{1,2})/); return m ? m[1] + '-' + Number(m[2]) : ''; }
 function stkDg_(s) { return String(s == null ? '' : s).replace(/\(.*?\)/g, '').replace(/\D/g, ''); }
 function stkNm_(s) { return String(s == null ? '' : s).toUpperCase().replace(/[\s'’\-_.·]/g, ''); }
 function stkDay_(v) { if (v instanceof Date) return v.getDate(); var m = String(v == null ? '' : v).match(/(\d{1,2})\s*일?\s*$/); return m ? Number(m[1]) : 0; }
@@ -350,7 +352,7 @@ function stkPartsRun_(ss, sales, want, fromDay, today, stamp, lg) {
   };
   var rows = read('정비', 4, 5, 2, true).concat(read('마이클', 2, 3, 2, false));
   var applied = {}, seen = {}, meta = {};
-  if (lg.getLastRow() > 1) lg.getRange(2, 1, lg.getLastRow() - 1, 11).getValues().forEach(function (v) { var k = String(v[10]); if (k.indexOf('P|') === 0 && String(v[1]) === want) { applied[k] = (applied[k] || 0) + (Number(v[8]) || 0); seen[k] = Number(v[7]) || 0; meta[k] = { text: String(v[6]) }; } });
+  if (lg.getLastRow() > 1) lg.getRange(2, 1, lg.getLastRow() - 1, 11).getValues().forEach(function (v) { var k = String(v[10]); if (k.indexOf('P|') === 0 && stkYm_(v[1]) === stkYm_(want)) { applied[k] = (applied[k] || 0) + (Number(v[8]) || 0); seen[k] = Number(v[7]) || 0; meta[k] = { text: String(v[6]) }; } });
   var acts = stkPartsPlan_(rows, batt, pad, applied, seen, fromDay, today, meta);
   if (!acts.length) return { n: 0, msg: '' };
   var bump = function (sh, row, col, n) { if (!n) return; var c = sh.getRange(row, col); c.setValue((Number(c.getValue()) || 0) + n); };
@@ -359,7 +361,8 @@ function stkPartsRun_(ss, sales, want, fromDay, today, stamp, lg) {
     if (a.row) { if (a.type === '배터리') { bump(bSh, a.row, 9, a.out); bump(bSh, a.row, 8, a.inq); nb += a.out; } else { bump(pSh, a.row, 8, a.out); bump(pSh, a.row, 7, a.inq); np += a.out; } } else miss++;
     logRows.push([stamp, want, a.day, a.type, a.brand, a.label, a.text, a.sold, a.out, a.inq, a.key, a.note]);
   });
-  lg.getRange(lg.getLastRow() + 1, 1, logRows.length, 12).setValues(logRows);
+  var lr = lg.getLastRow() + 1; lg.getRange(lr, 1, logRows.length, 2).setNumberFormat('@'); lg.getRange(lr, 11, logRows.length, 1).setNumberFormat('@');
+  lg.getRange(lr, 1, logRows.length, 12).setValues(logRows);
   return { n: acts.length, msg: '배터리 ' + nb + '개 · 패드 ' + np + '개 출고' + (miss ? ' · 재고표에서 못 찾은 ' + miss + '건(기록만)' : '') };
 }
 
@@ -388,7 +391,7 @@ function stkOutRun_(interactive) {
   var alias = {}, al = ss.getSheetByName('패턴연결');
   if (al && al.getLastRow() > 1) al.getRange(2, 1, al.getLastRow() - 1, 2).getValues().forEach(function (v) { if (String(v[0]).trim() && String(v[1]).trim()) alias[stkNm_(v[0])] = String(v[1]).trim(); });
   var lg = ss.getSheetByName('자동출고기록'), applied = {}, meta = {};
-  if (lg.getLastRow() > 1) lg.getRange(2, 1, lg.getLastRow() - 1, 11).getValues().forEach(function (v) { var k = String(v[10]); if (k && k.indexOf('P|') !== 0 && String(v[1]) === want) { applied[k] = (applied[k] || 0) + (Number(v[8]) || 0); meta[k] = { size: String(v[5]), pat: String(v[6]) }; } });
+  if (lg.getLastRow() > 1) lg.getRange(2, 1, lg.getLastRow() - 1, 11).getValues().forEach(function (v) { var k = String(v[10]); if (k && k.indexOf('P|') !== 0 && stkYm_(v[1]) === stkYm_(want)) { applied[k] = (applied[k] || 0) + (Number(v[8]) || 0); meta[k] = { size: String(v[5]), pat: String(v[6]) }; } });
   var acts = stkPlan_(rows, inv, etc, alias, applied, fromDay, today, meta);
   var stamp = Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm');
   var parts = stkPartsRun_(ss, sales, want, fromDay, today, stamp, lg);
@@ -415,7 +418,8 @@ function stkOutRun_(interactive) {
     etSh.getRange(3 + free, 4, etRows.length, 2).setNumberFormat('@');
     etSh.getRange(3 + free, 1, etRows.length, 7).setValues(etRows);
   }
-  lg.getRange(lg.getLastRow() + 1, 1, logRows.length, 12).setValues(logRows);
+  var lr = lg.getLastRow() + 1; lg.getRange(lr, 1, logRows.length, 2).setNumberFormat('@'); lg.getRange(lr, 11, logRows.length, 1).setNumberFormat('@');
+  lg.getRange(lr, 1, logRows.length, 12).setValues(logRows);
   SpreadsheetApp.flush();
   try { stkPush_(true); } catch (e) {}
   var so = 0, si = 0, miss = 0; acts.forEach(function (a) { so += a.out; si += a.inq; if (!a.row && a.brand === '넥센') miss++; });
