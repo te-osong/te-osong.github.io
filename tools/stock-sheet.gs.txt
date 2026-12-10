@@ -441,7 +441,7 @@ function stkEtcFormat_(ss) {
   et.getRange('J1:M1').merge();
   et.getRange('J2:M2').setValues([['브랜드', '사이즈', '패턴', '현재고']]);
   et.getRange('J3:M1000').clearContent();
-  et.getRange('J3').setFormula('=IFERROR(QUERY(QUERY({ARRAYFORMULA(TRIM(C3:C1000)),ARRAYFORMULA(TRIM(D3:D1000)),ARRAYFORMULA(TRIM(E3:E1000)),ARRAYFORMULA(N(H3:H1000))},"select Col1,Col2,Col3,sum(Col4) where Col1<>\'\' group by Col1,Col2,Col3 label sum(Col4) \'\'",0),"select * where Col4<>0",0),"")');
+  et.getRange('J3').setFormula('=IFERROR(QUERY(QUERY({ARRAYFORMULA(TRIM(C3:C1000)),ARRAYFORMULA(TRIM(D3:D1000)),ARRAYFORMULA(TRIM(E3:E1000)),ARRAYFORMULA(IF(H3:H1000="",0,H3:H1000))},"select Col1,Col2,Col3,sum(Col4) where Col1<>\'\' group by Col1,Col2,Col3 label sum(Col4) \'\'",0),"select * where Col4<>0",0),"")');
   et.getRange('A1:G1').setBackground('#ffffff').setFontColor('#191f28').setFontWeight('bold').setWrap(true);
   et.getRange('J1:M2').setBackground('#333d4b').setFontColor('#ffffff').setFontWeight('bold').setHorizontalAlignment('center');
   et.getRange('J1').setWrap(true).setHorizontalAlignment('left');
