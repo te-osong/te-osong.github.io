@@ -22,6 +22,8 @@ function onOpen() {
     .addSeparator()
     .addItem('넥센 품목 줄 추가 (선택한 줄 아래)', 'stkAddRow')
     .addItem('월 마감 (다음 달 시작)', 'stkMonthClose')
+    .addSeparator()
+    .addItem('표 정리 (기타타이어 요약 · 출고기록 날짜순)', 'stkTidy')
     .addToUi();
 }
 
@@ -396,7 +398,7 @@ function stkOutRun_(interactive) {
   var stamp = Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm');
   var parts = stkPartsRun_(ss, sales, want, fromDay, today, stamp, lg);
   if (!acts.length) {
-    if (parts.n) { SpreadsheetApp.flush(); try { stkPush_(true); } catch (e) {} return { n: parts.n, msg: '타이어는 새로 반영할 판매가 없습니다. ' + parts.msg + '. 자세한 내용은 [자동출고기록] 탭' }; }
+    if (parts.n) { stkLogSort_(lg); SpreadsheetApp.flush(); try { stkPush_(true); } catch (e) {} return { n: parts.n, msg: '타이어는 새로 반영할 판매가 없습니다. ' + parts.msg + '. 자세한 내용은 [자동출고기록] 탭' }; }
     return { n: 0, msg: '새로 반영할 판매가 없습니다. (' + mo + '/' + fromDay + '~' + mo + '/' + today + ')' };
   }
   var inSh = ss.getSheetByName('입고'), outSh = ss.getSheetByName('출고'), logRows = [], etRows = [];
@@ -404,7 +406,7 @@ function stkOutRun_(interactive) {
   acts.forEach(function (a) {
     if (a.row) { bump(outSh, a.row, a.day, a.out); if (a.inq) bump(inSh, a.row, a.day, a.inq); }
     else {
-      var d = new Date(y, mo - 1, a.day, 12), sz = a.size, pt = a.pat;   // 정오로 적어 시트 시간대가 달라도 날짜가 밀리지 않게
+      var d = y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + a.day).slice(-2), sz = a.size, pt = a.pat;   // 글자로 적어 시트 시간대가 달라도 날짜가 밀리지 않게
       if (a.inq) etRows.push([d, '입고', a.brand, sz, pt, a.inq, '자동(매출) 당일 입고']);
       if (a.out > 0) etRows.push([d, '출고', a.brand, sz, pt, a.out, '자동(매출)']);
       if (a.out < 0) etRows.push([d, '입고', a.brand, sz, pt, -a.out, '자동(매출 수정 되돌림)']);
@@ -420,10 +422,41 @@ function stkOutRun_(interactive) {
   }
   var lr = lg.getLastRow() + 1; lg.getRange(lr, 1, logRows.length, 2).setNumberFormat('@'); lg.getRange(lr, 11, logRows.length, 1).setNumberFormat('@');
   lg.getRange(lr, 1, logRows.length, 12).setValues(logRows);
+  stkLogSort_(lg);
   SpreadsheetApp.flush();
   try { stkPush_(true); } catch (e) {}
   var so = 0, si = 0, miss = 0; acts.forEach(function (a) { so += a.out; si += a.inq; if (!a.row && a.brand === '넥센') miss++; });
   return { n: acts.length, msg: acts.length + '건 반영: 출고 ' + so + '본, 당일 입고 ' + si + '본' + (miss ? ' · 재고표에 줄이 없어 기타타이어에 적은 넥센 ' + miss + '건' : '') + (parts.msg ? ' / ' + parts.msg : '') + '. 자세한 내용은 [자동출고기록] 탭' };
+}
+
+/** [자동출고기록]을 판매일 → 처리 시각 순으로 정렬한다 */
+function stkLogSort_(lg) { var n = lg.getLastRow() - 1; if (n > 1) lg.getRange(2, 1, n, 12).sort([{ column: 3, ascending: true }, { column: 1, ascending: true }]); }
+/** [기타타이어] 탭을 읽기 쉽게: 왼쪽 = 입출고 기록, 오른쪽 = 품목별 현재고(남은 수량이 있는 품목만). 계산용 칸(H·I)은 숨긴다 */
+function stkEtcFormat_(ss) {
+  var et = ss.getSheetByName('기타타이어'); if (!et) return;
+  et.getRange(1, 1, 1, et.getMaxColumns()).breakApart();
+  et.getRange('A1').setValue('① 입출고 기록 — 들어오거나 나갈 때 한 줄씩 적습니다 (구분: 실사·입고·출고)');
+  et.getRange('A1:G1').merge();
+  et.getRange('J1').setValue('② 품목별 현재고 — 자동 합계 (남은 수량이 있는 품목만 · 왼쪽 기록과 같은 줄이 아닙니다)');
+  et.getRange('J1:M1').merge();
+  et.getRange('J2:M2').setValues([['브랜드', '사이즈', '패턴', '현재고']]);
+  et.getRange('J3:M1000').clearContent();
+  et.getRange('J3').setFormula('=IFERROR(QUERY(QUERY({ARRAYFORMULA(TRIM(C3:C1000)),ARRAYFORMULA(TRIM(D3:D1000)),ARRAYFORMULA(TRIM(E3:E1000)),ARRAYFORMULA(N(H3:H1000))},"select Col1,Col2,Col3,sum(Col4) where Col1<>\'\' group by Col1,Col2,Col3 label sum(Col4) \'\'",0),"select * where Col4<>0",0),"")');
+  et.getRange('A1:G1').setBackground('#ffffff').setFontColor('#191f28').setFontWeight('bold').setWrap(true);
+  et.getRange('J1:M2').setBackground('#333d4b').setFontColor('#ffffff').setFontWeight('bold').setHorizontalAlignment('center');
+  et.getRange('J1').setWrap(true).setHorizontalAlignment('left');
+  et.getRange('J3:M1000').setBackground('#fff4ea').setHorizontalAlignment('center');
+  et.getRange('M3:M1000').setFontWeight('bold').setFontSize(12);
+  et.getRange('J1:J1000').setBorder(null, true, null, null, null, null, '#d9541a', SpreadsheetApp.BorderStyle.SOLID_THICK);
+  et.setRowHeight(1, 44);
+  et.setColumnWidth(10, 90); et.setColumnWidth(11, 110); et.setColumnWidth(12, 170); et.setColumnWidth(13, 80);
+  et.hideColumns(8, 2);
+}
+function stkTidy() {
+  var ss = SpreadsheetApp.getActive();
+  stkEtcFormat_(ss); stkLogSort_(ss.getSheetByName('자동출고기록'));
+  SpreadsheetApp.flush(); try { stkPush_(true); } catch (e) {}
+  ss.toast('기타타이어 요약과 자동출고기록 정렬을 정리했습니다.', '재고 관리', 5);
 }
 
 function stkDailyOut() { // 매일 밤 9시 자동 실행
