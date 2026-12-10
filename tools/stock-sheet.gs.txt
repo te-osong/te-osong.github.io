@@ -1,7 +1,7 @@
 /**
  * 타이어이글스 재고현황 — 구글시트 스크립트
- * 메뉴 [재고 관리]: 지금 앱으로 보내기 / 앱 자동 보내기 켜기·끄기 / 매출 출고 반영(지금·매일 밤 9시) / 넥센 품목 줄 추가 / 월 마감
- * 예약 앱(te-osong.github.io)의 [재고 현황] 화면은 이 스크립트가 보내는 값(stock/now, stock/price0..n)을 읽습니다.
+ * 메뉴 [재고 관리]: 지금 앱으로 보내기 / 앱 자동 보내기 켜기·끄기 / 매출 출고 반영(지금·매일 밤 9시, 타이어·배터리·패드) / 넥센 품목 줄 추가 / 월 마감
+ * 예약 앱(te-osong.github.io)의 [재고] 화면은 이 스크립트가 보내는 값(stock/now, stock/price0..n, stock/parts=배터리·패드)을 읽습니다.
  */
 var STK = {
   PROJECT: 'tire-eagles-resv',
@@ -16,7 +16,7 @@ function onOpen() {
     .addItem('앱 자동 보내기 켜기 (약 10분마다)', 'stkAutoOn')
     .addItem('앱 자동 보내기 끄기', 'stkAutoOff')
     .addSeparator()
-    .addItem('매출 출고 지금 반영', 'stkOutNow')
+    .addItem('매출 출고 지금 반영 (타이어·배터리·패드)', 'stkOutNow')
     .addItem('매출 출고 자동 반영 켜기 (매일 밤 9시)', 'stkOutAutoOn')
     .addItem('매출 출고 자동 반영 끄기', 'stkOutAutoOff')
     .addSeparator()
@@ -79,7 +79,32 @@ function stkPushPrices_(force) {
   props.setProperty('stkPv', pv); props.setProperty('stkPn', String(n));
 }
 
+/** '배터리'·'패드' 탭을 앱으로 보낸다(stock/parts). 바뀌었을 때, 또는 3시간에 한 번 */
+function stkPartsCollect_() {
+  var ss = SpreadsheetApp.getActive(), batt = [], pad = [];
+  var b = ss.getSheetByName('배터리');
+  if (b && b.getLastRow() >= 3) b.getRange(3, 1, b.getLastRow() - 2, 11).getValues().forEach(function (v) {
+    var name = String(v[0]).trim(); if (!name || name === '합계') return;
+    batt.push([name, String(v[1]).trim(), Number(v[2]) || 0, Number(v[3]) || 0, Number(v[4]) || 0, String(v[5]).trim(), Number(v[9]) || 0, String(v[10]).trim()]);
+  });
+  var d = ss.getSheetByName('패드');
+  if (d && d.getLastRow() >= 3) d.getRange(3, 1, d.getLastRow() - 2, 10).getValues().forEach(function (v) {
+    var code = String(v[1]).trim(); if (!code) return;
+    pad.push([String(v[0]).trim(), code, String(v[2]).trim(), Number(v[3]) || 0, String(v[4]).trim(), Number(v[8]) || 0, String(v[9]).trim()]);
+  });
+  return { batt: batt, pad: pad };
+}
+function stkPushParts_(force) {
+  var c = stkPartsCollect_(), batt = JSON.stringify(c.batt), pad = JSON.stringify(c.pad);
+  var props = PropertiesService.getDocumentProperties(), sig = stkSig_(batt + pad), lastAt = Number(props.getProperty('stkPartAt') || 0);
+  if (!force && props.getProperty('stkPartSig') === sig && Date.now() - lastAt < 3 * 3600 * 1000) return 'same';
+  stkSend_('parts', { at: new Date().toISOString(), batt: batt, pad: pad });
+  props.setProperty('stkPartSig', sig); props.setProperty('stkPartAt', String(Date.now()));
+  return 'sent';
+}
+
 function stkPush_(force) {
+  try { stkPushParts_(force); } catch (e) { if (force) throw e; }
   stkPushPrices_(false);
   var rows = JSON.stringify(stkCollect_());
   var props = PropertiesService.getDocumentProperties();
@@ -140,7 +165,7 @@ function stkMonthClose() {
   var ss = SpreadsheetApp.getActive(), ui = SpreadsheetApp.getUi();
   var st = ss.getSheetByName('현재고'), label = st.getRange('L1').getDisplayValue();
   var d = new Date(), next = d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월';
-  var msg = '"' + label + '" 재고를 마감합니다.\n\n1) 지금 파일의 사본을 남깁니다.\n2) 현재고를 전월재고(실사) 칸으로 넘깁니다.\n3) 입고·출고의 1~31일 칸을 비웁니다.\n4) 기타타이어는 남은 수량만 "실사" 줄로 정리합니다.\n\n새 기준 월: ' + next + '\n계속할까요?';
+  var msg = '"' + label + '" 재고를 마감합니다.\n\n1) 지금 파일의 사본을 남깁니다.\n2) 현재고를 전월재고(실사) 칸으로 넘깁니다.\n3) 입고·출고의 1~31일 칸을 비웁니다.\n4) 기타타이어는 남은 수량만 "실사" 줄로 정리합니다.\n5) 배터리·패드도 현재고를 전월재고로 넘기고 입고·출고를 0으로 돌립니다.\n\n새 기준 월: ' + next + '\n계속할까요?';
   if (ui.alert('월 마감', msg, ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
   var last = st.getLastRow(), cnt = last - STK.FIRST + 1;
   ss.copy(ss.getName() + '_' + label + ' 마감본');
@@ -156,10 +181,23 @@ function stkMonthClose() {
     et.getRange(3, 4, keep.length, 2).setNumberFormat('@');
     et.getRange(3, 1, keep.length, 7).setValues(keep.map(function (v) { return [first, '실사', v[0], String(v[1]), String(v[2]), Number(v[3]), '전월 이월']; }));
   }
+  stkPartsRoll_(ss);
   st.getRange('L1').setValue(next);
   SpreadsheetApp.flush();
   try { stkPush_(true); } catch (e) {}
   ui.alert('마감했습니다. 이전 내용은 "' + ss.getName() + '_' + label + ' 마감본" 파일에 남아 있습니다.');
+}
+
+/** 월 마감: 배터리(G전월·H입고·I출고·J현재고)·패드(F전월·G입고·H출고·I현재고)의 현재고를 전월재고로 넘긴다 */
+function stkPartsRoll_(ss) {
+  [['배터리', 7], ['패드', 6]].forEach(function (t) {
+    var sh = ss.getSheetByName(t[0]); if (!sh || sh.getLastRow() < 3) return;
+    var n = sh.getLastRow() - 2, key = sh.getRange(3, t[0] === '패드' ? 2 : 1, n, 1).getValues(), cur = sh.getRange(3, t[1] + 3, n, 1).getValues();
+    for (var i = 0; i < n; i++) {
+      var k = String(key[i][0]).trim(); if (!k || k === '합계') continue;
+      sh.getRange(3 + i, t[1], 1, 3).setValues([[Number(cur[i][0]) || 0, 0, 0]]);
+    }
+  });
 }
 
 /* ================= 매출 → 출고 자동 반영 =================
@@ -169,7 +207,10 @@ function stkMonthClose() {
    - 렌탈: 재고가 있으면 출고만 넣는다(대체 타이어는 1~2일 뒤 도착하면 [입고]에 직접 입력). 재고가 없으면 위와 같이 입고+출고.
    - 넥센 외 브랜드·재고표에 줄이 없는 품목: [기타타이어] 탭에 한 줄씩 적는다.
    - 같은 판매를 두 번 넣지 않도록 [자동출고기록] 탭에 반영한 수량을 적어 두고, 다음에는 차이만 반영한다.
-   - [현재고] 탭 L6 '자동출고 시작일' 이전 판매는 건드리지 않는다(실사 수량에 이미 빠져 있으므로). */
+   - [현재고] 탭 L6 '자동출고 시작일' 이전 판매는 건드리지 않는다(실사 수량에 이미 빠져 있으므로).
+   - 배터리·패드: 매출현황 [정비] 탭의 '배터리'·'패드번호' 칸(패드는 [마이클] 탭 '패드번호' 칸도)을 읽어 한 줄에 1개씩
+     [배터리]·[패드] 탭의 출고 칸에 더한다. 재고가 모자라면 같은 수만큼 입고에도 넣는다(당일 입고 후 출고).
+     패드번호 세 자리(예: 159)는 베랄 'SM 159', 네 자리(예: 1836)는 상신 번호로 본다. 재고표에 없는 번호는 기록만 남긴다. */
 function stkDg_(s) { return String(s == null ? '' : s).replace(/\(.*?\)/g, '').replace(/\D/g, ''); }
 function stkNm_(s) { return String(s == null ? '' : s).toUpperCase().replace(/[\s'’\-_.·]/g, ''); }
 function stkDay_(v) { if (v instanceof Date) return v.getDate(); var m = String(v == null ? '' : v).match(/(\d{1,2})\s*일?\s*$/); return m ? Number(m[1]) : 0; }
@@ -222,6 +263,106 @@ function stkPlan_(sales, inv, etc, alias, applied, fromDay, toDay, meta) {
   return acts;
 }
 
+function stkPadKey_(s) { s = String(s == null ? '' : s).toUpperCase().replace(/\s/g, ''); if (!s) return ''; return /^\d{1,3}(\D.*)?$/.test(s) ? 'SM' + s : s; }
+/** 배터리 찾기: code=정비 탭 '배터리' 칸(90, A70 …), text=작업내용, names=재고표 배터리 이름들 → {name, note} */
+function stkBattFind_(code, text, names) {
+  var tok = String(code == null ? '' : code).toUpperCase().replace(/\s/g, ''), txt = String(text == null ? '' : text).toUpperCase().replace(/\s/g, '');
+  var src = tok || txt, agm = /^A(GM)?\d/.test(tok) || (/AGM/.test(txt) && !/^\d{5}$/.test(tok)), num = '', side = '', m;
+  if (tok) { m = tok.match(/(\d{2,5})(AL|L|R)?/); if (m) { num = m[1]; side = m[2] || ''; } }
+  else { m = txt.match(/AGM(\d{2,3})(AL|L|R)?(?!\d)/) || txt.match(/(\d{5})(?!\d)/) || txt.match(/(?:^|\D)(\d{2,3})(AL|L|R)(?!\w)/) || txt.match(/(?:배터리|베터리|밧데리|로케트)\D{0,4}(\d{2,3})(?!\d)/); if (m) { num = m[1]; side = m[2] || ''; } }
+  if (!num) return { name: '', note: '배터리 용량을 알 수 없음(정비 탭 배터리 칸을 적어 주세요)' };
+  if (!side) { m = txt.match(new RegExp((agm ? 'AGM' : '') + num + '(AL|L|R)(?!\\w)')); if (m) side = m[1]; }
+  if (side === 'AL') side = 'L';
+  var cands = names.filter(function (n) {
+    var base = String(n).toUpperCase().replace(/\(.*$/, '').replace(/\s/g, ''), a = /^AGM/.test(base), d = (base.match(/\d+/) || [''])[0];
+    return a === agm && d === num;
+  });
+  if (!cands.length) return { name: '', note: '배터리 재고표에 ' + (agm ? 'AGM' : '') + num + ' 품목 없음' };
+  if (cands.length === 1) return { name: cands[0], note: '' };
+  var want = side || 'L', hit = cands.filter(function (n) { return new RegExp('\\d(A?' + want + ')$').test(String(n).toUpperCase().replace(/\(.*$/, '')); });
+  if (!hit.length) hit = cands;
+  return { name: hit[0], note: side ? '' : 'L·R 표기가 없어 ' + hit[0] + '(으)로 처리 — R이면 수정 필요' };
+}
+/** 정비·마이클 탭 값 → [{day,type:'배터리'|'패드',code,text}] (cols: {pad,batt} 0부터 세는 칸 번호, 없으면 -1) */
+function stkPartRows_(vals, cols, textCol) {
+  var out = [], day = 0;
+  (vals || []).some(function (r) {
+    if (String(r[0]).trim().charAt(0) === '■') return true;
+    var d = stkDay_(r[0]); if (d) day = d;
+    var text = String(r[textCol] == null ? '' : r[textCol]).trim(); if (!day || !text) return false;
+    if (cols.pad >= 0) String(r[cols.pad] == null ? '' : r[cols.pad]).split(/[,\/+]/).forEach(function (c) { c = c.trim(); if (c && /\d/.test(c)) out.push({ day: day, type: '패드', code: c, text: text }); });
+    if (cols.batt >= 0) {
+      var b = String(r[cols.batt] == null ? '' : r[cols.batt]).trim(), t = text.replace(/\s/g, '');
+      if (b || (/(배터리|베터리|밧데리|로케트)/.test(t) && !/(리모컨|스마트키|키배터리|공임|점프|충전|단자|방전)/.test(t))) out.push({ day: day, type: '배터리', code: b, text: text });
+    }
+    return false;
+  });
+  return out;
+}
+/** 부품 반영 계획(순수 계산). batt: [{row,name,stock}] / pad: [{row,brand,code,stock}] / applied: {키:반영한 출고} / seen: {키:기록한 판매 수량} */
+function stkPartsPlan_(rows, batt, pad, applied, seen, fromDay, toDay, meta) {
+  meta = meta || {};
+  var names = batt.map(function (x) { return x.name; }), bIdx = {}, pIdx = {};
+  batt.forEach(function (x) { bIdx[x.name] = x; });
+  pad.forEach(function (x) { pIdx[stkPadKey_(x.code)] = x; });
+  var agg = {}, order = [];
+  rows.forEach(function (r) {
+    if (r.day < fromDay || r.day > toDay) return;
+    var item = null, label = '', note = '', brand = '';
+    if (r.type === '배터리') { var f = stkBattFind_(r.code, r.text, names); item = f.name ? bIdx[f.name] : null; label = f.name || (r.code || '?'); note = f.note; }
+    else { var pk = stkPadKey_(r.code); item = pIdx[pk] || null; label = item ? item.code : r.code; brand = item ? item.brand : ''; if (!item) note = '패드 재고표에 번호 없음(' + pk.replace(/^SM/, 'SM ') + ')'; }
+    var k = 'P|' + r.day + '|' + r.type + '|' + (item ? label : '?' + String(label).toUpperCase().replace(/\s/g, ''));
+    if (!agg[k]) { agg[k] = { key: k, day: r.day, type: r.type, brand: brand, label: label, text: r.text, qty: 0, item: item, note: note }; order.push(k); }
+    agg[k].qty += 1;
+  });
+  Object.keys(applied).forEach(function (k) {
+    if (agg[k] || !applied[k]) return; var p = k.split('|'), dy = Number(p[1]); if (dy < fromDay || dy > toDay) return;
+    var it = p[2] === '배터리' ? bIdx[p[3]] : pIdx[stkPadKey_(p[3])];
+    agg[k] = { key: k, day: dy, type: p[2], brand: it && it.brand || '', label: p[3], text: (meta[k] || {}).text || '', qty: 0, item: it || null, note: '', gone: true }; order.push(k);
+  });
+  order.sort(function (a, b) { return agg[a].day - agg[b].day; });
+  var acts = [];
+  order.forEach(function (k) {
+    var a = agg[k];
+    if (!a.item) { if (a.gone || Number(seen[k]) === a.qty) return; acts.push({ key: k, day: a.day, type: a.type, brand: '', label: a.label, text: a.text, sold: a.qty, out: 0, inq: 0, row: 0, note: a.note + ' — 차감하지 않음' }); return; }
+    var delta = a.qty - (Number(applied[k]) || 0); if (!delta) return;
+    var inq = 0, note = a.note ? [a.note] : [];
+    if (delta > 0) { inq = Math.max(0, delta - Math.max(a.item.stock, 0)); if (inq) note.push('재고 부족 ' + inq + '개 → 당일 입고 후 출고'); }
+    else note.push('매출 수정 반영(출고 ' + delta + ')');
+    a.item.stock += inq - delta;
+    acts.push({ key: k, day: a.day, type: a.type, brand: a.brand, label: a.label, text: a.text, sold: a.qty, out: delta, inq: inq, row: a.item.row, note: note.join(' / ') });
+  });
+  return acts;
+}
+/** 배터리·패드 출고 반영(시트에 쓴다). sales=매출현황 파일, 반환 = 기록 줄 수·요약 */
+function stkPartsRun_(ss, sales, want, fromDay, today, stamp, lg) {
+  var bSh = ss.getSheetByName('배터리'), pSh = ss.getSheetByName('패드');
+  if (!bSh && !pSh) return { n: 0, msg: '' };
+  var batt = [], pad = [];
+  if (bSh && bSh.getLastRow() >= 3) bSh.getRange(3, 1, bSh.getLastRow() - 2, 10).getValues().forEach(function (v, i) { var nm = String(v[0]).trim(); if (nm && nm !== '합계') batt.push({ row: 3 + i, name: nm, stock: Number(v[9]) || 0 }); });
+  if (pSh && pSh.getLastRow() >= 3) pSh.getRange(3, 1, pSh.getLastRow() - 2, 9).getValues().forEach(function (v, i) { var c = String(v[1]).trim(); if (c) pad.push({ row: 3 + i, brand: String(v[0]).trim(), code: c, stock: Number(v[8]) || 0 }); });
+  var read = function (tab, headRow, first, textCol, wantBatt) {
+    var sh = sales.getSheetByName(tab); if (!sh || sh.getLastRow() < first) return [];
+    var w = Math.min(sh.getLastColumn(), 26), head = sh.getRange(headRow, 1, 1, w).getValues()[0].map(function (h) { return String(h).replace(/\s/g, ''); });
+    var cols = { pad: head.indexOf('패드번호'), batt: wantBatt ? head.indexOf('배터리') : -1 };
+    if (cols.pad < 0 && cols.batt < 0) return [];
+    return stkPartRows_(sh.getRange(first, 1, sh.getLastRow() - first + 1, w).getValues(), cols, textCol);
+  };
+  var rows = read('정비', 4, 5, 2, true).concat(read('마이클', 2, 3, 2, false));
+  var applied = {}, seen = {}, meta = {};
+  if (lg.getLastRow() > 1) lg.getRange(2, 1, lg.getLastRow() - 1, 11).getValues().forEach(function (v) { var k = String(v[10]); if (k.indexOf('P|') === 0 && String(v[1]) === want) { applied[k] = (applied[k] || 0) + (Number(v[8]) || 0); seen[k] = Number(v[7]) || 0; meta[k] = { text: String(v[6]) }; } });
+  var acts = stkPartsPlan_(rows, batt, pad, applied, seen, fromDay, today, meta);
+  if (!acts.length) return { n: 0, msg: '' };
+  var bump = function (sh, row, col, n) { if (!n) return; var c = sh.getRange(row, col); c.setValue((Number(c.getValue()) || 0) + n); };
+  var logRows = [], nb = 0, np = 0, miss = 0;
+  acts.forEach(function (a) {
+    if (a.row) { if (a.type === '배터리') { bump(bSh, a.row, 9, a.out); bump(bSh, a.row, 8, a.inq); nb += a.out; } else { bump(pSh, a.row, 8, a.out); bump(pSh, a.row, 7, a.inq); np += a.out; } } else miss++;
+    logRows.push([stamp, want, a.day, a.type, a.brand, a.label, a.text, a.sold, a.out, a.inq, a.key, a.note]);
+  });
+  lg.getRange(lg.getLastRow() + 1, 1, logRows.length, 12).setValues(logRows);
+  return { n: acts.length, msg: '배터리 ' + nb + '개 · 패드 ' + np + '개 출고' + (miss ? ' · 재고표에서 못 찾은 ' + miss + '건(기록만)' : '') };
+}
+
 function stkOutRun_(interactive) {
   var ss = SpreadsheetApp.getActive(), st = ss.getSheetByName('현재고'), tz = 'Asia/Seoul', now = new Date();
   var y = Number(Utilities.formatDate(now, tz, 'yyyy')), mo = Number(Utilities.formatDate(now, tz, 'M')), today = Number(Utilities.formatDate(now, tz, 'd'));
@@ -247,10 +388,15 @@ function stkOutRun_(interactive) {
   var alias = {}, al = ss.getSheetByName('패턴연결');
   if (al && al.getLastRow() > 1) al.getRange(2, 1, al.getLastRow() - 1, 2).getValues().forEach(function (v) { if (String(v[0]).trim() && String(v[1]).trim()) alias[stkNm_(v[0])] = String(v[1]).trim(); });
   var lg = ss.getSheetByName('자동출고기록'), applied = {}, meta = {};
-  if (lg.getLastRow() > 1) lg.getRange(2, 1, lg.getLastRow() - 1, 11).getValues().forEach(function (v) { var k = String(v[10]); if (k && String(v[1]) === want) { applied[k] = (applied[k] || 0) + (Number(v[8]) || 0); meta[k] = { size: String(v[5]), pat: String(v[6]) }; } });
+  if (lg.getLastRow() > 1) lg.getRange(2, 1, lg.getLastRow() - 1, 11).getValues().forEach(function (v) { var k = String(v[10]); if (k && k.indexOf('P|') !== 0 && String(v[1]) === want) { applied[k] = (applied[k] || 0) + (Number(v[8]) || 0); meta[k] = { size: String(v[5]), pat: String(v[6]) }; } });
   var acts = stkPlan_(rows, inv, etc, alias, applied, fromDay, today, meta);
-  if (!acts.length) return { n: 0, msg: '새로 반영할 판매가 없습니다. (' + mo + '/' + fromDay + '~' + mo + '/' + today + ')' };
-  var inSh = ss.getSheetByName('입고'), outSh = ss.getSheetByName('출고'), stamp = Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm'), logRows = [], etRows = [];
+  var stamp = Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm');
+  var parts = stkPartsRun_(ss, sales, want, fromDay, today, stamp, lg);
+  if (!acts.length) {
+    if (parts.n) { SpreadsheetApp.flush(); try { stkPush_(true); } catch (e) {} return { n: parts.n, msg: '타이어는 새로 반영할 판매가 없습니다. ' + parts.msg + '. 자세한 내용은 [자동출고기록] 탭' }; }
+    return { n: 0, msg: '새로 반영할 판매가 없습니다. (' + mo + '/' + fromDay + '~' + mo + '/' + today + ')' };
+  }
+  var inSh = ss.getSheetByName('입고'), outSh = ss.getSheetByName('출고'), logRows = [], etRows = [];
   var bump = function (sh, row, day, n) { var c = sh.getRange(row, STK.DAY0 + day - 1), v = (Number(c.getValue()) || 0) + n; c.setValue(v === 0 ? '' : v); };
   acts.forEach(function (a) {
     if (a.row) { bump(outSh, a.row, a.day, a.out); if (a.inq) bump(inSh, a.row, a.day, a.inq); }
@@ -273,7 +419,7 @@ function stkOutRun_(interactive) {
   SpreadsheetApp.flush();
   try { stkPush_(true); } catch (e) {}
   var so = 0, si = 0, miss = 0; acts.forEach(function (a) { so += a.out; si += a.inq; if (!a.row && a.brand === '넥센') miss++; });
-  return { n: acts.length, msg: acts.length + '건 반영: 출고 ' + so + '본, 당일 입고 ' + si + '본' + (miss ? ' · 재고표에 줄이 없어 기타타이어에 적은 넥센 ' + miss + '건' : '') + '. 자세한 내용은 [자동출고기록] 탭' };
+  return { n: acts.length, msg: acts.length + '건 반영: 출고 ' + so + '본, 당일 입고 ' + si + '본' + (miss ? ' · 재고표에 줄이 없어 기타타이어에 적은 넥센 ' + miss + '건' : '') + (parts.msg ? ' / ' + parts.msg : '') + '. 자세한 내용은 [자동출고기록] 탭' };
 }
 
 function stkDailyOut() { // 매일 밤 9시 자동 실행
@@ -285,6 +431,6 @@ function stkOutAutoOff_() { ScriptApp.getProjectTriggers().forEach(function (t) 
 function stkOutAutoOn() {
   stkOutAutoOff_();
   ScriptApp.newTrigger('stkDailyOut').timeBased().atHour(21).nearMinute(0).everyDays(1).inTimezone('Asia/Seoul').create();
-  SpreadsheetApp.getUi().alert('켜졌습니다. 매일 밤 9시쯤 그날 판매한 타이어를 출고에 넣습니다.\n시작일은 [현재고] 탭 L6 칸입니다.');
+  SpreadsheetApp.getUi().alert('켜졌습니다. 매일 밤 9시쯤 그날 마감자료에서 판매한 타이어·배터리·패드를 출고에 넣습니다.\n시작일은 [현재고] 탭 L6 칸입니다.');
 }
 function stkOutAutoOff() { stkOutAutoOff_(); SpreadsheetApp.getUi().alert('매출 출고 자동 반영을 껐습니다.'); }
