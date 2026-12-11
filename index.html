@@ -203,7 +203,7 @@ html{overflow-x:hidden}
 .card.ptc p{margin:6px 0 0;font-size:13.5px;line-height:1.45;color:var(--sub);word-break:keep-all}
 .itr.pdr{grid-template-columns:46px minmax(0,1fr) 68px 40px}.itr.pdr span:nth-child(2){text-align:left}.itr.pdr .pdc{display:block;text-align:left;font-size:17px}.itr.pdr small{display:block;font-size:13px;font-weight:600;color:var(--sub);line-height:1.35}.itr.pdr small.alt{color:var(--brand-ink)}.itr.pdr.ith span:nth-child(2){text-align:left}.itr.pdr.neg .pdc{color:inherit}
 @media (max-width:359px){.sttabs{padding:0 10px}.sthero.pt{padding:14px 14px 18px}.itr.pdr{grid-template-columns:40px minmax(0,1fr) 60px 32px}.pthd .stsw span.keep{display:inline}}
-.stkb{display:flex;align-items:center;gap:8px;width:calc(100% - 32px);margin:0 16px 12px;padding:14px 16px;border-radius:16px;background:var(--card);text-align:left;font-weight:800;font-size:16px}.stkb b{margin-left:auto;color:var(--brand-ink);font-size:17px;white-space:nowrap}.stkb .arr{color:var(--sub)}
+.stkb{display:flex;align-items:center;gap:8px;width:calc(100% - 32px);margin:0 16px 12px;padding:14px 16px;border-radius:16px;background:var(--card);text-align:left;font-weight:800;font-size:16px}.stkb b{margin-left:auto;color:var(--brand-ink);font-size:17px;white-space:nowrap}.stkb .arr{color:var(--sub)}.tavb{color:inherit;text-decoration:none;box-sizing:border-box}.tavb small{margin-left:auto;color:var(--sub);font-weight:600;font-size:13px;white-space:nowrap}
 .sthero{margin:0 0 14px;padding:22px 20px 26px;background:#26282b;color:#fff;border-radius:0 0 28px 28px}.sthero .sth{display:inline-block;font-size:19px;font-weight:800;padding-bottom:8px;border-bottom:3px solid #fff}.sthero p{margin:14px 0 14px;font-size:14px;line-height:1.5;color:#d6dae0}
 .stsrch{display:flex;align-items:center;gap:6px;background:#f6f7f8;border-radius:12px;padding:6px}.stsrch .stq{flex:1;min-width:0;border:0;background:none;color:#191f28;font-size:19px;font-weight:800;padding:10px 10px;outline-offset:2px}.stsrch .stq::placeholder{color:#8b95a1;font-size:16px}
 .stgo{flex:none;padding:12px 18px;border-radius:10px;background:#26282b;color:#fff;font-weight:800;font-size:16px}.stgo:disabled{background:#d7dbe0;color:#8b95a1}
@@ -1007,7 +1007,14 @@ function stkHome(){
  const grid=el('div',{class:'bgrid'},stkBrands().map(b=>{const x=el('button',{class:'bbtn'+(STK.bsel.has(b)?' on':''),'aria-pressed':STK.bsel.has(b)?'true':'false',onclick:()=>{if(STK.bsel.has(b))STK.bsel.delete(b);else STK.bsel.add(b);x.className='bbtn'+(STK.bsel.has(b)?' on':'');x.setAttribute('aria-pressed',STK.bsel.has(b)?'true':'false');btn.disabled=gob.disabled=!STK.q.trim()&&!STK.bsel.size}},b);return x}));
  return [el('div',{class:'sthero'},el('b',{class:'sth'},'사이즈 검색'),el('p',null,'※ 단면폭 또는 단면폭, 편평비만 입력해도 검색 가능합니다. (예: 235 · 23555 · 2355519)'),el('div',{class:'stsrch'},inp,btn)),
   el('div',{class:'card stbc'},el('b',{class:'stbh'},'브랜드 검색'),el('small',null,'고르지 않으면 전체 브랜드'),grid),gob,
-  el('button',{class:'stkb','aria-label':'우리 재고 현황 보기',onclick:()=>{STK.have=true;STK.brand='';STK.iq='';stkMode('inv')}},el('span',null,'우리 재고 현황'),el('b',null,stkTotal().toLocaleString()+'본'),el('span',{class:'arr'},'›')),stkFoot(),qtBar()]}
+  el('button',{class:'stkb','aria-label':'우리 재고 현황 보기',onclick:()=>{STK.have=true;STK.brand='';STK.iq='';stkMode('inv')}},el('span',null,'우리 재고 현황'),el('b',null,stkTotal().toLocaleString()+'본'),el('span',{class:'arr'},'›')),tavisBtn(),stkFoot(),qtBar()]}
+/* 타비스 바로가기: 갤럭시(안드로이드)에서만 보임. 폰에 설치된 타비스 앱을 열고, 바로 못 열면 구글 플레이의 타비스 페이지(열기 버튼)로 간다.
+   패키지 이름은 구글 플레이 공식 페이지에서 확인(com.blackcircles.tavis, 개발 딜러타이어). 데이터는 주고받지 않는다. 아이폰용 앱이 없어 아이폰·아이패드·PC에는 숨김 */
+const TAVIS_PKG='com.blackcircles.tavis';
+function tavisBtn(){if(!/Android/i.test(navigator.userAgent))return null;
+ const play='https://play.google.com/store/apps/details?id='+TAVIS_PKG;
+ const href='intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package='+TAVIS_PKG+';S.browser_fallback_url='+encodeURIComponent(play)+';end';
+ return el('a',{class:'stkb tavb',href,'aria-label':'휴대폰에 설치된 타비스 앱 열기'},el('span',null,'타비스 앱 열기'),el('small',null,'폰에 설치된 앱'),el('span',{class:'arr'},'›'))}
 /* ② 검색 결과: 브랜드 단추 · 할인율 · 상품 카드 */
 function stkCard(r,redraw){
  const f=v=>v.toLocaleString('ko-KR'), ps=r.ps||[];
