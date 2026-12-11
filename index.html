@@ -1008,12 +1008,14 @@ function stkHome(){
  return [el('div',{class:'sthero'},el('b',{class:'sth'},'사이즈 검색'),el('p',null,'※ 단면폭 또는 단면폭, 편평비만 입력해도 검색 가능합니다. (예: 235 · 23555 · 2355519)'),el('div',{class:'stsrch'},inp,btn)),
   el('div',{class:'card stbc'},el('b',{class:'stbh'},'브랜드 검색'),el('small',null,'고르지 않으면 전체 브랜드'),grid),gob,
   el('button',{class:'stkb','aria-label':'우리 재고 현황 보기',onclick:()=>{STK.have=true;STK.brand='';STK.iq='';stkMode('inv')}},el('span',null,'우리 재고 현황'),el('b',null,stkTotal().toLocaleString()+'본'),el('span',{class:'arr'},'›')),tavisBtn(),stkFoot(),qtBar()]}
-/* 타비스 바로가기: 갤럭시(안드로이드)에서만 보임. 폰에 설치된 타비스 앱을 열고, 바로 못 열면 구글 플레이의 타비스 페이지(열기 버튼)로 간다.
-   패키지 이름은 구글 플레이 공식 페이지에서 확인(com.blackcircles.tavis, 개발 딜러타이어). 데이터는 주고받지 않는다. 아이폰용 앱이 없어 아이폰·아이패드·PC에는 숨김 */
+/* 타비스 바로가기: 갤럭시(안드로이드)에서만 보임. 데이터는 주고받지 않는다. 아이폰용 앱이 없어 아이폰·아이패드·PC에는 숨김.
+   패키지 이름은 구글 플레이 공식 페이지에서 확인(com.blackcircles.tavis, 개발 딜러타이어).
+   1차(9e6f9bc)는 앱 실행 intent였으나, 크롬은 BROWSABLE(웹에서 열기 허용) 화면만 열 수 있어 타비스 첫 화면을 바로 못 열고 플레이로 넘어갔다(2026-12-11 사장 확인).
+   2차: 플레이 스토어의 launch 주소(market://launch?id=)로 보낸다. 플레이가 설치된 앱을 바로 실행해 주는 경우가 있고(공식 문서는 인스턴트 앱 기준), 안 되면 플레이 화면이 열린다. */
 const TAVIS_PKG='com.blackcircles.tavis';
 function tavisBtn(){if(!/Android/i.test(navigator.userAgent))return null;
  const play='https://play.google.com/store/apps/details?id='+TAVIS_PKG;
- const href='intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package='+TAVIS_PKG+';S.browser_fallback_url='+encodeURIComponent(play)+';end';
+ const href='intent://launch?id='+TAVIS_PKG+'#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url='+encodeURIComponent(play)+';end';
  return el('a',{class:'stkb tavb',href,'aria-label':'휴대폰에 설치된 타비스 앱 열기'},el('span',null,'타비스 앱 열기'),el('small',null,'폰에 설치된 앱'),el('span',{class:'arr'},'›'))}
 /* ② 검색 결과: 브랜드 단추 · 할인율 · 상품 카드 */
 function stkCard(r,redraw){
