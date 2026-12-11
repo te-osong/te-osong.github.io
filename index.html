@@ -228,6 +228,25 @@ html{overflow-x:hidden}
 .bchips{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 10px;-webkit-overflow-scrolling:touch}.bchip{flex:none;min-width:84px;padding:8px 12px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);text-align:center}.bchip span{display:block;font-size:14px;font-weight:700;color:var(--sub);white-space:nowrap}.bchip b{display:block;font-size:18px;font-weight:800;line-height:1.25}.bchip.on{border-color:var(--brand);background:var(--brand-soft)}.bchip.on span,.bchip.on b{color:var(--brand-ink)}
 .card.itb{padding:0;border-radius:12px;overflow:hidden}.itr{display:grid;grid-template-columns:52px minmax(0,1fr) 96px 44px;align-items:center;gap:6px;padding:12px 12px;border-top:1px solid var(--line);font-size:15px;font-weight:600}.itr span{min-width:0;text-align:center;word-break:keep-all;overflow-wrap:anywhere}.itr span:nth-child(2){font-weight:700}.itr small{color:var(--brand-ink);font-weight:700}.itr b{text-align:right;font-size:18px;font-weight:800}
 .itr.ith{background:var(--bg);border-top:0;font-weight:800;font-size:14px}.itr.ith span:last-child{text-align:right}.itr.zero{opacity:.5}.itr.neg b{color:var(--danger)}
+.qadd{margin-left:auto;flex:none;padding:5px 11px;border-radius:999px;border:1.5px solid var(--brand);color:var(--brand-ink);background:var(--card);font-weight:800;font-size:13.5px;white-space:nowrap}.qadd.on{background:var(--brand);color:#fff}
+.qtbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:8px;max-width:520px;margin:0 auto;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.08)}
+.qtbar .qtclr{flex:none;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);font-weight:800;font-size:15px;color:var(--sub)}.qtbar .qtgo{flex:1;padding:12px;border-radius:12px;background:var(--brand);color:#fff;font-weight:800;font-size:16.5px}.qtbar .qtgo b{font-size:17px}
+.qtbest{display:block;width:calc(100% - 32px);margin:0 16px 10px;padding:13px 14px;border-radius:12px;border:1.5px dashed var(--brand);background:var(--brand-soft);color:var(--brand-ink);font-weight:800;font-size:16px;text-align:left}.qtbest small{display:block;margin-top:2px;font-size:13px;font-weight:600;color:var(--sub)}
+.stbar .qtx{flex:none;color:#fff;font-weight:700;font-size:14.5px;padding:8px 4px}
+.qthd{padding:14px 20px 6px}.qtsz{font-size:24px;font-weight:800;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}.qthd small{display:block;margin-top:2px;font-size:13.5px;font-weight:700;color:var(--sub)}
+.card.qtinfo{padding:6px 14px;margin-bottom:10px}.qti{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.qti:first-child{border-top:0}.qti span{font-size:14.5px;font-weight:700;color:var(--sub)}.qti input{width:100%;min-width:0;font-size:16px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.qtopt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:0 16px 10px}.qtqa{display:flex;align-items:center;gap:6px}.qtqa>span{font-weight:800;font-size:14.5px;margin-right:2px}.qtqa .bbtn.sm{min-width:52px;min-height:40px;padding:4px 10px}
+.qtsw{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14.5px;white-space:nowrap}.qtsw i{position:relative;width:46px;height:26px;border-radius:999px;background:#8b95a1}.qtsw i::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}.qtsw.on i{background:var(--brand)}.qtsw.on i::after{left:23px}
+.qtc .qtst{margin-left:auto;font-size:13.5px;font-weight:700;color:var(--sub);align-self:center}.qtdel{flex:none;padding:4px 10px;border-radius:999px;border:1.5px solid var(--line);font-weight:800;font-size:13px;color:var(--sub)}
+.qtt{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-end;gap:2px 8px;margin-top:8px}.qtt span{font-size:14.5px;font-weight:700;color:var(--sub)}.qtt b{font-size:22px;font-weight:800}.qtt small{flex-basis:100%;text-align:right;font-size:12.5px;font-weight:600;color:var(--sub)}.qtt.best b{color:var(--brand-ink)}.qtt.best span::after{content:' · 최저가';color:var(--brand-ink)}
+.qtact{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:4px 16px 0}.qtact .btn{padding:13px 6px;font-size:15px;word-break:keep-all}
+.qtmemo{white-space:pre-line;font-size:14.5px;font-weight:600;line-height:1.5;padding:10px 12px;border-radius:12px;background:var(--bg);margin-bottom:14px}
+#qtprint{display:none}
+@media print{body>*:not(#qtprint){display:none!important}#qtprint{display:block;color:#111;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:13pt}
+ #qtprint .qph{display:flex;justify-content:space-between;align-items:flex-end;padding:14px 18px;background:#c2410c;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}#qtprint .qph b{font-size:22pt}#qtprint .qpsz{font-size:18pt;font-weight:800;margin:16px 0 4px}#qtprint .qpcu{color:#4e5968;margin-bottom:6px}
+ #qtprint table{width:100%;border-collapse:collapse;margin-top:10px}#qtprint th{text-align:left;font-size:11pt;color:#4e5968;border-bottom:2px solid #333d4b;padding:6px}#qtprint td{padding:8px 6px;border-bottom:1px solid #d1d6db;vertical-align:top}#qtprint td small{display:block;color:#6b7684;font-size:10.5pt}#qtprint td s{display:block;color:#8b95a1;font-size:10.5pt}#qtprint td:nth-child(n+3),#qtprint th:nth-child(n+3){text-align:right;white-space:nowrap}#qtprint tr.best td:last-child{color:#c2410c;font-weight:800}
+ #qtprint p{color:#4e5968;font-size:11pt}#qtprint .qpf{margin-top:18px;padding-top:10px;border-top:1px solid #d1d6db;font-weight:700}}
+@media (max-width:359px){.qtact{grid-template-columns:1fr}.qti{grid-template-columns:80px minmax(0,1fr)}.qtt b{font-size:19px}}
 @media (max-width:359px){.stkb{width:calc(100% - 20px);margin:0 10px 10px}.sthero{padding:18px 14px 22px}.bsel,.bchips{padding:10px 10px 8px}.sttool{margin:0 10px 8px}.card.qc{padding:12px}.qn{font-size:18px}.qpp b{font-size:22px}.qq button,.qq b{width:34px;min-width:34px;height:36px}.qq b{line-height:33px}.cpc{width:44px;height:36px}.qr{gap:6px;flex-wrap:wrap}.qst{flex-basis:100%}.qq{margin-right:auto}.sttool{flex-wrap:wrap}.stbar>b{font-size:17px}.stsw span{display:none}.itr{grid-template-columns:44px minmax(0,1fr) 84px 36px;padding:10px 8px;font-size:14px}.bgrid{gap:6px}.bbtn{font-size:14.5px}}
 </style>
 </head>
@@ -805,7 +824,7 @@ const STK={d:null,rows:[],err:'',busy:false,at:0,mode:'home',tab:'tire',brand:''
 /* 검색했던 사이즈는 남기지 않는다: 새로 고침·뒤로가기 뒤에는 빈 칸에서 새로 입력한다(예전 버전이 남긴 기록도 지움) */
 try{sessionStorage.removeItem('te_stk')}catch(e){}
 function stkSave(){}
-function stkFresh(all){Object.assign(STK,{q:'',iq:'',pq:'',pf:'all',dc:'',brand:'',have:false,sort:0,ov:{}});STK.bsel=new Set();if(all)STK.tab='tire'}
+function stkFresh(all){STK._qbar=null;Object.assign(STK,{q:'',iq:'',pq:'',pf:'all',dc:'',brand:'',have:false,sort:0,ov:{}});STK.bsel=new Set();if(all)STK.tab='tire'}
 const stkN=s=>String(s||'').toUpperCase().replace(/[\s'’\-_.·]/g,'');
 function stkSize(s){s=String(s||'').trim();const m=s.match(/^([^(]*)(\(.*)?$/)||[],tail=(m[2]||'').trim();let t=(m[1]||s).match(/\d+/g)||[];
  if(t.length===1&&t[0].length===7)t=[t[0].slice(0,3),t[0].slice(3,5),t[0].slice(5)];else if(t.length===1&&t[0].length===5)t=[t[0].slice(0,3),t[0].slice(3)];
@@ -988,7 +1007,7 @@ function stkHome(){
  const grid=el('div',{class:'bgrid'},stkBrands().map(b=>{const x=el('button',{class:'bbtn'+(STK.bsel.has(b)?' on':''),'aria-pressed':STK.bsel.has(b)?'true':'false',onclick:()=>{if(STK.bsel.has(b))STK.bsel.delete(b);else STK.bsel.add(b);x.className='bbtn'+(STK.bsel.has(b)?' on':'');x.setAttribute('aria-pressed',STK.bsel.has(b)?'true':'false');btn.disabled=gob.disabled=!STK.q.trim()&&!STK.bsel.size}},b);return x}));
  return [el('div',{class:'sthero'},el('b',{class:'sth'},'사이즈 검색'),el('p',null,'※ 단면폭 또는 단면폭, 편평비만 입력해도 검색 가능합니다. (예: 235 · 23555 · 2355519)'),el('div',{class:'stsrch'},inp,btn)),
   el('div',{class:'card stbc'},el('b',{class:'stbh'},'브랜드 검색'),el('small',null,'고르지 않으면 전체 브랜드'),grid),gob,
-  el('button',{class:'stkb','aria-label':'우리 재고 현황 보기',onclick:()=>{STK.have=true;STK.brand='';STK.iq='';stkMode('inv')}},el('span',null,'우리 재고 현황'),el('b',null,stkTotal().toLocaleString()+'본'),el('span',{class:'arr'},'›')),stkFoot()]}
+  el('button',{class:'stkb','aria-label':'우리 재고 현황 보기',onclick:()=>{STK.have=true;STK.brand='';STK.iq='';stkMode('inv')}},el('span',null,'우리 재고 현황'),el('b',null,stkTotal().toLocaleString()+'본'),el('span',{class:'arr'},'›')),stkFoot(),qtBar()]}
 /* ② 검색 결과: 브랜드 단추 · 할인율 · 상품 카드 */
 function stkCard(r,redraw){
  const f=v=>v.toLocaleString('ko-KR'), ps=r.ps||[];
@@ -1000,13 +1019,15 @@ function stkCard(r,redraw){
   qn.textContent=qty;
   if(ps.length){pbox.className='qp';pbox.replaceChildren(el('s',null,rng(f)+'원(공장도가)'),el('div',{class:'qpp'},d?el('em',null,d+'%'):null,el('b',null,rng(v=>f(d?cut(v):v))),el('span',null,'원'),ps.length>1?el('small',null,'규격별'):null))}
   else{pbox.className='qp none';pbox.replaceChildren('공장도가 자료 없음')}
+  qtSync(r,d,qty);
   if(qty>1&&ps.length===1){tbox.style.display='';tbox.replaceChildren(qty+'개 합계 ',el('b',null,f((d?cut(ps[0]):ps[0])*qty)+'원'))}else{tbox.style.display='none';tbox.replaceChildren()}};
  const c0=cur();
+ const qa=ps.length===1?el('button',{class:'qadd'+(qtHas(r)?' on':''),'aria-pressed':qtHas(r)?'true':'false',onclick:()=>{if(qtHas(r))qtDel(qtId(r));else{const {d,qty}=cur();qtAdd(r,d,qty)}const on=qtHas(r);qa.className='qadd'+(on?' on':'');qa.setAttribute('aria-pressed',on?'true':'false');qa.textContent=on?'✓ 견적에 담김':'＋ 견적 담기';qtBarFill()}},qtHas(r)?'✓ 견적에 담김':'＋ 견적 담기'):null;
  const pct=el('input',{class:'cpc',type:'text',inputmode:'decimal',maxlength:'5',value:c0.ov.d!=null?c0.ov.d:(c0.d0||''),placeholder:'0','aria-label':'이 상품 할인율(%)',oninput:e=>{set('d',e.target.value);upd()}});
  const step=n=>{set('q',Math.min(99,Math.max(1,cur().qty+n)));upd()};
  upd();
  return el('div',{class:'card qc'+(r.n>0?' has':'')},
-  el('div',{class:'qtags'},el('i',{class:'qb'+(r.brand==='넥센'?' nx':'')},r.brand),(r.tag||'').split('·').filter(Boolean).map(t=>el('i',null,t))),
+  el('div',{class:'qtags'},el('i',{class:'qb'+(r.brand==='넥센'?' nx':'')},r.brand),(r.tag||'').split('·').filter(Boolean).map(t=>el('i',null,t)),qa),
   el('b',{class:'qn'},r.title),
   el('div',{class:'qs'},el('span',{class:'qz'},r.disp),r.spec?el('span',null,r.spec):null,r.own&&r.pat&&stkN(r.pat)!==stkN(r.title)?el('span',null,'('+r.pat+')'):null),
   r.note?el('div',{class:'qf'},r.note):null,
@@ -1027,13 +1048,15 @@ function stkRes(){
   rows.sort(STK.sort===1?(a,b)=>p0(a)-p0(b):STK.sort===2?(a,b)=>(p0(b)===Infinity?-1:p0(b))-(p0(a)===Infinity?-1:p0(a)):(a,b)=>((b.n>0)-(a.n>0))||((b.brand==='넥센')-(a.brand==='넥센'))||a.key.localeCompare(b.key)||a.brand.localeCompare(b.brand)||p0(a)-p0(b));
   const MAX=120, kids=[el('div',{class:'stsum'},rows.length+'개 상품 · 우리 재고 '+rows.reduce((a,r)=>a+r.n,0).toLocaleString()+'본'+(rows.length>MAX?' · 앞 '+MAX+'개만 표시(사이즈를 더 입력해 주세요)':''))];
   if(!rows.length)kids.push(el('div',{class:'card'},el('div',{class:'empty'},STK.have?'조건에 맞는 보유 재고가 없습니다. 위 “보유재고만”을 끄면 전체 상품을 봅니다.':'조건에 맞는 상품이 없습니다')));
+  const best=qtBest(rows);
+  if(best)kids.splice(1,0,el('button',{class:'qtbest',onclick:()=>{const d0=stkDc();best.forEach(r=>qtAdd(r,d0,1));stkMode('quote')}},'브랜드별 최저가 담기 ('+best.length+'개 브랜드)',el('small',null,'브랜드마다 공장도가가 가장 낮은 상품 1개씩 견적서에 담습니다')));
   rows.slice(0,MAX).forEach(r=>kids.push(stkCard(r,fill)));
   box.replaceChildren(...kids)};
  const dcI=el('input',{class:'stdc',type:'text',inputmode:'decimal',maxlength:'5',placeholder:'0',value:STK.dc,'aria-label':'할인율 일괄 적용(%)',oninput:e=>{STK.dc=e.target.value;STK.ov=Object.fromEntries(Object.entries(STK.ov).map(([k,v])=>[k,{q:v.q}]));fill()}});
  const sortB=el('button',{class:'stsort',onclick:()=>{STK.sort=(STK.sort+1)%3;sortB.textContent='정렬: '+['재고 우선','가격 낮은순','가격 높은순'][STK.sort];fill()}},'정렬: '+['재고 우선','가격 낮은순','가격 높은순'][STK.sort]);
  fill();
  return [el('div',{class:'stbar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>{STK.mode='home';go('stock',null,true)})},'←'),el('b',null,raw?'‘'+raw+'’':[...STK.bsel].join('·')),stkToggle(fill)),
-  bar,el('div',{class:'sttool'},el('label',{class:'stdcr'},el('span',null,'할인율'),dcI,el('b',null,'%')),sortB),box,stkFoot()]}
+  bar,el('div',{class:'sttool'},el('label',{class:'stdcr'},el('span',null,'할인율'),dcI,el('b',null,'%')),sortB),box,stkFoot(),qtBar()]}
 /* ③ 우리 재고 현황(표) */
 function stkInv(){
  const box=el('div'), chips=el('div',{class:'bchips'});
@@ -1049,6 +1072,128 @@ function stkInv(){
  const inp=el('input',{class:'search',type:'search',inputmode:'numeric',placeholder:'사이즈를 입력해주세요',value:STK.iq,'aria-label':'사이즈로 찾기',oninput:e=>{STK.iq=e.target.value;fill()}});
  fill();
  return [el('div',{class:'stbar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>{STK.mode='home';go('stock',null,true)})},'←'),el('b',null,'우리 재고 현황'),stkToggle(fill)),chips,el('div',{style:'margin:0 16px 10px'},inp),box,stkFoot()]}
+/* ---------- 비교 견적서 ----------
+   검색 결과에서 상품을 '견적 담기'로 모으거나, 사이즈 하나로 검색했을 때 '브랜드별 최저가 담기'로 브랜드마다 가장 싼 상품을 한 번에 담는다.
+   견적서 화면에서 할인율·수량을 고치면 바로 계산되고, 고객에게 보낼 이미지(PNG)·인쇄(PDF)로 내보내거나 전화문의(단순문의) 기록으로 남긴다.
+   가격은 앱의 공장도가 목록(시트 '공가' 탭)만 쓴다. 장착비는 스마트스토어 장착 서비스 금액(개당 17인치 이하 17,000 · 18~19인치 19,000 · 20인치 이상 21,000)을 켤 때만 더한다. */
+const QT={items:[],info:{name:'',car:'',phone:''},mount:false};
+try{const s=JSON.parse(sessionStorage.getItem('te-quote')||'null');if(s&&Array.isArray(s.items)){QT.items=s.items;Object.assign(QT.info,s.info||{});QT.mount=!!s.mount}}catch(e){}
+function qtStore(){try{sessionStorage.setItem('te-quote',JSON.stringify(QT))}catch(e){}}
+function qtId(r){return [r.brand,r.key,r.title,r.spec].join('|')}
+function qtHas(r){return QT.items.some(x=>x.id===qtId(r))}
+function qtCut(p,d){return d?Math.round(p*(100-d)/10000)*100:p}
+function qtMountFee(inch){inch=Number(inch)||0;return inch<=0?0:inch<=17?17000:inch<=19?19000:21000}
+function qtLine(x){const one=qtCut(x.price,x.d), fee=QT.mount?qtMountFee(x.inch):0;return {one,fee,sum:(one+fee)*x.q}}
+function qtAdd(r,d,q){if(qtHas(r)||!(r.ps&&r.ps.length===1))return;QT.items.push({id:qtId(r),brand:r.brand,title:r.title,disp:r.disp,spec:r.spec||'',key:r.key,inch:r.inch,price:r.ps[0],d:d||0,q:q||1,n:r.n||0});qtStore()}
+function qtDel(id){QT.items=QT.items.filter(x=>x.id!==id);qtStore()}
+function qtSync(r,d,q){const x=QT.items.find(o=>o.id===qtId(r));if(x){x.d=d;x.q=q;qtStore()}}
+function qtClear(){QT.items=[];QT.info={name:'',car:'',phone:''};QT.mount=false;qtStore()}
+// 검색 결과 아래에 붙는 견적 바
+function qtBar(){const b=el('div',{class:'qtbar'});qtBarFill(b);STK._qbar=b;return b}
+function qtBarFill(b){b=b||STK._qbar;if(!b)return;const n=QT.items.length;b.style.display=n?'':'none';
+ b.replaceChildren(el('button',{class:'qtclr',onclick:()=>{qtClear();if(S.view==='stock')render(true)}},'비우기'),el('button',{class:'qtgo',onclick:()=>stkMode('quote')},'견적서 보기 ',el('b',null,n+'개'),' ›'))}
+// 사이즈 하나만 나온 결과에서 브랜드마다 공장도가가 가장 낮은 상품 1개씩
+function qtBest(rows){const priced=rows.filter(r=>r.ps&&r.ps.length===1);const keys=[...new Set(priced.map(r=>r.key))];if(keys.length!==1)return null;
+ const by={};priced.forEach(r=>{if(!by[r.brand]||r.ps[0]<by[r.brand].ps[0])by[r.brand]=r});const out=Object.values(by);return out.length>=2?out:null}
+function qtFmt(v){return Number(v||0).toLocaleString('ko-KR')}
+function qtToday(){const d=new Date();return d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')}
+function qtSizes(){return [...new Set(QT.items.map(x=>x.disp))]}
+function qtSorted(){const ord=stkBrands();return QT.items.slice().sort((a,b)=>{const i=ord.indexOf(a.brand),j=ord.indexOf(b.brand);return a.disp.localeCompare(b.disp)||(i<0?99:i)-(j<0?99:j)||a.price-b.price})}
+/* 견적서 화면 */
+function stkQuote(){
+ const head=el('div',{class:'stbar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>{STK.mode=STK.q.trim()||STK.bsel.size?'res':'home';go('stock',null,true)})},'←'),el('b',null,'비교 견적서'),
+  QT.items.length?el('button',{class:'qtx',onclick:()=>ask('견적서 비우기','담은 상품 '+QT.items.length+'개와 고객 정보를 모두 지울까요?','비우기',()=>{qtClear();render(true)})},'비우기'):null);
+ if(!QT.items.length)return [head,el('div',{class:'card'},el('div',{class:'empty'},'담은 상품이 없습니다. 사이즈로 검색한 뒤 상품 카드의 “견적 담기”를 누르거나 “브랜드별 최저가 담기”를 눌러 주세요.')),
+  el('button',{class:'btn pri',style:'display:block;width:calc(100% - 32px);margin:0 16px',onclick:()=>{STK.mode='home';go('stock',null,true)}},'사이즈 검색하러 가기')];
+ const lines=[], tots=[];
+ const updAll=()=>{lines.forEach(f=>f());const sums=QT.items.map(x=>qtLine(x).sum), min=Math.min(...sums);tots.forEach(t=>t.el.classList.toggle('best',QT.items.length>1&&qtLine(t.x).sum===min));qtStore()};
+ const info=(label,key,attrs)=>el('label',{class:'qti'},el('span',null,label),el('input',Object.assign({value:QT.info[key]||'',autocomplete:'off',oninput:e=>{QT.info[key]=e.target.value;qtStore()}},attrs||{})));
+ const msw=el('button',{class:'qtsw'+(QT.mount?' on':''),role:'switch','aria-checked':QT.mount?'true':'false',onclick:()=>{QT.mount=!QT.mount;msw.className='qtsw'+(QT.mount?' on':'');msw.setAttribute('aria-checked',QT.mount?'true':'false');updAll()}},el('span',null,'장착비 포함'),el('i'));
+ const qall=n=>{QT.items.forEach(x=>x.q=n);render(true)};
+ const cards=qtSorted().map(x=>{
+  const one=el('b'), strike=el('s'), pctE=el('em'), sumE=el('b'), feeE=el('small'), qn=el('b',null,String(x.q));
+  const upd=()=>{const L=qtLine(x);strike.textContent=qtFmt(x.price)+'원';strike.style.display=x.d?'':'none';pctE.textContent=x.d?x.d+'%':'';one.textContent=qtFmt(L.one);qn.textContent=x.q;sumE.textContent=qtFmt(L.sum)+'원';feeE.textContent=L.fee?'장착비 '+qtFmt(L.fee)+'원 × '+x.q+' 포함':''};
+  lines.push(upd);
+  const pct=el('input',{class:'cpc',type:'text',inputmode:'decimal',maxlength:'5',value:x.d||'',placeholder:'0','aria-label':x.title+' 할인율(%)',oninput:e=>{const d=Number(String(e.target.value).replace(/[^\d.]/g,''));x.d=d>0&&d<100?d:0;updAll()}});
+  const step=n=>{x.q=Math.min(99,Math.max(1,x.q+n));updAll()};
+  const tot=el('div',{class:'qtt'},el('span',null,x.q>0?'합계':''),sumE,feeE);tots.push({el:tot,x});
+  return el('div',{class:'card qc qtc'},
+   el('div',{class:'qtags'},el('i',{class:'qb'+(x.brand==='넥센'?' nx':'')},x.brand),el('span',{class:'qtst'},'재고 '+qtFmt(x.n)),el('button',{class:'qtdel','aria-label':x.title+' 빼기',onclick:()=>{qtDel(x.id);render(true)}},'빼기')),
+   el('b',{class:'qn'},x.title),el('div',{class:'qs'},el('span',{class:'qz'},x.disp),x.spec?el('span',null,x.spec):null),
+   el('div',{class:'qp'},strike,el('div',{class:'qpp'},pctE,one,el('span',null,'원'),el('small',null,'1본'))),
+   el('div',{class:'qr'},el('span',{class:'qq'},el('button',{'aria-label':'수량 줄이기',onclick:()=>step(-1)},'−'),qn,el('button',{'aria-label':'수량 늘리기',onclick:()=>step(1)},'+'),el('span',null,'본')),el('span',{class:'qd'},pct,el('span',null,'%'))),
+   tot)});
+ updAll();
+ const sizes=qtSizes();
+ return [head,
+  el('div',{class:'qthd'},el('div',{class:'qtsz'},sizes.join(' · ')),el('small',null,QT.items.length+'개 상품 비교 · 공장도가 기준')),
+  el('div',{class:'card qtinfo'},info('고객명','name',{placeholder:'선택'}),info('차종·차량번호','car',{placeholder:'선택'}),info('연락처','phone',{placeholder:'선택',inputmode:'tel'})),
+  el('div',{class:'qtopt'},el('div',{class:'qtqa'},el('span',null,'전체 수량'),[1,2,4].map(n=>el('button',{class:'bbtn sm'+(QT.items.every(x=>x.q===n)?' on':''),onclick:()=>qall(n)},n+'본'))),msw),
+  ...cards,
+  el('button',{class:'stkb',style:'justify-content:center',onclick:()=>{STK.mode=STK.q.trim()||STK.bsel.size?'res':'home';go('stock',null,true)}},'＋ 다른 상품 더 담기'),
+  el('div',{class:'qtact'},el('button',{class:'btn pri',onclick:qtImage},'이미지로 보내기'),el('button',{class:'btn',onclick:qtPrint},'인쇄·PDF'),el('button',{class:'btn',onclick:qtSaveAsk},'상담 기록 저장')),
+  el('p',{class:'foot'},'금액은 공장도가에서 할인율을 뺀 뒤 100원 단위로 반올림합니다. '+(QT.mount?'장착비는 개당 17인치 이하 17,000원 · 18~19인치 19,000원 · 20인치 이상 21,000원(TPMS·밸런스·폐타이어 포함)으로 더합니다.':'장착비는 “장착비 포함”을 켤 때만 더합니다.'))]}
+/* 고객용 견적서 — 이미지(PNG) */
+function qtCanvas(){
+ const W=1080, P=64, F='"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif', items=qtSorted();
+ const c=document.createElement('canvas'), x=c.getContext('2d');
+ const wrap=(t,font,max)=>{x.font=font;const out=[];let line='';for(const ch of String(t)){if(x.measureText(line+ch).width>max&&line){out.push(line);line=ch.trim()?ch:''}else line+=ch}if(line)out.push(line);return out};
+ const NW=W-P*2-400, blocks=items.map(it=>{const L=qtLine(it);return {it,L,name:wrap(it.title,'800 40px '+F,NW),spec:it.spec?wrap(it.disp+' '+it.spec,'600 26px '+F,NW)[0]:''}}), bh=b=>Math.max(200,110+b.name.length*50+(b.spec?40:0));
+ const H=300+(QT.info.name||QT.info.car?56:0)+blocks.reduce((a,b)=>a+bh(b),0)+(QT.mount?60:0)+230;
+ c.width=W;c.height=H;x.fillStyle='#ffffff';x.fillRect(0,0,W,H);x.textBaseline='alphabetic';
+ x.fillStyle='#c2410c';x.fillRect(0,0,W,150);x.fillStyle='#ffffff';x.font='800 54px '+F;x.fillText('타이어 견적서',P,96);
+ x.font='800 30px '+F;x.textAlign='right';x.fillText('타이어이글스 오송점',W-P,80);x.font='600 26px '+F;x.fillText(qtToday(),W-P,118);x.textAlign='left';
+ let y=222;x.fillStyle='#191f28';x.font='800 44px '+F;x.fillText(qtSizes().join(' · '),P,y);
+ if(QT.info.name||QT.info.car){y+=56;x.font='600 30px '+F;x.fillStyle='#4e5968';x.fillText([QT.info.name&&QT.info.name+' 고객님',QT.info.car].filter(Boolean).join(' · '),P,y)}
+ y+=40;x.fillStyle='#d1d6db';x.fillRect(P,y,W-P*2,3);
+ const min=Math.min(...blocks.map(b=>b.L.sum));
+ blocks.forEach((b,i)=>{const top=y, h=bh(b);let yy=top+48;
+  x.textAlign='left';x.fillStyle='#c2410c';x.font='800 28px '+F;x.fillText(b.it.brand,P,yy);
+  b.name.forEach(t=>{yy+=50;x.fillStyle='#191f28';x.font='800 40px '+F;x.fillText(t,P,yy)});
+  if(b.spec){yy+=40;x.fillStyle='#6b7684';x.font='600 26px '+F;x.fillText(b.spec,P,yy)}
+  x.textAlign='right';let ry=top+48;
+  if(b.it.d){x.fillStyle='#8b95a1';x.font='600 26px '+F;const s=qtFmt(b.it.price)+'원';x.fillText(s,W-P,ry);const w=x.measureText(s).width;x.fillRect(W-P-w,ry-9,w,2)}
+  ry+=48;x.fillStyle='#191f28';x.font='700 30px '+F;x.fillText('1본 '+qtFmt(b.L.one)+'원'+(b.it.d?'  ('+b.it.d+'%)':''),W-P,ry);
+  ry+=58;x.fillStyle=blocks.length>1&&b.L.sum===min?'#c2410c':'#191f28';x.font='800 44px '+F;x.fillText(b.it.q+'본 '+qtFmt(b.L.sum)+'원',W-P,ry);
+  y=top+h;x.fillStyle='#e5e8eb';x.fillRect(P,y,W-P*2,2)});
+ x.textAlign='left';
+ if(QT.mount){y+=50;x.fillStyle='#4e5968';x.font='700 27px '+F;x.fillText('장착비 포함 (TPMS·휠밸런스·폐타이어 처리 포함)',P,y)}
+ y+=70;x.fillStyle='#6b7684';x.font='600 25px '+F;x.fillText('공장도가 기준 금액이며, 재고와 가격은 바뀔 수 있습니다.',P,y);
+ y+=70;x.fillStyle='#333d4b';x.fillRect(0,y,W,H-y);x.fillStyle='#ffffff';x.font='800 30px '+F;x.fillText('문의 043-233-5443',P,y+62);x.font='600 24px '+F;x.textAlign='right';x.fillText('충북 청주시 흥덕구 오송읍 오송5길 2',W-P,y+60);x.textAlign='left';
+ return c}
+async function qtImage(){
+ try{if(document.fonts&&document.fonts.ready)await document.fonts.ready}catch(e){}
+ const c=qtCanvas(), name='견적서_'+qtSizes().join('_').replace(/[^\w가-힣]/g,'')+'_'+qtToday().replace(/\./g,'')+'.png';
+ const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob)return ask('이미지를 만들지 못했습니다','잠시 후 다시 시도해 주세요.',null);
+ const file=new File([blob],name,{type:'image/png'});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'타이어 견적서'});return}}catch(e){if(e&&e.name==='AbortError')return}
+ const u=URL.createObjectURL(blob), a=el('a',{href:u,download:name});document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);
+ ask('견적서 이미지를 저장했습니다','휴대폰의 다운로드(또는 사진) 폴더에서 열어 고객에게 보낼 수 있습니다.',null)}
+/* 고객용 견적서 — 인쇄(PDF로 저장 가능) */
+function qtPrint(){
+ const items=qtSorted(), min=Math.min(...items.map(x=>qtLine(x).sum)), old=document.getElementById('qtprint');if(old)old.remove();
+ const box=el('div',{id:'qtprint'},el('div',{class:'qph'},el('b',null,'타이어 견적서'),el('span',null,'타이어이글스 오송점 · '+qtToday())),
+  el('div',{class:'qpsz'},qtSizes().join(' · ')),(QT.info.name||QT.info.car)?el('div',{class:'qpcu'},[QT.info.name&&QT.info.name+' 고객님',QT.info.car].filter(Boolean).join(' · ')):null,
+  el('table',null,el('thead',null,el('tr',null,el('th',null,'브랜드'),el('th',null,'상품'),el('th',null,'1본'),el('th',null,'수량'),el('th',null,'합계'))),
+   el('tbody',null,items.map(x=>{const L=qtLine(x);return el('tr',{class:items.length>1&&L.sum===min?'best':''},el('td',null,x.brand),el('td',null,x.title,el('small',null,x.disp+(x.spec?' '+x.spec:''))),el('td',null,x.d?el('s',null,qtFmt(x.price)):null,qtFmt(L.one)),el('td',null,x.q+'본'),el('td',null,qtFmt(L.sum)+'원'))}))),
+  QT.mount?el('p',null,'장착비 포함 (TPMS·휠밸런스·폐타이어 처리 포함)'):null,
+  el('p',null,'공장도가 기준 금액이며, 재고와 가격은 바뀔 수 있습니다.'),el('div',{class:'qpf'},'문의 043-233-5443 · 충북 청주시 흥덕구 오송읍 오송5길 2'));
+ document.body.appendChild(box);setTimeout(()=>{try{window.print()}catch(e){ask('인쇄할 수 없습니다','이 기기에서는 인쇄 창을 열 수 없습니다. “이미지로 보내기”를 이용해 주세요.',null)}},50)}
+window.addEventListener('afterprint',()=>{const b=document.getElementById('qtprint');if(b)b.remove()});
+/* 상담 기록 — 전화문의(단순문의)로 저장해 직원끼리 같은 견적을 보게 한다 */
+function qtSaveAsk(){
+ const items=qtSorted(), memo=items.map((x,i)=>(i+1)+'.'+x.brand+' '+x.title+' '+x.q+'본 '+qtFmt(qtLine(x).sum)+'원'+(x.d?' ('+x.d+'%)':'')).join('\n')+(QT.mount?'\n(장착비 포함)':'');
+ const m=document.getElementById('modal'), close=()=>m.replaceChildren();
+ m.replaceChildren(el('div',{class:'dim',onclick:e=>{if(e.target.classList.contains('dim'))close()}},el('div',{class:'sheet',role:'dialog','aria-modal':'true'},el('h3',null,'상담 기록 저장'),el('p',null,'오늘 날짜 전화문의(단순문의)로 저장해 다른 직원도 같은 견적을 봅니다.'),
+  el('div',{class:'qtmemo'},memo),el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('button',{class:'btn pri',onclick:()=>{close();qtSave(items,memo)}},'저장하기')))))}
+async function qtSave(items,memo){
+ if(!fb||!S.me)return ask('저장하지 못했습니다','로그인이 필요합니다.',null);
+ const now=new Date().toISOString(), info=QT.info, car=String(info.car||'').trim(), plate=(car.match(/\d{2,3}\s?[가-힣]\s?\d{4}/)||[''])[0].replace(/\s/g,'');
+ const data={date:ymd(new Date()),time:'',platform:'phone',kind:'inquiry',parts:'none',name:String(info.name||'').trim(),phone:String(info.phone||'').trim(),carNo:plate,carModel:plate?car.replace(/\d{2,3}\s?[가-힣]\s?\d{4}/,'').trim():car,
+  work:'타이어 비교견적 '+qtSizes().join(', ')+' ('+items.length+'개 상품)',quote:items.length===1?qtLine(items[0]).sum:'',memo,status:'open',createdBy:S.me.name,createdAt:now,updatedBy:S.me.name,updatedAt:now,via:'quote'};
+ try{const rid=fb.newId('reservations');await fb.set('reservations/'+rid,data);logAct('등록',rid,data,null);
+  ask('상담 기록을 저장했습니다','홈의 전화 단순문의 목록에서 볼 수 있습니다. 견적서 내용은 다음 상담을 위해 비울까요?','비우기',()=>{qtClear();STK.mode='home';go('stock',null,true)})}
+ catch(e){ask('저장하지 못했습니다',e&&e.code==='permission-denied'?'저장 권한이 없습니다. 승인된 사용자만 저장할 수 있습니다.':'잠시 후 다시 시도해 주세요.',null)}}
 function stock(){
  if(!STK.d&&!STK.busy&&!STK.err)stkLoad();
  const head=el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('home'))},'←'),el('h1',null,'재고·견적'),el('button',{class:'txt',onclick:()=>stkLoad(true)},'새로 고침'));
@@ -1057,6 +1202,7 @@ function stock(){
  if(STK.mode==='res'&&!STK.q.trim()&&!STK.bsel.size)STK.mode='home';
  if(STK.mode==='res')return stkRes();
  if(STK.mode==='inv')return stkInv();
+ if(STK.mode==='quote')return stkQuote();
  const tabs=el('div',{class:'sttabs',role:'tablist','aria-label':'재고 종류'},[['tire','타이어'],['batt','배터리'],['pad','패드']].map(([k,n])=>el('button',{role:'tab','aria-selected':STK.tab===k?'true':'false',class:STK.tab===k?'on':'',onclick:()=>{if(STK.tab===k)return;STK.tab=k;STK.pq='';STK.pf='all';render(true);window.scrollTo(0,0)}},n)));
  return [head,tabs,...(STK.tab==='batt'?stkBatt():STK.tab==='pad'?stkPad():stkHome())];
 }
@@ -1364,7 +1510,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
     /* 새로 고침(당겨서 새로 고침 포함)으로 다시 열렸으면 보던 화면으로 돌아간다. 로그인 직후에는 홈 */
     const st=(BOOT&&history.state)||{}, RV=['list','detail','staff','logs','inq','new','notice','stock','cap'];BOOT=false;
     let v=RV.includes(st.view)?st.view:'home';if((v==='staff'||v==='logs')&&m.role!=='owner')v='home';
-    Object.assign(S,{view:v,date:st.date||S.date,id:st.id||null});S.cap=v==='cap'?{platform:st.pf||'phone',busy:false,err:'',items:null,n:0}:null;if(v==='stock'){STK.mode='home';stkFresh(true);try{history.replaceState({view:'stock',sm:'home',date:S.date,id:null},'')}catch(e){}}
+    Object.assign(S,{view:v,date:st.date||S.date,id:st.id||null});S.cap=v==='cap'?{platform:st.pf||'phone',busy:false,err:'',items:null,n:0}:null;if(v==='stock'){const qm=st.sm==='quote'&&QT.items.length;STK.mode=qm?'quote':'home';stkFresh(true);try{history.replaceState({view:'stock',sm:STK.mode,date:S.date,id:null},'')}catch(e){}}
     NAV.depth=0;if(v==='home'){try{history.replaceState({view:'home'},'')}catch(e){}}render(true)}else render()}
    else{if(unsubR){unsubR();unsubR=null;S.rows=[]}S.view='pending';render(true)}
   },()=>{S.view='pending';render(true)});
