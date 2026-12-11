@@ -1104,8 +1104,8 @@ try{const s=JSON.parse(sessionStorage.getItem('te-quote2')||'null');if(s&&Array.
 function qtStore(){try{sessionStorage.setItem('te-quote2',JSON.stringify(QT))}catch(e){}}
 function qtId(r){return [r.brand,r.key,r.title,r.spec].join('|')}
 function qtHas(r){return QT.items.some(x=>x.id===qtId(r))}
-// 할인 금액은 5천원 단위로 맞춘다(예: 136,850원 → 135,000원). 보스 기준: 13만·13만5천·14만처럼 안내
-function qtCut(p,d){if(!d)return p;const v=p*(100-d)/100, r=Math.round(v/5000)*5000;return r>0?r:Math.round(v/100)*100}
+// 할인 금액은 계산값 그대로(100원 단위 반올림) 보여 주고, 견적서에서 직접 고치거나 ±5천(5천원 단위로 맞춤)으로 조정한다
+function qtCut(p,d){return d?Math.round(p*(100-d)/10000)*100:p}
 function qtMountFee(inch){inch=Number(inch)||0;return inch<=0?0:inch<=17?17000:inch<=19?19000:21000}
 function qtLine(x){const one=x.p>0?x.p:qtCut(x.price,x.d), fee=QT.mount?qtMountFee(x.inch):0;return {one,fee,sum:(one+fee)*x.q}}
 function qtAdd(r,d,q){if(qtHas(r)||!(r.ps&&r.ps.length===1))return;QT.items.push({id:qtId(r),brand:r.brand,title:r.title,disp:r.disp,spec:r.spec||'',key:r.key,inch:r.inch,price:r.ps[0],d:d||0,q:q||1,n:r.n||0});qtStore()}
@@ -1175,7 +1175,7 @@ function stkQuote(){
   ...cards,
   el('button',{class:'stkb',style:'justify-content:center',onclick:()=>{STK.mode=STK.q.trim()||STK.bsel.size?'res':'home';go('stock',null,true)}},'＋ 다른 상품 더 담기'),
   el('div',{class:'qtact'},el('button',{class:'btn pri',onclick:qtImage},'이미지로 보내기'),el('button',{class:'btn',onclick:qtPrint},'인쇄·PDF'),el('button',{class:'btn',onclick:qtSaveAsk},'상담 기록 저장')),
-  el('p',{class:'foot'},'할인 금액은 5천원 단위로 맞춥니다(예: 136,850원 → 135,000원). 1본 금액을 눌러 직접 고치거나 ±5천으로 바꾸면 그 금액으로 견적서·상담 기록이 나갑니다. '+(QT.mount?'장착비는 개당 17인치 이하 17,000원 · 18~19인치 19,000원 · 20인치 이상 21,000원(TPMS·밸런스·폐타이어 포함)으로 더합니다.':'장착비 없이 타이어값만 계산합니다. “장착비 포함”을 켜면 다시 더합니다.'))]}
+  el('p',{class:'foot'},'1본 금액은 할인율 계산값(100원 단위)입니다. 금액을 눌러 직접 고치거나 ±5천을 누르면 5천원 단위로 맞춰지고(예: 132,400원 → 135,000원 / 130,000원), 그 금액으로 견적서·상담 기록·예약이 나갑니다. '+(QT.mount?'장착비는 개당 17인치 이하 17,000원 · 18~19인치 19,000원 · 20인치 이상 21,000원(TPMS·밸런스·폐타이어 포함)으로 더합니다.':'장착비 없이 타이어값만 계산합니다. “장착비 포함”을 켜면 다시 더합니다.'))]}
 /* 고객용 견적서 — 이미지(PNG) */
 function qtCanvas(){
  const W=1080, P=64, F='"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif', items=qtSorted();
