@@ -227,6 +227,8 @@ html{overflow-x:hidden}
 .qtp{width:8.2em;font-size:25px;font-weight:800;line-height:1.2;padding:0 2px;border:0;border-bottom:2px dashed var(--brand);background:transparent;color:var(--ink);border-radius:0}
 .qtp:focus{outline:none;border-bottom-style:solid;background:var(--brand-soft)}
 .qtadj{display:flex;gap:6px;margin-top:8px}.qtadj button{padding:6px 12px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);font-weight:800;font-size:14.5px}.qtadj .qtrs{margin-left:auto;color:var(--sub);font-size:13.5px}
+.qtrv{display:block;margin:8px 0 0 auto;padding:7px 12px;border-radius:8px;border:1.5px solid var(--brand);background:var(--card);color:var(--brand-ink);font-weight:800;font-size:14px}
+.qtpk{display:grid;gap:6px}.qtpk button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:15px}.qtpk button span{min-width:0;word-break:keep-all;overflow-wrap:anywhere}.qtpk button b{flex:none;font-weight:800}.qtpk button.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-ink)}.qtpkh{display:block;margin-top:6px;color:var(--sub);font-size:13px;font-weight:600}
 .qt{text-align:right;margin-top:8px;font-size:15px;font-weight:700;color:var(--sub)}.qt b{font-size:18px;color:var(--ink);margin-left:4px}
 .bchips{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 10px;-webkit-overflow-scrolling:touch}.bchip{flex:none;min-width:84px;padding:8px 12px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);text-align:center}.bchip span{display:block;font-size:14px;font-weight:700;color:var(--sub);white-space:nowrap}.bchip b{display:block;font-size:18px;font-weight:800;line-height:1.25}.bchip.on{border-color:var(--brand);background:var(--brand-soft)}.bchip.on span,.bchip.on b{color:var(--brand-ink)}
 .card.itb{padding:0;border-radius:12px;overflow:hidden}.itr{display:grid;grid-template-columns:52px minmax(0,1fr) 96px 44px;align-items:center;gap:6px;padding:12px 12px;border-top:1px solid var(--line);font-size:15px;font-weight:600}.itr span{min-width:0;text-align:center;word-break:keep-all;overflow-wrap:anywhere}.itr span:nth-child(2){font-weight:700}.itr small{color:var(--brand-ink);font-weight:700}.itr b{text-align:right;font-size:18px;font-weight:800}
@@ -510,10 +512,13 @@ function form(){
  const pick=(key,opts)=>{const w=el('div',{class:'pick'});opts.forEach(([val,txt])=>w.append(el('button',{type:'button',class:f[key]===val?'on':'','aria-pressed':String(f[key]===val),onclick:()=>{f[key]=val;if(key==='platform'){if(val!=='phone')f.kind='resv';else if(!f.id)f.kind='inquiry'}render(true)}},txt)));return w};
  const lw=el('div',{class:'note',style:'margin:-6px 0 16px;display:none'},'점심시간(12시~)과 겹칩니다. 작업 가능한 시간인지 확인하세요.');
  function lunch(){lw.style.display=(f.time>='11:30'&&f.time<'13:00')?'block':'none'}
- const inq=f.kind==='inquiry', conv=!!f.converting;
+ const inq=f.kind==='inquiry', conv=!!f.converting, qps=conv?qtPicks(f):[];
+ if(conv&&qps.length===1&&f.qpick==null){f.qpick=0;f.work=qps[0].work;f.quote=String(qps[0].sum)}
  const tel=()=>fld('연락처','phone',{type:'tel',inputmode:'tel',placeholder:'010-0000-0000',autocomplete:'off'});
  const c=el('div',{class:'card'},
-  conv?el('div',{class:'note',style:'margin:0 0 16px'},'전화문의를 확정 예약으로 바꿉니다. 시공 날짜·시간과 고객 정보를 넣어 주세요.'):el('div',{class:'f'},el('span',null,'플랫폼',el('em',null,' *')),pick('platform',PK.map(k=>[k,P[k].n]))),
+  conv?el('div',{class:'note',style:'margin:0 0 16px'},'전화문의를 확정 예약으로 바꿉니다. 시공 날짜·시간과 고객 정보를 넣어 주세요.'):null,
+  conv&&qps.length?el('div',{class:'f'},el('span',null,'견적에서 고르기'),el('div',{class:'qtpk'},qps.map((o,i)=>el('button',{type:'button',class:f.qpick===i?'on':'','aria-pressed':String(f.qpick===i),onclick:()=>{f.qpick=i;f.work=o.work;f.quote=String(o.sum);render(true)}},el('span',null,o.label),el('b',null,qtFmt(o.sum)+'원')))),el('small',{class:'qtpkh'},'고르면 작업내용과 견적 금액이 그 상품으로 들어갑니다.')):null,
+  conv?null:el('div',{class:'f'},el('span',null,'플랫폼',el('em',null,' *')),pick('platform',PK.map(k=>[k,P[k].n]))),
   f.platform==='phone'&&!conv?el('div',{class:'f'},el('span',null,'전화 내용'),pick('kind',[['inquiry','단순문의(견적)'],['resv','예약 확정']])):null,
   inq?[fld('문의 날짜','date',{type:'date'},true),tel(),
        fld('문의 내용','work',{placeholder:'예: 쏘렌토 타이어 235/55R19 4본 가격'},true),
@@ -541,6 +546,7 @@ async function save(){
  if(f.kind!=='inquiry'&&!f.dupOk&&sameResv({date:f.date,time:f.time||'',carNo:f.carNo,phone:f.phone,work:(f.work||'').trim()},S.rows.filter(o=>o.id!==f.id&&o.kind!=='inquiry'))){f.dupOk=true;return fail('같은 날짜에 같은 차량(또는 같은 시간·내용)의 예약이 이미 있습니다. 중복이 아니면 저장을 한 번 더 누르세요.')}
  const data={date:f.date,time:f.time||'',platform:P[f.platform]?f.platform:'phone',kind:(f.platform==='phone'&&f.kind==='inquiry')?'inquiry':'resv',parts:PARTS[f.parts]?f.parts:'none',name:(f.name||'').trim(),phone:(f.phone||'').trim(),carNo:(f.carNo||'').replace(/\s/g,''),carModel:(f.carModel||'').trim(),work:f.work.trim(),quote:q===''?'':Number(q),memo:(f.memo||'').trim(),status:f.status||'open',createdBy:f.createdBy||S.me.name,createdAt:f.createdAt||new Date().toISOString(),updatedBy:S.me.name,updatedAt:new Date().toISOString()};
  if(f.inquiryDate&&data.kind==='resv')data.inquiryDate=f.inquiryDate;
+ if(f.via)data.via=f.via;if(data.kind==='inquiry'&&Array.isArray(f.qitems)){data.qitems=f.qitems;data.qmount=f.qmount!==false}
  saving=true;
  try{const rid=f.id||fb.newId('reservations');const before=f.id?S.rows.find(x=>x.id===f.id):null;await fb.set('reservations/'+rid,data);logAct(before?'수정':'등록',rid,data,before);S.form=null;go('list',{date:data.date},true)}
  catch(e){fail(e&&e.code==='permission-denied'?'저장 권한이 없습니다. 승인된 사용자만 저장할 수 있습니다.':'저장에 실패했습니다. 잠시 후 다시 시도하세요.')}
@@ -1105,6 +1111,18 @@ function qtLine(x){const one=x.p>0?x.p:qtCut(x.price,x.d), fee=QT.mount?qtMountF
 function qtAdd(r,d,q){if(qtHas(r)||!(r.ps&&r.ps.length===1))return;QT.items.push({id:qtId(r),brand:r.brand,title:r.title,disp:r.disp,spec:r.spec||'',key:r.key,inch:r.inch,price:r.ps[0],d:d||0,q:q||1,n:r.n||0});qtStore()}
 function qtDel(id){QT.items=QT.items.filter(x=>x.id!==id);qtStore()}
 function qtSync(r,d,q){const x=QT.items.find(o=>o.id===qtId(r));if(x){if(x.d!==d)delete x.p;x.d=d;x.q=q;qtStore()}}
+// 견적 상품 → 예약 작업내용 한 줄
+function qtWork(x,mount){return '타이어 '+x.disp+' '+x.brand+' '+x.title+' '+x.q+'본'+(mount?' (장착 포함)':'')}
+// 상담 기록에 저장된 견적 상품 목록(새 기록은 qitems, 예전 기록은 메모 줄에서 읽음)
+function qtPicks(r){
+ if(Array.isArray(r.qitems)&&r.qitems.length)return r.qitems.map(x=>({label:x.brand+' '+x.title+' · '+x.q+'본',work:qtWork(x,r.qmount!==false),sum:Number(x.sum)||0}));
+ if(r.via!=='quote'&&!/^타이어 비교견적/.test(String(r.work||'')))return [];
+ const size=(String(r.work||'').match(/비교견적\s+([^(]+?)\s*\(/)||[])[1]||'', mount=/장착비 포함/.test(r.memo||'');
+ return String(r.memo||'').split('\n').map(t=>t.match(/^\s*\d+\.\s*(.+?)\s*·?\s+(\d+)본\s*·?\s+([\d,]+)원/)).filter(Boolean).map(m=>({label:m[1]+' · '+m[2]+'본',work:'타이어 '+(size&&!/\d{3}\/\d{2}/.test(m[1])?size+' ':'')+m[1].replace(/\s·\s/g,' ')+' '+m[2]+'본'+(mount?' (장착 포함)':''),sum:Number(m[3].replace(/,/g,''))}))}
+// 견적서의 한 상품으로 바로 예약 입력 화면 열기
+function qtResv(x){const info=QT.info, car=String(info.car||'').trim(), plate=(car.match(/\d{2,3}\s?[가-힣]\s?\d{4}/)||[''])[0].replace(/\s/g,''), L=qtLine(x);
+ openForm({date:'',time:'',platform:'phone',kind:'resv',name:String(info.name||'').trim(),phone:String(info.phone||'').trim(),carNo:plate,carModel:plate?car.replace(/\d{2,3}\s?[가-힣]\s?\d{4}/,'').trim():car,
+  work:qtWork(x,QT.mount),quote:L.sum,memo:'비교 견적에서 예약 · 1본 '+qtFmt(L.one)+'원'+(x.p?' (직접 조정)':x.d?' ('+x.d+'% 할인)':'')+(QT.mount?' · 장착비 포함':''),parts:'none',status:'open'})}
 function qtStep(v,up){return up?Math.floor(v/5000)*5000+5000:Math.max(5000,Math.ceil(v/5000)*5000-5000)}
 function qtClear(){QT.items=[];QT.info={name:'',car:'',phone:''};QT.mount=true;qtStore()}
 // 검색 결과 아래에 붙는 견적 바
@@ -1140,7 +1158,7 @@ function stkQuote(){
   lines.push(upd);
   const pct=el('input',{class:'cpc',type:'text',inputmode:'decimal',maxlength:'5',value:x.d||'',placeholder:'0','aria-label':x.title+' 할인율(%)',oninput:e=>{const d=Number(String(e.target.value).replace(/[^\d.]/g,''));x.d=d>0&&d<100?d:0;delete x.p;updAll()}});
   const step=n=>{x.q=Math.min(99,Math.max(1,x.q+n));updAll()};
-  const tot=el('div',{class:'qtt'},el('span',null,x.q>0?'합계':''),sumE,feeE);tots.push({el:tot,x});
+  const tot=el('div',{class:'qtt'},el('span',null,x.q>0?'합계':''),sumE,feeE,el('button',{class:'qtrv',onclick:()=>qtResv(x)},'이 상품으로 예약'));tots.push({el:tot,x});
   return el('div',{class:'card qc qtc'},
    el('div',{class:'qtags'},el('i',{class:'qb'+(x.brand==='넥센'?' nx':'')},x.brand),el('span',{class:'qtst'},'재고 '+qtFmt(x.n)),el('button',{class:'qtdel','aria-label':x.title+' 빼기',onclick:()=>{qtDel(x.id);render(true)}},'빼기')),
    el('b',{class:'qn'},x.title),el('div',{class:'qs'},el('span',{class:'qz'},x.disp),x.spec?el('span',null,x.spec):null),
@@ -1215,7 +1233,8 @@ async function qtSave(items,memo){
  if(!fb||!S.me)return ask('저장하지 못했습니다','로그인이 필요합니다.',null);
  const now=new Date().toISOString(), info=QT.info, car=String(info.car||'').trim(), plate=(car.match(/\d{2,3}\s?[가-힣]\s?\d{4}/)||[''])[0].replace(/\s/g,'');
  const data={date:ymd(new Date()),time:'',platform:'phone',kind:'inquiry',parts:'none',name:String(info.name||'').trim(),phone:String(info.phone||'').trim(),carNo:plate,carModel:plate?car.replace(/\d{2,3}\s?[가-힣]\s?\d{4}/,'').trim():car,
-  work:'타이어 비교견적 '+qtSizes().join(', ')+' ('+items.length+'개 상품)',quote:items.length===1?qtLine(items[0]).sum:'',memo,status:'open',createdBy:S.me.name,createdAt:now,updatedBy:S.me.name,updatedAt:now,via:'quote'};
+  work:'타이어 비교견적 '+qtSizes().join(', ')+' ('+items.length+'개 상품)',quote:items.length===1?qtLine(items[0]).sum:'',memo,status:'open',createdBy:S.me.name,createdAt:now,updatedBy:S.me.name,updatedAt:now,via:'quote',qmount:QT.mount,
+  qitems:items.map(x=>{const L=qtLine(x);return {brand:x.brand,title:x.title,disp:x.disp,spec:x.spec||'',q:x.q,one:L.one,sum:L.sum,adj:!!x.p}})};
  try{const rid=fb.newId('reservations');await fb.set('reservations/'+rid,data);logAct('등록',rid,data,null);
   ask('상담 기록을 저장했습니다','홈의 전화 단순문의 목록에서 볼 수 있습니다. 견적서 내용은 다음 상담을 위해 비울까요?','비우기',()=>{qtClear();STK.mode='home';go('stock',null,true)})}
  catch(e){ask('저장하지 못했습니다',e&&e.code==='permission-denied'?'저장 권한이 없습니다. 승인된 사용자만 저장할 수 있습니다.':'잠시 후 다시 시도해 주세요.',null)}}
