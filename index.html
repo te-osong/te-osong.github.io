@@ -224,6 +224,9 @@ html{overflow-x:hidden}
 .qr{display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.qst{font-size:16px;font-weight:700;white-space:nowrap;margin-right:auto}.qst b{font-size:22px;font-weight:800;color:var(--danger);margin-left:4px}
 .qq{display:flex;align-items:center}.qq button{width:40px;height:40px;border:1.5px solid var(--line);background:var(--card);font-size:20px;font-weight:800}.qq b{min-width:40px;height:40px;line-height:37px;text-align:center;border-top:1.5px solid var(--line);border-bottom:1.5px solid var(--line);font-size:17px}.qq span{margin-left:6px;font-weight:700}
 .qd{display:flex;align-items:center;gap:4px;font-weight:700}.cpc{width:54px;height:40px;text-align:center;font-size:17px;font-weight:800;border:1.5px solid var(--line);background:var(--card);border-radius:0}
+.qtp{width:8.2em;font-size:25px;font-weight:800;line-height:1.2;padding:0 2px;border:0;border-bottom:2px dashed var(--brand);background:transparent;color:var(--ink);border-radius:0}
+.qtp:focus{outline:none;border-bottom-style:solid;background:var(--brand-soft)}
+.qtadj{display:flex;gap:6px;margin-top:8px}.qtadj button{padding:6px 12px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);font-weight:800;font-size:14.5px}.qtadj .qtrs{margin-left:auto;color:var(--sub);font-size:13.5px}
 .qt{text-align:right;margin-top:8px;font-size:15px;font-weight:700;color:var(--sub)}.qt b{font-size:18px;color:var(--ink);margin-left:4px}
 .bchips{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 10px;-webkit-overflow-scrolling:touch}.bchip{flex:none;min-width:84px;padding:8px 12px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);text-align:center}.bchip span{display:block;font-size:14px;font-weight:700;color:var(--sub);white-space:nowrap}.bchip b{display:block;font-size:18px;font-weight:800;line-height:1.25}.bchip.on{border-color:var(--brand);background:var(--brand-soft)}.bchip.on span,.bchip.on b{color:var(--brand-ink)}
 .card.itb{padding:0;border-radius:12px;overflow:hidden}.itr{display:grid;grid-template-columns:52px minmax(0,1fr) 96px 44px;align-items:center;gap:6px;padding:12px 12px;border-top:1px solid var(--line);font-size:15px;font-weight:600}.itr span{min-width:0;text-align:center;word-break:keep-all;overflow-wrap:anywhere}.itr span:nth-child(2){font-weight:700}.itr small{color:var(--brand-ink);font-weight:700}.itr b{text-align:right;font-size:18px;font-weight:800}
@@ -1025,14 +1028,16 @@ function stkCard(r,redraw){
  const f=v=>v.toLocaleString('ko-KR'), ps=r.ps||[];
  const cur=()=>{const d0=stkDc(), ov=STK.ov[r.id]||{}, d=ov.d!=null&&ov.d!==''?(Number(ov.d)>0&&Number(ov.d)<100?Number(ov.d):0):(ov.d===''?0:d0);return {d,qty:ov.q||1,ov,d0}};
  const set=(k,v)=>{STK.ov[r.id]=Object.assign({},STK.ov[r.id],{[k]:v})};
+ const qx=QT.items.find(o=>o.id===qtId(r));if(qx)set('d',qx.d?String(qx.d):''),set('q',qx.q); // 견적서에서 바꾼 할인율·수량을 카드에도 그대로
  const pbox=el('div',{class:'qp'}), tbox=el('div',{class:'qt'}), qn=el('b',null,'1');
  // 숫자를 넣는 즉시 이 카드의 금액·합계만 다시 계산한다(입력 칸은 그대로 두어 자판이 닫히지 않게)
- const upd=()=>{const {d,qty}=cur(), cut=v=>Math.round(v*(100-d)/10000)*100, rng=g=>ps.length===1?g(ps[0]):g(ps[0])+'~'+g(ps[ps.length-1]);
+ const upd=()=>{const {d,qty}=cur(), cut=v=>qtCut(v,d), rng=g=>ps.length===1?g(ps[0]):g(ps[0])+'~'+g(ps[ps.length-1]);
   qn.textContent=qty;
   if(ps.length){pbox.className='qp';pbox.replaceChildren(el('s',null,rng(f)+'원(공장도가)'),el('div',{class:'qpp'},d?el('em',null,d+'%'):null,el('b',null,rng(v=>f(d?cut(v):v))),el('span',null,'원'),ps.length>1?el('small',null,'규격별'):null))}
   else{pbox.className='qp none';pbox.replaceChildren('공장도가 자료 없음')}
   qtSync(r,d,qty);
-  if(qty>1&&ps.length===1){tbox.style.display='';tbox.replaceChildren(qty+'개 합계 ',el('b',null,f((d?cut(ps[0]):ps[0])*qty)+'원'))}else{tbox.style.display='none';tbox.replaceChildren()}};
+  const qi=QT.items.find(o=>o.id===qtId(r));if(qi&&qi.p&&ps.length===1)pbox.replaceChildren(el('s',null,f(ps[0])+'원(공장도가)'),el('div',{class:'qpp'},el('em',null,'조정'),el('b',null,f(qi.p)),el('span',null,'원')));
+  if(qty>1&&ps.length===1){tbox.style.display='';tbox.replaceChildren(qty+'개 합계 ',el('b',null,f((qi&&qi.p?qi.p:d?cut(ps[0]):ps[0])*qty)+'원'))}else{tbox.style.display='none';tbox.replaceChildren()}};
  const c0=cur();
  const qa=ps.length===1?el('button',{class:'qadd'+(qtHas(r)?' on':''),'aria-pressed':qtHas(r)?'true':'false',onclick:()=>{if(qtHas(r))qtDel(qtId(r));else{const {d,qty}=cur();qtAdd(r,d,qty)}const on=qtHas(r);qa.className='qadd'+(on?' on':'');qa.setAttribute('aria-pressed',on?'true':'false');qa.textContent=on?'✓ 견적에 담김':'＋ 견적 담기';qtBarFill()}},qtHas(r)?'✓ 견적에 담김':'＋ 견적 담기'):null;
  const pct=el('input',{class:'cpc',type:'text',inputmode:'decimal',maxlength:'5',value:c0.ov.d!=null?c0.ov.d:(c0.d0||''),placeholder:'0','aria-label':'이 상품 할인율(%)',oninput:e=>{set('d',e.target.value);upd()}});
@@ -1093,12 +1098,14 @@ try{const s=JSON.parse(sessionStorage.getItem('te-quote2')||'null');if(s&&Array.
 function qtStore(){try{sessionStorage.setItem('te-quote2',JSON.stringify(QT))}catch(e){}}
 function qtId(r){return [r.brand,r.key,r.title,r.spec].join('|')}
 function qtHas(r){return QT.items.some(x=>x.id===qtId(r))}
-function qtCut(p,d){return d?Math.round(p*(100-d)/10000)*100:p}
+// 할인 금액은 5천원 단위로 맞춘다(예: 136,850원 → 135,000원). 보스 기준: 13만·13만5천·14만처럼 안내
+function qtCut(p,d){if(!d)return p;const v=p*(100-d)/100, r=Math.round(v/5000)*5000;return r>0?r:Math.round(v/100)*100}
 function qtMountFee(inch){inch=Number(inch)||0;return inch<=0?0:inch<=17?17000:inch<=19?19000:21000}
-function qtLine(x){const one=qtCut(x.price,x.d), fee=QT.mount?qtMountFee(x.inch):0;return {one,fee,sum:(one+fee)*x.q}}
+function qtLine(x){const one=x.p>0?x.p:qtCut(x.price,x.d), fee=QT.mount?qtMountFee(x.inch):0;return {one,fee,sum:(one+fee)*x.q}}
 function qtAdd(r,d,q){if(qtHas(r)||!(r.ps&&r.ps.length===1))return;QT.items.push({id:qtId(r),brand:r.brand,title:r.title,disp:r.disp,spec:r.spec||'',key:r.key,inch:r.inch,price:r.ps[0],d:d||0,q:q||1,n:r.n||0});qtStore()}
 function qtDel(id){QT.items=QT.items.filter(x=>x.id!==id);qtStore()}
-function qtSync(r,d,q){const x=QT.items.find(o=>o.id===qtId(r));if(x){x.d=d;x.q=q;qtStore()}}
+function qtSync(r,d,q){const x=QT.items.find(o=>o.id===qtId(r));if(x){if(x.d!==d)delete x.p;x.d=d;x.q=q;qtStore()}}
+function qtStep(v,up){return up?Math.floor(v/5000)*5000+5000:Math.max(5000,Math.ceil(v/5000)*5000-5000)}
 function qtClear(){QT.items=[];QT.info={name:'',car:'',phone:''};QT.mount=true;qtStore()}
 // 검색 결과 아래에 붙는 견적 바
 function qtBar(){const b=el('div',{class:'qtbar'});qtBarFill(b);STK._qbar=b;return b}
@@ -1123,16 +1130,22 @@ function stkQuote(){
  const msw=el('button',{class:'qtsw'+(QT.mount?' on':''),role:'switch','aria-checked':QT.mount?'true':'false',onclick:()=>{QT.mount=!QT.mount;msw.className='qtsw'+(QT.mount?' on':'');msw.setAttribute('aria-checked',QT.mount?'true':'false');updAll()}},el('span',null,'장착비 포함'),el('i'));
  const qall=n=>{QT.items.forEach(x=>x.q=n);render(true)};
  const cards=qtSorted().map(x=>{
-  const one=el('b'), strike=el('s'), pctE=el('em'), sumE=el('b'), feeE=el('small'), qn=el('b',null,String(x.q));
-  const upd=()=>{const L=qtLine(x);strike.textContent=qtFmt(x.price)+'원';strike.style.display=x.d?'':'none';pctE.textContent=x.d?x.d+'%':'';one.textContent=qtFmt(L.one);qn.textContent=x.q;sumE.textContent=qtFmt(L.sum)+'원';feeE.textContent=L.fee?'장착비 '+qtFmt(L.fee)+'원 × '+x.q+' 포함':''};
+  const strike=el('s'), pctE=el('em'), sumE=el('b'), feeE=el('small'), qn=el('b',null,String(x.q));
+  const one=el('input',{class:'qtp',type:'text',inputmode:'numeric',autocomplete:'off','aria-label':x.title+' 1본 금액 직접 고치기',
+   oninput:e=>{const n=Number(String(e.target.value).replace(/\D/g,''));if(n>0)x.p=n;else delete x.p;updAll()},
+   onblur:()=>{one.value=qtFmt(qtLine(x).one)},onfocus:()=>{try{one.select()}catch(e){}}});
+  const adj=(up)=>{x.p=qtStep(qtLine(x).one,up);updAll()};
+  const rst=el('button',{class:'qtrs',onclick:()=>{delete x.p;updAll()}},'계산값으로');
+  const upd=()=>{const L=qtLine(x);strike.textContent=qtFmt(x.price)+'원';strike.style.display=x.d||x.p?'':'none';pctE.textContent=x.p?'조정':x.d?x.d+'%':'';if(document.activeElement!==one)one.value=qtFmt(L.one);rst.style.display=x.p?'':'none';qn.textContent=x.q;sumE.textContent=qtFmt(L.sum)+'원';feeE.textContent=L.fee?'장착비 '+qtFmt(L.fee)+'원 × '+x.q+' 포함':''};
   lines.push(upd);
-  const pct=el('input',{class:'cpc',type:'text',inputmode:'decimal',maxlength:'5',value:x.d||'',placeholder:'0','aria-label':x.title+' 할인율(%)',oninput:e=>{const d=Number(String(e.target.value).replace(/[^\d.]/g,''));x.d=d>0&&d<100?d:0;updAll()}});
+  const pct=el('input',{class:'cpc',type:'text',inputmode:'decimal',maxlength:'5',value:x.d||'',placeholder:'0','aria-label':x.title+' 할인율(%)',oninput:e=>{const d=Number(String(e.target.value).replace(/[^\d.]/g,''));x.d=d>0&&d<100?d:0;delete x.p;updAll()}});
   const step=n=>{x.q=Math.min(99,Math.max(1,x.q+n));updAll()};
   const tot=el('div',{class:'qtt'},el('span',null,x.q>0?'합계':''),sumE,feeE);tots.push({el:tot,x});
   return el('div',{class:'card qc qtc'},
    el('div',{class:'qtags'},el('i',{class:'qb'+(x.brand==='넥센'?' nx':'')},x.brand),el('span',{class:'qtst'},'재고 '+qtFmt(x.n)),el('button',{class:'qtdel','aria-label':x.title+' 빼기',onclick:()=>{qtDel(x.id);render(true)}},'빼기')),
    el('b',{class:'qn'},x.title),el('div',{class:'qs'},el('span',{class:'qz'},x.disp),x.spec?el('span',null,x.spec):null),
-   el('div',{class:'qp'},strike,el('div',{class:'qpp'},pctE,one,el('span',null,'원'),el('small',null,'1본'))),
+   el('div',{class:'qp'},strike,el('div',{class:'qpp'},pctE,one,el('span',null,'원'),el('small',null,'1본')),
+    el('div',{class:'qtadj'},el('button',{'aria-label':'1본 5천원 내리기',onclick:()=>adj(false)},'−5천'),el('button',{'aria-label':'1본 5천원 올리기',onclick:()=>adj(true)},'+5천'),rst)),
    el('div',{class:'qr'},el('span',{class:'qq'},el('button',{'aria-label':'수량 줄이기',onclick:()=>step(-1)},'−'),qn,el('button',{'aria-label':'수량 늘리기',onclick:()=>step(1)},'+'),el('span',null,'본')),el('span',{class:'qd'},pct,el('span',null,'%'))),
    tot)});
  updAll();
@@ -1144,7 +1157,7 @@ function stkQuote(){
   ...cards,
   el('button',{class:'stkb',style:'justify-content:center',onclick:()=>{STK.mode=STK.q.trim()||STK.bsel.size?'res':'home';go('stock',null,true)}},'＋ 다른 상품 더 담기'),
   el('div',{class:'qtact'},el('button',{class:'btn pri',onclick:qtImage},'이미지로 보내기'),el('button',{class:'btn',onclick:qtPrint},'인쇄·PDF'),el('button',{class:'btn',onclick:qtSaveAsk},'상담 기록 저장')),
-  el('p',{class:'foot'},'금액은 공장도가에서 할인율을 뺀 뒤 100원 단위로 반올림합니다. '+(QT.mount?'장착비는 개당 17인치 이하 17,000원 · 18~19인치 19,000원 · 20인치 이상 21,000원(TPMS·밸런스·폐타이어 포함)으로 더합니다.':'장착비 없이 타이어값만 계산합니다. “장착비 포함”을 켜면 다시 더합니다.'))]}
+  el('p',{class:'foot'},'할인 금액은 5천원 단위로 맞춥니다(예: 136,850원 → 135,000원). 1본 금액을 눌러 직접 고치거나 ±5천으로 바꾸면 그 금액으로 견적서·상담 기록이 나갑니다. '+(QT.mount?'장착비는 개당 17인치 이하 17,000원 · 18~19인치 19,000원 · 20인치 이상 21,000원(TPMS·밸런스·폐타이어 포함)으로 더합니다.':'장착비 없이 타이어값만 계산합니다. “장착비 포함”을 켜면 다시 더합니다.'))]}
 /* 고객용 견적서 — 이미지(PNG) */
 function qtCanvas(){
  const W=1080, P=64, F='"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif', items=qtSorted();
@@ -1164,8 +1177,8 @@ function qtCanvas(){
   b.name.forEach(t=>{yy+=50;x.fillStyle='#191f28';x.font='800 40px '+F;x.fillText(t,P,yy)});
   if(b.spec){yy+=40;x.fillStyle='#6b7684';x.font='600 26px '+F;x.fillText(b.spec,P,yy)}
   x.textAlign='right';let ry=top+48;
-  if(b.it.d){x.fillStyle='#8b95a1';x.font='600 26px '+F;const s=qtFmt(b.it.price)+'원';x.fillText(s,W-P,ry);const w=x.measureText(s).width;x.fillRect(W-P-w,ry-9,w,2)}
-  ry+=48;x.fillStyle='#191f28';x.font='700 30px '+F;x.fillText('1본 '+qtFmt(b.L.one)+'원'+(b.it.d?'  ('+b.it.d+'%)':''),W-P,ry);
+  if(b.it.d||b.it.p){x.fillStyle='#8b95a1';x.font='600 26px '+F;const s=qtFmt(b.it.price)+'원';x.fillText(s,W-P,ry);const w=x.measureText(s).width;x.fillRect(W-P-w,ry-9,w,2)}
+  ry+=48;x.fillStyle='#191f28';x.font='700 30px '+F;x.fillText('1본 '+qtFmt(b.L.one)+'원'+(b.it.d&&!b.it.p?'  ('+b.it.d+'%)':''),W-P,ry);
   ry+=58;x.fillStyle=blocks.length>1&&b.L.sum===min?'#c2410c':'#191f28';x.font='800 44px '+F;x.fillText(b.it.q+'본 '+qtFmt(b.L.sum)+'원',W-P,ry);
   y=top+h;x.fillStyle='#e5e8eb';x.fillRect(P,y,W-P*2,2)});
  x.textAlign='left';
@@ -1187,14 +1200,14 @@ function qtPrint(){
  const box=el('div',{id:'qtprint'},el('div',{class:'qph'},el('b',null,'타이어 견적서'),el('span',null,'타이어이글스 오송점 · '+qtToday())),
   el('div',{class:'qpsz'},qtSizes().join(' · ')),(QT.info.name||QT.info.car)?el('div',{class:'qpcu'},[QT.info.name&&QT.info.name+' 고객님',QT.info.car].filter(Boolean).join(' · ')):null,
   el('table',null,el('thead',null,el('tr',null,el('th',null,'브랜드'),el('th',null,'상품'),el('th',null,'1본'),el('th',null,'수량'),el('th',null,'합계'))),
-   el('tbody',null,items.map(x=>{const L=qtLine(x);return el('tr',{class:items.length>1&&L.sum===min?'best':''},el('td',null,x.brand),el('td',null,x.title,el('small',null,x.disp+(x.spec?' '+x.spec:''))),el('td',null,x.d?el('s',null,qtFmt(x.price)):null,qtFmt(L.one)),el('td',null,x.q+'본'),el('td',null,qtFmt(L.sum)+'원'))}))),
+   el('tbody',null,items.map(x=>{const L=qtLine(x);return el('tr',{class:items.length>1&&L.sum===min?'best':''},el('td',null,x.brand),el('td',null,x.title,el('small',null,x.disp+(x.spec?' '+x.spec:''))),el('td',null,x.d||x.p?el('s',null,qtFmt(x.price)):null,qtFmt(L.one)),el('td',null,x.q+'본'),el('td',null,qtFmt(L.sum)+'원'))}))),
   QT.mount?el('p',null,'장착비 포함 (TPMS·휠밸런스·폐타이어 처리 포함)'):null,
   el('p',null,'공장도가 기준 금액이며, 재고와 가격은 바뀔 수 있습니다.'),el('div',{class:'qpf'},'문의 043-233-5443 · 충북 청주시 흥덕구 오송읍 오송5길 2'));
  document.body.appendChild(box);setTimeout(()=>{try{window.print()}catch(e){ask('인쇄할 수 없습니다','이 기기에서는 인쇄 창을 열 수 없습니다. “이미지로 보내기”를 이용해 주세요.',null)}},50)}
 window.addEventListener('afterprint',()=>{const b=document.getElementById('qtprint');if(b)b.remove()});
 /* 상담 기록 — 전화문의(단순문의)로 저장해 직원끼리 같은 견적을 보게 한다 */
 function qtSaveAsk(){
- const items=qtSorted(), multi=qtSizes().length>1, memo=items.map((x,i)=>(i+1)+'. '+x.brand+' '+x.title+(multi?' · '+x.disp:'')+' · '+x.q+'본 · '+qtFmt(qtLine(x).sum)+'원'+(x.d?' ('+x.d+'% 할인)':'')).join('\n')+(QT.mount?'\n\n※ 장착비 포함 금액':'\n\n※ 장착비 별도');
+ const items=qtSorted(), multi=qtSizes().length>1, memo=items.map((x,i)=>(i+1)+'. '+x.brand+' '+x.title+(multi?' · '+x.disp:'')+' · '+x.q+'본 · '+qtFmt(qtLine(x).sum)+'원 (1본 '+qtFmt(qtLine(x).one)+'원'+(x.p?', 직접 조정':x.d?', '+x.d+'% 할인':'')+')').join('\n')+(QT.mount?'\n\n※ 장착비 포함 금액':'\n\n※ 장착비 별도');
  const m=document.getElementById('modal'), close=()=>m.replaceChildren();
  m.replaceChildren(el('div',{class:'dim',onclick:e=>{if(e.target.classList.contains('dim'))close()}},el('div',{class:'sheet',role:'dialog','aria-modal':'true'},el('h3',null,'상담 기록 저장'),el('p',null,'오늘 날짜 전화문의(단순문의)로 저장해 다른 직원도 같은 견적을 봅니다.'),
   el('div',{class:'qtmemo'},memo),el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('button',{class:'btn pri',onclick:()=>{close();qtSave(items,memo)}},'저장하기')))))}
