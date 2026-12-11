@@ -1075,10 +1075,10 @@ function stkInv(){
 /* ---------- 비교 견적서 ----------
    검색 결과에서 상품을 '견적 담기'로 모으거나, 사이즈 하나로 검색했을 때 '브랜드별 최저가 담기'로 브랜드마다 가장 싼 상품을 한 번에 담는다.
    견적서 화면에서 할인율·수량을 고치면 바로 계산되고, 고객에게 보낼 이미지(PNG)·인쇄(PDF)로 내보내거나 전화문의(단순문의) 기록으로 남긴다.
-   가격은 앱의 공장도가 목록(시트 '공가' 탭)만 쓴다. 장착비는 스마트스토어 장착 서비스 금액(개당 17인치 이하 17,000 · 18~19인치 19,000 · 20인치 이상 21,000)을 켤 때만 더한다. */
-const QT={items:[],info:{name:'',car:'',phone:''},mount:false};
-try{const s=JSON.parse(sessionStorage.getItem('te-quote')||'null');if(s&&Array.isArray(s.items)){QT.items=s.items;Object.assign(QT.info,s.info||{});QT.mount=!!s.mount}}catch(e){}
-function qtStore(){try{sessionStorage.setItem('te-quote',JSON.stringify(QT))}catch(e){}}
+   가격은 앱의 공장도가 목록(시트 '공가' 탭)만 쓴다. 장착비는 스마트스토어 장착 서비스 금액(개당 17인치 이하 17,000 · 18~19인치 19,000 · 20인치 이상 21,000)을 기본으로 더하고, 끄면 뺀다(2026-12-11 사장 결정). */
+const QT={items:[],info:{name:'',car:'',phone:''},mount:true};
+try{const s=JSON.parse(sessionStorage.getItem('te-quote2')||'null');if(s&&Array.isArray(s.items)){QT.items=s.items;Object.assign(QT.info,s.info||{});QT.mount=s.mount!==false}}catch(e){}
+function qtStore(){try{sessionStorage.setItem('te-quote2',JSON.stringify(QT))}catch(e){}}
 function qtId(r){return [r.brand,r.key,r.title,r.spec].join('|')}
 function qtHas(r){return QT.items.some(x=>x.id===qtId(r))}
 function qtCut(p,d){return d?Math.round(p*(100-d)/10000)*100:p}
@@ -1087,7 +1087,7 @@ function qtLine(x){const one=qtCut(x.price,x.d), fee=QT.mount?qtMountFee(x.inch)
 function qtAdd(r,d,q){if(qtHas(r)||!(r.ps&&r.ps.length===1))return;QT.items.push({id:qtId(r),brand:r.brand,title:r.title,disp:r.disp,spec:r.spec||'',key:r.key,inch:r.inch,price:r.ps[0],d:d||0,q:q||1,n:r.n||0});qtStore()}
 function qtDel(id){QT.items=QT.items.filter(x=>x.id!==id);qtStore()}
 function qtSync(r,d,q){const x=QT.items.find(o=>o.id===qtId(r));if(x){x.d=d;x.q=q;qtStore()}}
-function qtClear(){QT.items=[];QT.info={name:'',car:'',phone:''};QT.mount=false;qtStore()}
+function qtClear(){QT.items=[];QT.info={name:'',car:'',phone:''};QT.mount=true;qtStore()}
 // 검색 결과 아래에 붙는 견적 바
 function qtBar(){const b=el('div',{class:'qtbar'});qtBarFill(b);STK._qbar=b;return b}
 function qtBarFill(b){b=b||STK._qbar;if(!b)return;const n=QT.items.length;b.style.display=n?'':'none';
@@ -1132,7 +1132,7 @@ function stkQuote(){
   ...cards,
   el('button',{class:'stkb',style:'justify-content:center',onclick:()=>{STK.mode=STK.q.trim()||STK.bsel.size?'res':'home';go('stock',null,true)}},'＋ 다른 상품 더 담기'),
   el('div',{class:'qtact'},el('button',{class:'btn pri',onclick:qtImage},'이미지로 보내기'),el('button',{class:'btn',onclick:qtPrint},'인쇄·PDF'),el('button',{class:'btn',onclick:qtSaveAsk},'상담 기록 저장')),
-  el('p',{class:'foot'},'금액은 공장도가에서 할인율을 뺀 뒤 100원 단위로 반올림합니다. '+(QT.mount?'장착비는 개당 17인치 이하 17,000원 · 18~19인치 19,000원 · 20인치 이상 21,000원(TPMS·밸런스·폐타이어 포함)으로 더합니다.':'장착비는 “장착비 포함”을 켤 때만 더합니다.'))]}
+  el('p',{class:'foot'},'금액은 공장도가에서 할인율을 뺀 뒤 100원 단위로 반올림합니다. '+(QT.mount?'장착비는 개당 17인치 이하 17,000원 · 18~19인치 19,000원 · 20인치 이상 21,000원(TPMS·밸런스·폐타이어 포함)으로 더합니다.':'장착비 없이 타이어값만 계산합니다. “장착비 포함”을 켜면 다시 더합니다.'))]}
 /* 고객용 견적서 — 이미지(PNG) */
 function qtCanvas(){
  const W=1080, P=64, F='"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif', items=qtSorted();
