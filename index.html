@@ -1003,7 +1003,7 @@ function stkInBar(type){
   mine.map(x=>{const done=STK.seen.has(x.id), can=!done&&(x.uid===S.user.uid||(S.me&&S.me.role==='owner'));
    return el('div',{class:'inli'},el('span',null,fmt(x)),el('b',null,x.code),el('span',null,x.qty+u),el('i',{class:done?'ok':'wt'},done?'반영됨':'대기'),
     can?el('button',{'aria-label':x.code+' 입고 취소',onclick:()=>ask('입고 취소',x.code+' '+x.qty+u+' 입고 등록을 취소할까요?','취소하기',()=>fb.del('inbox/'+STK.tok+'/items/'+x.id).catch(()=>ask('취소하지 못했습니다','이미 재고표에 반영됐을 수 있습니다. 재고현황 시트에서 고쳐 주세요.',null)))},'취소'):el('span'))})):null;
- return [el('div',{class:'inbar'},fi,el('button',{class:'btn',onclick:()=>{if(!STK.tok)return stkNoInbox();fi.click()}},'명세서 사진으로 입고'),el('small',null,type==='타이어'?'넥센 송장·거래명세서를 찍으면 규격·수량을 읽어 입고에 넣습니다':type==='배터리'?'품목의 “입고”를 누르면 한 건씩 등록':'줄을 누르면 한 건씩 입고 등록')),det]}
+ return [el('div',{class:'inbar'},fi,el('button',{class:'btn',onclick:()=>{if(!STK.tok)return stkNoInbox();fi.click()}},'명세서 사진으로 입고'),el('small',null,type==='타이어'?'넥센 송장·거래명세서를 찍으면 규격·수량을 읽어 입고에 넣습니다':type==='배터리'?'품목의 “입고”를 누르면 한 건씩 등록':'줄을 누르면 한 건씩 입고 등록')),det].filter(Boolean)}
 /* 배터리: 사이즈 · 판매단가 · 재고 수량 · 매입가 */
 function stkBatt(){
  const box=el('div');
