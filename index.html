@@ -197,7 +197,7 @@ html{overflow-x:hidden}
 .inbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 16px 10px}.inbar .btn{flex:none;padding:10px 14px;font-size:15px}.inbar small{color:var(--sub);font-size:13px;font-weight:600}
 .card.inlog{padding:10px 14px;margin-bottom:10px;border-radius:12px}.inlog summary{font-weight:800;font-size:15px;cursor:pointer}.inli{display:grid;grid-template-columns:44px minmax(0,1fr) 48px 52px 44px;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--line);font-size:14.5px;font-weight:600;margin-top:6px}.inli b{font-weight:800;overflow-wrap:anywhere}.inli i{font-style:normal;font-weight:800;font-size:13px}.inli i.ok{color:#0a6b35}.inli i.wt{color:var(--warn)}.inli button{font-size:13px;font-weight:800;color:#c81e1e;text-decoration:underline}
 .sheet p.err{color:var(--danger);font-size:14px;font-weight:700}.inh{font-size:20px;font-weight:800;margin:0 0 12px}.inqr{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px}.inqr .inq{text-align:center;font-size:22px;font-weight:800}.inqr .btn{font-size:22px;padding:0}
-.inl{max-height:44vh;overflow-y:auto;border:1.5px solid var(--line);border-radius:12px}.inr{display:grid;grid-template-columns:28px minmax(0,1fr) 56px;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid var(--line)}.inr:first-child{border-top:0}.inr.no{background:#fdecec}.inr input[type=checkbox]{width:22px;height:22px}.inm small{display:block;font-size:12.5px;color:var(--sub);font-weight:700}.inm select{width:100%;font-size:15px;font-weight:700;padding:6px 4px}.inr input[type=text]{width:100%;text-align:center;font-size:17px;font-weight:800;padding:8px 2px}.bsel.pfb{padding-top:0}.bsel.pfb .bbtn.sm{min-width:0;padding:6px 12px;font-size:14.5px}.sthero.pt{margin-bottom:12px}
+.inl{max-height:44vh;overflow-y:auto;border:1.5px solid var(--line);border-radius:12px}.inr{display:grid;grid-template-columns:28px minmax(0,1fr) 56px;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid var(--line)}.inr:first-child{border-top:0}.inr.no{background:#fdecec}.inr.off{opacity:.55}.inm b{display:block;font-size:15.5px;font-weight:800}.inm small.wn{color:var(--warn)}.inr input[type=checkbox]{width:22px;height:22px}.inm small{display:block;font-size:12.5px;color:var(--sub);font-weight:700}.inm select{width:100%;font-size:15px;font-weight:700;padding:6px 4px}.inr input[type=text]{width:100%;text-align:center;font-size:17px;font-weight:800;padding:8px 2px}.bsel.pfb{padding-top:0}.bsel.pfb .bbtn.sm{min-width:0;padding:6px 12px;font-size:14.5px}.sthero.pt{margin-bottom:12px}
 .pth{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}.pth>b{font-size:19px;font-weight:800}.pth small{font-size:14px;font-weight:700;color:var(--sub)}.pth .pn{margin-left:auto;font-size:15px;font-weight:700;white-space:nowrap}.pth .pn b{font-size:22px;font-weight:800;color:var(--danger);margin-left:4px}
 .ptp{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:6px;font-size:15px;font-weight:700;color:var(--sub)}.ptp span{white-space:nowrap}.ptp{align-items:baseline}.ptp b{font-size:17px;font-weight:800;color:var(--ink);margin-left:6px}.ptp .sell{color:var(--ink)}.ptp .sell b{font-size:23px;color:var(--brand-ink)}
 .card.ptc p{margin:6px 0 0;font-size:13.5px;line-height:1.45;color:var(--sub);word-break:keep-all}
@@ -893,13 +893,13 @@ async function stkInboxOn(){if(STK.unIn||!fb)return;let t='';try{const m=await f
  STK.unIn=fb.listenCol('inbox/'+t+'/items',rows=>{STK.inbox=rows.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   /* 운영자 기기에서 45일 지난 기록은 지운다(시트에는 이미 적혀 있음) */
   if(S.me&&S.me.role==='owner'){const old=new Date(Date.now()-45*864e5).toISOString();rows.filter(x=>String(x.at)<old).forEach(x=>fb.del('inbox/'+t+'/items/'+x.id).catch(()=>{}))}
-  if(S.view==='stock'&&STK.mode==='home'&&STK.tab!=='tire')render()},()=>{})}
+  if(S.view==='stock'&&STK.mode==='home')render()},()=>{})}
 const stkPend=(type,code)=>STK.inbox.filter(x=>x.type===type&&x.code===code&&!STK.seen.has(x.id)).reduce((a,x)=>a+(Number(x.qty)||0),0);
 function stkNoInbox(){ask('입고 연결 준비 중','재고현황 시트가 앱 입고함을 아직 열지 않았습니다. 시트 메뉴 [재고 관리] → [지금 앱으로 보내기]를 한 번 누른 뒤 다시 시도해 주세요.',null)}
 async function stkInSave(list,date,memo){ /* list: [{type,code,qty}] */
  let ok=0;const at=new Date().toISOString();
- for(const x of list){const id=fb.newId('inbox');try{await fb.set('inbox/'+STK.tok+'/items/'+id,{at,date,type:x.type,code:x.code,qty:Math.round(Number(x.qty)),memo:String(memo||'').slice(0,80),uid:S.user.uid});ok++;
-   fb.add('logs',{at,uid:S.user.uid,name:S.me.name,action:'부품입고',resvId:'',summary:x.type+' '+x.code+' '+x.qty+'개'+(memo?' · '+memo:''),changes:[]}).catch(()=>{})}catch(e){}}
+ for(const x of list){const id=fb.newId('inbox');try{await fb.set('inbox/'+STK.tok+'/items/'+id,Object.assign({at,date,type:x.type,code:String(x.code).slice(0,40),qty:Math.round(Number(x.qty)),memo:String(memo||'').slice(0,80),uid:S.user.uid},x.extra||{}));ok++;
+   fb.add('logs',{at,uid:S.user.uid,name:S.me.name,action:x.type==='타이어'?'타이어입고':'부품입고',resvId:'',summary:x.type+' '+x.code+' '+x.qty+(x.type==='타이어'?'본':'개')+(memo?' · '+memo:''),changes:[]}).catch(()=>{})}catch(e){}}
  return ok}
 function stkInSheet(type,code){
  if(!STK.tok)return stkNoInbox();
@@ -945,16 +945,59 @@ async function stkInPhoto(files){
   close();ask(c?'입고 '+c+'건을 등록했습니다':'등록하지 못했습니다',c?'재고표에는 약 10분 안에 반영됩니다.'+(c<pick.length?' ('+(pick.length-c)+'건은 실패 — 다시 시도해 주세요)':''):'잠시 후 다시 시도해 주세요.',null)};
  frame(el('p',null,'읽은 내용을 확인하고 틀린 곳은 고쳐 주세요.'),list,el('div',{class:'two',style:'margin-top:12px'},el('label',{class:'f',style:'margin:0'},el('span',null,'입고일'),d),el('label',{class:'f',style:'margin:0'},el('span',null,'거래처·메모'),memo)),msg,
   el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('button',{class:'btn pri',onclick:ok},'입고 등록')))}
+/* 타이어 송장·거래명세서 사진 → 규격·패턴·수량 읽기 → 재고표 줄과 맞춰 확인 후 등록
+   넥센이고 재고표에 같은 사이즈·패턴 줄이 있으면 [입고] 탭 그날 칸에, 그 밖(다른 브랜드·줄 없음)은 [기타타이어] 탭에 적힌다.
+   매장 규칙: 온라인 렌탈·마이클·전문점장착 물량은 재고와 무관(기본으로 체크 해제), 오프라인 렌탈 도착분은 당일 대여로 이미 나간 건이면 반납이라 넣지 않는다. */
+const STK_TP='이 사진은 타이어 송장 또는 거래명세서입니다. 타이어 품목만 items 배열로 답하세요. brand 는 타이어 브랜드를 한글로(넥센타이어 송장이거나 품목명이 NX·NEXEN·N PRIZ·NF·NB·ROADIAN·WINGUARD 로 시작하면 "넥센", 그 밖에는 한국·금호·미쉐린·피렐리·콘티넨탈 등 적힌 대로), size 는 규격을 "245/45R19" 형태로(화물용은 "195R15" 처럼 적힌 대로), pattern 은 품목명에서 규격·하중지수·속도기호·XL·4P 같은 표기를 뺀 패턴 이름만(예: NF Supreme, N PRIZ S SUV, NB 4 SEASON 2), qty 는 수량 숫자만, note 는 특이사항·비고에 그 품목(같은 수주번호나 줄 번호)이 렌탈·전문점장착·온라인·오프라인·조기마모파손 등으로 적혀 있으면 그 글자 그대로, 없으면 빈칸. 소계·총계 줄과 타이어가 아닌 품목은 넣지 마세요. 읽을 수 없는 줄은 추측하지 말고 빼세요.';
+const STK_KO=[['엔프리즈','NPRIZ'],['엔페라','NFERA'],['엔블루','NBLUE'],['슈프림','SUPREME'],['로디안','ROADIAN'],['마일캡','MILECAP'],['윈가드','WINGUARD']];
+/* 재고표 패턴 이름 → 영문 비교용 글자(‘패턴별칭’ 표가 있으면 그 영문명) */
+function stkPatEn(p){const n=stkN(String(p||'').replace(/\(.*?\)/g,' ').replace(/\d+\s*P\b/i,''));if(STK.alias[n])return STK.alias[n];let t=String(p||'').toUpperCase();STK_KO.forEach(([k,e])=>{t=t.split(k).join(e)});return stkN(t)}
+/* 송장 패턴 글자 정리: 앞의 NX 를 떼고 NF→NFERA, NB→NBLUE 로 풀어 쓴다 */
+function stkPatRaw(p){let t=stkN(p).replace(/^NEXEN/,'').replace(/^NX(?=N)/,'');if(/^NF(?!ERA)/.test(t))t='NFERA'+t.slice(2);if(/^NB(?!LUE)/.test(t))t='NBLUE'+t.slice(2);return t}
+function stkPatPick(raw,cands){const r=stkPatRaw(raw);if(!r)return '';const ex=cands.find(c=>stkPatEn(c)===r);if(ex)return ex;
+ let best='',bl=0;cands.forEach(c=>{const e=stkPatEn(c),k=stkN(c);[e,k].forEach(v=>{if(v&&v.length>=2&&(r.includes(v)||v.includes(r))&&v.length>bl){best=c;bl=v.length}})});return best}
+async function stkInPhotoTire(files){
+ if(!files.length)return;if(!STK.tok)return stkNoInbox();
+ const m=document.getElementById('modal'),close=()=>m.replaceChildren();
+ const frame=(...k)=>m.replaceChildren(el('div',{class:'dim'},el('div',{class:'sheet',role:'dialog','aria-modal':'true'},el('h3',null,'명세서 사진으로 타이어 입고'),...k)));
+ const bye=t=>frame(el('p',null,t),el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('span')));
+ if(files.length>4)return bye('한 번에 4장까지 올려 주세요.');
+ frame(el('p',null,'사진 '+files.length+'장을 읽는 중입니다… (10~30초)'));
+ let got=[];try{const imgs=[];for(const f of files)imgs.push(await shrink(f));got=await fb.readCapture(imgs,STK_TP,window.TE_AI_MODELS||['gemini-2.5-flash'],['brand','size','pattern','qty','note'])}
+ catch(e){return bye('사진을 읽지 못했습니다. 밝은 곳에서 글자가 또렷하게 다시 찍어 주세요.')}
+ const ETC='__etc__';
+ const rows=got.map(x=>{const z=stkSize(x.size||''), brand=String(x.brand||'').replace(/타이어$/,'').trim()||'넥센', raw=String(x.pattern||'').trim(), note=String(x.note||'').trim();
+  const cands=brand==='넥센'?[...new Set(STK.rows.filter(r=>r.brand==='넥센'&&r.key===z.key&&r.pat).map(r=>r.pat))]:[];
+  const skip=/전문점|온라인|마이클/.test(note), rent=!skip&&/렌탈/.test(note);
+  return {z,brand,raw,note,cands,pat:brand==='넥센'?(stkPatPick(raw,cands)||''):ETC,qty:String(x.qty||'').replace(/\D/g,'')||'1',on:!skip,skip,rent}}).filter(r=>r.z.key&&r.z.key.length>=5);
+ if(!rows.length)return bye('사진에서 타이어 품목을 찾지 못했습니다.');
+ const d=el('input',{type:'date',value:ymd(new Date())}), memo=el('input',{type:'text',maxlength:'40',placeholder:'거래처 (예: 넥센, 웰컴타이어)',autocomplete:'off'}), msg=el('p',{class:'err',style:'min-height:1.2em;margin:8px 0 0'});let busy=false;
+ const list=el('div',{class:'inl'},rows.map(r=>{
+  const cls=()=>'inr'+(r.on&&!r.pat?' no':'')+(r.on?'':' off');
+  const sel=el('select',{'aria-label':'재고표 패턴',onchange:e=>{r.pat=e.target.value;box.className=cls()}},el('option',{value:''},'— 재고표 패턴 고르기 —'),r.cands.map(o=>el('option',{value:o,selected:o===r.pat},o)),el('option',{value:ETC,selected:r.pat===ETC},'기타타이어 탭에 기록 ('+r.brand+' '+(r.raw||'패턴 없음')+')'));
+  const q=el('input',{type:'text',inputmode:'numeric',maxlength:'3',value:r.qty,'aria-label':'수량',oninput:e=>{e.target.value=e.target.value.replace(/\D/g,'');r.qty=e.target.value}});
+  const cb=el('input',{type:'checkbox',checked:r.on,'aria-label':'이 줄 등록',onchange:e=>{r.on=e.target.checked;box.className=cls()}});
+  const box=el('div',{class:cls()},cb,el('div',{class:'inm'},el('b',null,r.z.disp+' · '+r.brand),el('small',null,'사진: '+(r.raw||'패턴 못 읽음')+(r.note?' · '+r.note:'')),
+   r.skip?el('small',{class:'wn'},'전문점장착·온라인·마이클 물량은 재고와 무관해 체크를 빼 두었습니다'):r.rent?el('small',{class:'wn'},'렌탈 도착분: 재고 없이 당일 대여로 이미 나간 건이면 반납분이니 체크를 빼 주세요'):null,sel),q);return box}));
+ const ok=async()=>{if(busy)return;const pick=rows.filter(r=>r.on);if(!pick.length){msg.textContent='등록할 줄을 하나 이상 골라 주세요.';return}
+  if(pick.some(r=>!r.pat)){msg.textContent='붉은 줄은 재고표 패턴을 고르거나 “기타타이어 탭에 기록”을 골라 주세요(넣지 않으려면 체크 해제).';return}
+  if(pick.some(r=>!(Number(r.qty)>=1&&Number(r.qty)<=999))){msg.textContent='수량을 확인해 주세요.';return}
+  busy=true;msg.textContent='등록하는 중…';
+  const c=await stkInSave(pick.map(r=>{const etc=r.pat===ETC, pat=etc?r.raw:r.pat;return {type:'타이어',code:(r.z.disp+' '+pat).trim(),qty:Number(r.qty),extra:{brand:r.brand,size:r.z.disp,pat,etc}}}),d.value||ymd(new Date()),memo.value.trim());
+  close();ask(c?'타이어 입고 '+c+'건을 등록했습니다':'등록하지 못했습니다',c?'재고표 입고 칸에는 약 10분 안에 반영됩니다.'+(c<pick.length?' ('+(pick.length-c)+'건은 실패 — 다시 시도해 주세요)':''):'잠시 후 다시 시도해 주세요.',null)};
+ frame(el('p',null,'읽은 내용을 송장과 대조하고 틀린 곳은 고쳐 주세요.'),list,el('div',{class:'two',style:'margin-top:12px'},el('label',{class:'f',style:'margin:0'},el('span',null,'입고일'),d),el('label',{class:'f',style:'margin:0'},el('span',null,'거래처·메모'),memo)),msg,
+  el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('button',{class:'btn pri',onclick:ok},'입고 등록')))}
 /* 탭 위쪽: 사진 입고 단추 + 최근 입고(대기·반영) */
 function stkInBar(type){
- const fi=el('input',{type:'file',accept:'image/*',multiple:true,style:'display:none',onchange:e=>{const f=[...e.target.files];e.target.value='';stkInPhoto(f)}});
+ const fi=el('input',{type:'file',accept:'image/*',multiple:true,style:'display:none',onchange:e=>{const f=[...e.target.files];e.target.value='';(type==='타이어'?stkInPhotoTire:stkInPhoto)(f)}});
+ const u=type==='타이어'?'본':'개';
  const mine=STK.inbox.filter(x=>x.type===type).slice(0,8), wait=mine.filter(x=>!STK.seen.has(x.id)).length;
  const fmt=x=>{const p=String(x.date||'').split('-');return p.length===3?Number(p[1])+'/'+Number(p[2]):''};
  const det=mine.length?el('details',{class:'card inlog'},el('summary',null,'최근 입고 '+mine.length+'건'+(wait?' · 반영 대기 '+wait+'건':'')),
   mine.map(x=>{const done=STK.seen.has(x.id), can=!done&&(x.uid===S.user.uid||(S.me&&S.me.role==='owner'));
-   return el('div',{class:'inli'},el('span',null,fmt(x)),el('b',null,x.code),el('span',null,x.qty+'개'),el('i',{class:done?'ok':'wt'},done?'반영됨':'대기'),
-    can?el('button',{'aria-label':x.code+' 입고 취소',onclick:()=>ask('입고 취소',x.code+' '+x.qty+'개 입고 등록을 취소할까요?','취소하기',()=>fb.del('inbox/'+STK.tok+'/items/'+x.id).catch(()=>ask('취소하지 못했습니다','이미 재고표에 반영됐을 수 있습니다. 재고현황 시트에서 고쳐 주세요.',null)))},'취소'):el('span'))})):null;
- return [el('div',{class:'inbar'},fi,el('button',{class:'btn',onclick:()=>{if(!STK.tok)return stkNoInbox();fi.click()}},'명세서 사진으로 입고'),el('small',null,type==='배터리'?'품목의 “입고”를 누르면 한 건씩 등록':'줄을 누르면 한 건씩 입고 등록')),det]}
+   return el('div',{class:'inli'},el('span',null,fmt(x)),el('b',null,x.code),el('span',null,x.qty+u),el('i',{class:done?'ok':'wt'},done?'반영됨':'대기'),
+    can?el('button',{'aria-label':x.code+' 입고 취소',onclick:()=>ask('입고 취소',x.code+' '+x.qty+u+' 입고 등록을 취소할까요?','취소하기',()=>fb.del('inbox/'+STK.tok+'/items/'+x.id).catch(()=>ask('취소하지 못했습니다','이미 재고표에 반영됐을 수 있습니다. 재고현황 시트에서 고쳐 주세요.',null)))},'취소'):el('span'))})):null;
+ return [el('div',{class:'inbar'},fi,el('button',{class:'btn',onclick:()=>{if(!STK.tok)return stkNoInbox();fi.click()}},'명세서 사진으로 입고'),el('small',null,type==='타이어'?'넥센 송장·거래명세서를 찍으면 규격·수량을 읽어 입고에 넣습니다':type==='배터리'?'품목의 “입고”를 누르면 한 건씩 등록':'줄을 누르면 한 건씩 입고 등록')),det]}
 /* 배터리: 사이즈 · 판매단가 · 재고 수량 · 매입가 */
 function stkBatt(){
  const box=el('div');
@@ -1017,7 +1060,7 @@ function stkHome(){
  const grid=el('div',{class:'bgrid'},stkBrands().map(b=>{const x=el('button',{class:'bbtn'+(STK.bsel.has(b)?' on':''),'aria-pressed':STK.bsel.has(b)?'true':'false',onclick:()=>{if(STK.bsel.has(b))STK.bsel.delete(b);else STK.bsel.add(b);x.className='bbtn'+(STK.bsel.has(b)?' on':'');x.setAttribute('aria-pressed',STK.bsel.has(b)?'true':'false');btn.disabled=gob.disabled=!STK.q.trim()&&!STK.bsel.size}},b);return x}));
  return [el('div',{class:'sthero'},el('div',{class:'sthrow'},el('b',{class:'sth'},'사이즈 검색'),tavisBtn()),el('p',null,'※ 단면폭 또는 단면폭, 편평비만 입력해도 검색 가능합니다. (예: 235 · 23555 · 2355519)'),el('div',{class:'stsrch'},inp,btn)),
   el('div',{class:'card stbc'},el('b',{class:'stbh'},'브랜드 검색'),el('small',null,'고르지 않으면 전체 브랜드'),grid),gob,
-  el('button',{class:'stkb','aria-label':'우리 재고 현황 보기',onclick:()=>{STK.have=true;STK.brand='';STK.iq='';stkMode('inv')}},el('span',null,'우리 재고 현황'),el('b',null,stkTotal().toLocaleString()+'본'),el('span',{class:'arr'},'›')),stkFoot(),qtBar()]}
+  el('button',{class:'stkb','aria-label':'우리 재고 현황 보기',onclick:()=>{STK.have=true;STK.brand='';STK.iq='';stkMode('inv')}},el('span',null,'우리 재고 현황'),el('b',null,stkTotal().toLocaleString()+'본'),el('span',{class:'arr'},'›')),...stkInBar('타이어'),stkFoot(),qtBar()]}
 /* 타비스 바로가기: 갤럭시(안드로이드)에서만 보임. 데이터는 주고받지 않는다. 아이폰·아이패드·PC는 블랙서클 웹사이트 바로가기로 대신함.
    패키지 이름은 구글 플레이 공식 페이지에서 확인(com.blackcircles.tavis, 개발 딜러타이어).
    1차(9e6f9bc)는 앱 실행 intent였으나, 크롬은 BROWSABLE(웹에서 열기 허용) 화면만 열 수 있어 타비스 첫 화면을 바로 못 열고 플레이로 넘어갔다(2026-12-11 사장 확인).

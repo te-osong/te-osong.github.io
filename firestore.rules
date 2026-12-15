@@ -36,7 +36,7 @@ service cloud.firestore {
     match /inbox/{token}/items/{id} {
       allow get, list: if true;
       allow create: if isActive() && request.resource.data.uid == request.auth.uid
-        && request.resource.data.type in ['배터리', '패드'] && request.resource.data.qty is int && request.resource.data.qty >= 1 && request.resource.data.qty <= 999
+        && request.resource.data.type in ['배터리', '패드', '타이어'] && request.resource.data.qty is int && request.resource.data.qty >= 1 && request.resource.data.qty <= 999
         && request.resource.data.code is string && request.resource.data.code.size() <= 40;
       allow update: if false;
       allow delete: if isOwner() || (isActive() && resource.data.uid == request.auth.uid);

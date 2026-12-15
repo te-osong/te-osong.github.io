@@ -281,21 +281,57 @@ function stkInboxPull_() {
   try { seen = JSON.parse(p.getProperty('stkInSeen') || '[]'); } catch (e) {}
   var has = {}; seen.forEach(function (id) { has[id] = 1; });
   var sv = function (f, n) { var v = f[n] || {}; return v.stringValue != null ? String(v.stringValue) : v.integerValue != null ? String(v.integerValue) : v.doubleValue != null ? String(v.doubleValue) : ''; };
-  var rows = [], ids = [];
+  var rows = [], ids = [], tires = [];
   docs.sort(function (a, b) { return String(a.createTime).localeCompare(String(b.createTime)); }).forEach(function (d) {
     var id = String(d.name).split('/').pop(), f = d.fields || {}; if (has[id]) return;
     var type = sv(f, 'type'), code = sv(f, 'code').trim().slice(0, 40), qty = Math.round(Number(sv(f, 'qty'))), date = sv(f, 'date'), memo = sv(f, 'memo').slice(0, 80);
     ids.push(id);
-    if ((type !== '배터리' && type !== '패드') || !code || !(qty >= 1 && qty <= 999)) return;   // 형식이 맞지 않는 건은 건너뛴다(다시 읽지 않음)
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) date = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+    if (type === '타이어') {   // 타이어: 넥센은 [입고] 탭 그날 칸에, 줄이 없거나 다른 브랜드는 [기타타이어] 탭에
+      var size = sv(f, 'size').trim().slice(0, 20), pat = sv(f, 'pat').trim().slice(0, 30), brand = sv(f, 'brand').trim().slice(0, 12) || '넥센';
+      if (stkDg_(size).length >= 5 && qty >= 1 && qty <= 999) tires.push({ id: id, date: date, brand: brand, size: size, pat: pat, qty: qty, memo: memo, etc: (f.etc || {}).booleanValue === true });
+      return;
+    }
+    if ((type !== '배터리' && type !== '패드') || !code || !(qty >= 1 && qty <= 999)) return;   // 형식이 맞지 않는 건은 건너뛴다(다시 읽지 않음)
     rows.push([date, type, '입고', code, qty, memo, '앱', id]);
   });
   if (!ids.length) return 0;
   stkPartsLogAdd_(ss, rows);
+  if (tires.length) stkTireIn_(ss, tires);
   seen = seen.concat(ids); if (seen.length > 300) seen = seen.slice(seen.length - 300);
   p.setProperty('stkInSeen', JSON.stringify(seen));
   SpreadsheetApp.flush();
-  return rows.length;
+  return rows.length + tires.length;
+}
+/** 앱에서 넣은 타이어 입고를 적는다. list: [{id,date,brand,size,pat,qty,memo,etc}] */
+function stkTireIn_(ss, list) {
+  var st = ss.getSheetByName('현재고'), inSh = ss.getSheetByName('입고'), etSh = ss.getSheetByName('기타타이어'), lg = ss.getSheetByName('자동출고기록');
+  var tz = 'Asia/Seoul', now = new Date(), label = st.getRange('L1').getDisplayValue(), ym = stkYm_(label), stamp = Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm');
+  var cnt = st.getLastRow() - STK.FIRST + 1, idx = {};
+  st.getRange(STK.FIRST, 1, cnt, 4).getValues().forEach(function (v, i) { var s = stkDg_(v[2]), p = stkNm_(v[3]); if (s && p && !idx[s + '|' + p]) idx[s + '|' + p] = STK.FIRST + i; });
+  /* 최근 자동 '당일 입고'(재고 없이 판 건)와 같은 규격이면 겹칠 수 있다고 메모에 남긴다 */
+  var auto = {};
+  if (lg.getLastRow() > 1) lg.getRange(2, 1, lg.getLastRow() - 1, 11).getValues().forEach(function (v) { var k = String(v[10]); if (k.indexOf('P|') !== 0 && stkYm_(v[1]) === ym && Number(v[9]) > 0) { var p = k.split('|'); auto[p[2] + '|' + p[3]] = Number(v[2]); } });
+  var etRows = [], logRows = [];
+  list.forEach(function (x) {
+    var d = x.date.split('-'), inMonth = (Number(d[0]) + '-' + Number(d[1])) === ym, day = inMonth ? Number(d[2]) : Number(Utilities.formatDate(now, tz, 'd'));
+    var row = (!x.etc && x.brand === '넥센') ? idx[stkDg_(x.size) + '|' + stkNm_(x.pat)] : 0, note = ['앱 사진·직접 입고' + (x.memo ? ' · ' + x.memo : '')];
+    if (!inMonth) note.push('입고일(' + x.date + ')이 기준 월 밖이라 오늘 날짜로 기록');
+    var a = auto[stkDg_(x.size) + '|' + stkNm_(x.pat)]; if (a) note.push('⚠ ' + a + '일 자동 당일 입고와 같은 건인지 확인(같으면 한쪽을 지워 주세요)');
+    if (row) { var c = inSh.getRange(row, STK.DAY0 + day - 1); c.setValue((Number(c.getValue()) || 0) + x.qty); }
+    else { etRows.push([ym.split('-')[0] + '-' + ('0' + ym.split('-')[1]).slice(-2) + '-' + ('0' + day).slice(-2), '입고', x.brand, x.size.replace(/\D+/g, ' ').trim(), x.pat, x.qty, '앱 입고' + (x.memo ? ' · ' + x.memo : '')]); if (x.brand === '넥센' && !x.etc) note.push('재고표에 줄 없음 → 기타타이어 탭에 기록'); }
+    logRows.push([stamp, label, day, '입고(앱)', x.brand, x.size, x.pat, '', 0, x.qty, 'P|IN|' + x.id, note.join(' / ')]);
+  });
+  if (etRows.length) {
+    var colA = etSh.getRange('A3:F1000').getValues(), free = 0;
+    for (var i = colA.length - 1; i >= 0; i--) { if (colA[i].join('') !== '') { free = i + 1; break; } }
+    if (free + etRows.length > colA.length) throw new Error('[기타타이어] 탭에 빈 줄이 모자랍니다. 지난 줄을 정리해 주세요.');
+    etSh.getRange(3 + free, 4, etRows.length, 2).setNumberFormat('@');
+    etSh.getRange(3 + free, 1, etRows.length, 7).setValues(etRows);
+  }
+  var lr = lg.getLastRow() + 1; lg.getRange(lr, 1, logRows.length, 2).setNumberFormat('@'); lg.getRange(lr, 11, logRows.length, 1).setNumberFormat('@');
+  lg.getRange(lr, 1, logRows.length, 12).setValues(logRows);
+  stkLogSort_(lg);
 }
 
 /** 월 마감: 배터리(G전월·H입고·I출고·J현재고)·패드(F전월·G입고·H출고·I현재고)의 현재고를 전월재고로 넘긴다 */
