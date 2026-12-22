@@ -857,15 +857,25 @@ function stkSize(s){s=String(s||'').trim();const m=s.match(/^([^(]*)(\(.*)?$/)||
  return {key:t.join(''),inch,disp:(t.length>=3?t[0]+'/'+t[1]+'R'+t[2]:t[0]+'R'+t[1])+(tail?' '+tail:'')}}
 function stkParse(d){let a=[];try{a=JSON.parse(d.rows||'[]')}catch(e){}
  return a.map(x=>{const z=stkSize(x[2]);return {kind:String(x[0]||''),brand:String(x[1]||'기타'),pat:String(x[3]||''),n:Number(x[4])||0,key:z.key,inch:z.inch,disp:z.disp,m:[]}})}
-// 우리 재고 줄에 공장도가 후보를 붙인다: 같은 브랜드·같은 사이즈에서 패턴 이름이 맞는 줄(약어는 '패턴별칭' 표로 풀어서 비교)
-function stkJoin(){STK.rows.forEach(r=>{r.m=[];if(!STK.cat||!r.pat)return;const c=(STK.cat[r.key]||[]).filter(x=>x.brand===r.brand);if(!c.length)return;
-  const raw=r.pat.replace(/\(.*?\)/g,' '), pr=(raw.match(/(\d+)\s*P\b/i)||[])[1], p=stkN(raw.replace(/\d+\s*P\b/i,'')), a=STK.alias[p];if(!p)return;
-  let m=c.filter(x=>x.nn===p||x.ne===p||(a&&x.ne===a)||x.nn.endsWith(p));
-  if(!m.length)m=c.filter(x=>x.nn.startsWith(p)||(a&&x.ne.startsWith(a)));
-  if(pr){const f=m.filter(x=>new RegExp('\\b'+pr+'P\\b').test(x.spec));if(f.length)m=f}
-  r.m=m})}
+/* 우리 재고 줄에 공장도가 후보를 붙인다: 같은 브랜드·같은 사이즈 안에서만 찾는다.
+   목록 이름은 '벤투스 S2 AS (H462)'처럼 괄호에 품번이 들어 있어, 재고표에 품번만(H462) 적혀 있어도 찾도록 품번·괄호 뺀 이름을 따로 비교한다(2026-12-22).
+   ① 품번이 정확히 같음(W340과 W340A는 다른 상품) ② 이름·영문명·약어표가 정확히 같음 ③ 이름 끝부분이 같음 ④ 이름 앞부분이 같음 — 앞 단계에서 찾으면 멈춘다.
+   서로 다른 상품이 둘 이상 걸리면 가격을 붙이지 않고 '확인 필요'로 두고(r.amb), 적힌 플라이(8P 등)가 목록에 없으면 '자료 없음'으로 둔다. */
+const stkCodes=s=>[...String(s||'').matchAll(/\(([^)]*)\)/g)].map(m=>stkN(m[1])).filter(Boolean);
+const stkBare=s=>stkN(String(s||'').replace(/\([^)]*\)/g,' '));
+function stkFind(r,c){
+ const pr=(r.pat.match(/(\d+)\s*P\b/i)||[])[1], txt=r.pat.replace(/\d+\s*P\b/i,' '), p=stkBare(txt), a=STK.alias[p];
+ const toks=new Set([...txt.toUpperCase().split(/[\s()\/,]+/).map(stkN),p,...stkCodes(txt)].filter(Boolean));
+ let m=c.filter(x=>x.nc.some(k=>toks.has(k)));
+ if(!m.length&&p)m=c.filter(x=>x.nb===p||x.ne===p||(a&&(x.ne===a||x.nb===a)));
+ if(!m.length&&p)m=c.filter(x=>x.nb.endsWith(p));
+ if(!m.length&&p)m=c.filter(x=>x.nb.startsWith(p)||(a&&x.ne.startsWith(a)));
+ if(pr&&m.length)m=m.filter(x=>{const y=(x.spec.match(/\b(\d+)P\b/)||[])[1];return !y||y===pr});
+ return m}
+function stkJoin(){STK.rows.forEach(r=>{r.m=[];r.amb=0;if(!STK.cat||!r.pat)return;const c=(STK.cat[r.key]||[]).filter(x=>x.brand===r.brand);if(!c.length)return;
+  const m=stkFind(r,c), k=new Set(m.map(x=>x.nn)).size;if(k>1)r.amb=k;else r.m=m})}
 function stkCatSet(c){STK.pv=c.pv;STK.alias={};(c.alias||[]).forEach(a=>{if(a[0]&&a[1])STK.alias[stkN(a[0])]=stkN(a[1])});STK.cat={};
- (c.rows||[]).forEach(x=>{const z=stkSize(String(x[4]||'').trim().split(/\s+/)[0]||x[0]), o={key:String(x[0]||z.key),brand:x[1],name:x[2]||x[3]||'',spec:x[4]||'',price:Number(x[5])||0,tag:x[6]||'',note:x[7]||'',nn:stkN(x[2]),ne:stkN(x[3]),inch:z.inch,disp:z.disp};(STK.cat[o.key]=STK.cat[o.key]||[]).push(o)});
+ (c.rows||[]).forEach(x=>{const z=stkSize(String(x[4]||'').trim().split(/\s+/)[0]||x[0]), o={key:String(x[0]||z.key),brand:x[1],name:x[2]||x[3]||'',spec:x[4]||'',price:Number(x[5])||0,tag:x[6]||'',note:x[7]||'',nn:stkN(x[2]),ne:stkN(x[3]),nb:stkBare(x[2]||x[3]),nc:stkCodes(x[2]),inch:z.inch,disp:z.disp};(STK.cat[o.key]=STK.cat[o.key]||[]).push(o)});
  stkJoin()}
 async function stkCatLoad(d){if(!d||!d.pv||!d.pn||(STK.cat&&STK.pv===d.pv))return;
  try{const c=JSON.parse(localStorage.getItem('te_price')||'null');if(c&&c.pv===d.pv){stkCatSet(c);return}}catch(e){}
@@ -1062,7 +1072,7 @@ function stkItems(raw,have,brands){
  const out=[], used=new Set();
  STK.rows.forEach((r,i)=>{if(!hitS(r))return;r.m.forEach(x=>used.add(x));if(!bOK(r.brand)||(have&&r.n===0))return;
   const names=[...new Set(r.m.map(x=>x.name))], specs=[...new Set(r.m.map(x=>x.spec.replace(/^\S+\s*/,'')))], notes=[...new Set(r.m.map(x=>x.note).filter(Boolean))];
-  out.push({id:'s'+i,own:true,key:r.key,inch:r.inch,disp:r.disp,brand:r.brand,title:names.length===1?names[0]:(r.pat||'(패턴 미입력)'),pat:r.pat,spec:specs.length===1?specs[0]:'',note:[r.kind&&r.kind!=='승용'&&r.kind!=='기타'?r.kind:'',notes.length===1?notes[0]:''].filter(Boolean).join(' · '),tag:[...new Set(r.m.map(x=>x.tag).filter(Boolean))].slice(0,1).join(''),ps:stkPs(r.m),n:r.n})});
+  out.push({id:'s'+i,own:true,key:r.key,inch:r.inch,disp:r.disp,brand:r.brand,title:names.length===1?names[0]:(r.pat||'(패턴 미입력)'),pat:r.pat,spec:specs.length===1?specs[0]:'',note:[r.kind&&r.kind!=='승용'&&r.kind!=='기타'?r.kind:'',notes.length===1?notes[0]:''].filter(Boolean).join(' · '),tag:[...new Set(r.m.map(x=>x.tag).filter(Boolean))].slice(0,1).join(''),ps:stkPs(r.m),n:r.n,amb:r.amb||0})});
  if(!have&&STK.cat&&((q&&q.length>=3)||(t&&t.length>=2)||(!raw&&brands&&brands.size))){
   Object.keys(STK.cat).forEach(k=>{if(q&&!k.startsWith(q))return;STK.cat[k].forEach((x,i)=>{if(used.has(x)||!bOK(x.brand))return;if(t&&!(x.nn.includes(t)||x.ne.includes(t)||stkN(x.brand).includes(t)))return;
    out.push({id:'c'+k+'_'+i,own:false,key:x.key,inch:x.inch,disp:x.disp,brand:x.brand,title:x.name,pat:'',spec:x.spec.replace(/^\S+\s*/,''),note:x.note,tag:x.tag,ps:x.price?[x.price]:[],n:0})})})}
@@ -1106,7 +1116,7 @@ function stkCard(r,redraw){
  const upd=()=>{const {d,qty}=cur(), cut=v=>qtCut(v,d), rng=g=>ps.length===1?g(ps[0]):g(ps[0])+'~'+g(ps[ps.length-1]);
   qn.textContent=qty;
   if(ps.length){pbox.className='qp';pbox.replaceChildren(el('s',null,rng(f)+'원(공장도가)'),el('div',{class:'qpp'},d?el('em',null,d+'%'):null,el('b',null,rng(v=>f(d?cut(v):v))),el('span',null,'원'),ps.length>1?el('small',null,'규격별'):null))}
-  else{pbox.className='qp none';pbox.replaceChildren('공장도가 자료 없음')}
+  else{pbox.className='qp none';pbox.replaceChildren(r.amb?'공장도가 확인 필요 (비슷한 상품 '+r.amb+'개)':'공장도가 자료 없음')}
   qtSync(r,d,qty);
   const qi=QT.items.find(o=>o.id===qtId(r));if(qi&&qi.p&&ps.length===1)pbox.replaceChildren(el('s',null,f(ps[0])+'원(공장도가)'),el('div',{class:'qpp'},el('em',null,'조정'),el('b',null,f(qi.p)),el('span',null,'원')));
   if(qty>1&&ps.length===1){tbox.style.display='';tbox.replaceChildren(qty+'개 합계 ',el('b',null,f((qi&&qi.p?qi.p:d?cut(ps[0]):ps[0])*qty)+'원'))}else{tbox.style.display='none';tbox.replaceChildren()}};
