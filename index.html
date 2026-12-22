@@ -863,10 +863,13 @@ function stkParse(d){let a=[];try{a=JSON.parse(d.rows||'[]')}catch(e){}
    서로 다른 상품이 둘 이상 걸리면 가격을 붙이지 않고 '확인 필요'로 두고(r.amb), 적힌 플라이(8P 등)가 목록에 없으면 '자료 없음'으로 둔다. */
 const stkCodes=s=>[...String(s||'').matchAll(/\(([^)]*)\)/g)].map(m=>stkN(m[1])).filter(Boolean);
 const stkBare=s=>stkN(String(s||'').replace(/\([^)]*\)/g,' '));
+/* 이름만으로는 알 수 없어 사장님이 확인해 준 상품: '브랜드|사이즈|재고표 이름' → 목록 이름. 확인받은 사이즈에만 적용한다(2026-12-22 윈가드 WS) */
+const STK_FIX={'넥센|2156517|윈가드WS':'윈가드 윈스파이크 3'};
 function stkFind(r,c){
  const pr=(r.pat.match(/(\d+)\s*P\b/i)||[])[1], txt=r.pat.replace(/\d+\s*P\b/i,' '), p=stkBare(txt), a=STK.alias[p];
  const toks=new Set([...txt.toUpperCase().split(/[\s()\/,]+/).map(stkN),p,...stkCodes(txt)].filter(Boolean));
- let m=c.filter(x=>x.nc.some(k=>toks.has(k)));
+ const fx=STK_FIX[r.brand+'|'+r.key+'|'+p];
+ let m=fx?c.filter(x=>x.nn===stkN(fx)):c.filter(x=>x.nc.some(k=>toks.has(k)));
  if(!m.length&&p)m=c.filter(x=>x.nb===p||x.ne===p||(a&&(x.ne===a||x.nb===a)));
  if(!m.length&&p)m=c.filter(x=>x.nb.endsWith(p));
  if(!m.length&&p)m=c.filter(x=>x.nb.startsWith(p)||(a&&x.ne.startsWith(a)));
