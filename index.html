@@ -96,7 +96,7 @@ button{cursor:pointer;border:0;background:none}
 .sb{height:54px;border-radius:14px;font-weight:800;font-size:16px;line-height:1.2;word-break:keep-all;padding:0 6px;border:1.5px solid var(--line);background:var(--card);color:var(--sub)}
 .sb.on{background:#0a6b35;border-color:#0a6b35;color:#fff}.sb.no{background:#fdecec;border-color:#c81e1e;color:#c81e1e}.sb.del{color:#c81e1e}.sb:disabled{opacity:.45}
 .salesb{margin-left:2px;margin-right:auto;flex:none;font-size:13.5px;font-weight:800;color:#fff;background:var(--brand);padding:7px 12px;border-radius:999px;white-space:nowrap}
-.sbox{border:1.5px solid var(--line);border-radius:14px;padding:6px 14px}.srow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:10px 0 2px}.srow span{color:var(--sub);font-size:14px;font-weight:700;word-break:keep-all}.srow b{font-size:21px;font-weight:800;white-space:nowrap}
+.sbox{border:1.5px solid var(--line);border-radius:14px;padding:6px 14px}.srow{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 10px;padding:10px 0 2px}.srow span{color:var(--sub);font-size:14px;font-weight:700;word-break:keep-all}.srow b{margin-left:auto;font-size:21px;font-weight:800;white-space:nowrap}
 /* 매출 그래프 */
 .sgc h2{margin:0;font-size:17px;font-weight:800;word-break:keep-all}.sgc h2 small{font-size:13.5px;font-weight:600;color:var(--sub)}
 .sgc p{margin:6px 0 0;font-size:15px;color:var(--sub);word-break:keep-all;overflow-wrap:anywhere}.sgc p.err{color:var(--danger);font-size:14px}
@@ -843,10 +843,25 @@ function editSheet(title,body,fields,okText,fn){
   el('div',{class:'two'},fields.map((f,i)=>el('label',{class:'f',style:'margin:0'},el('span',null,f.label),ins[i]))),msg,
   el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),okb))));
 }
-// 매출 값의 기준 시각 한 줄(매출요약과 매출 그래프가 함께 쓴다)
-function salesAt(d){const at=d.at?new Date(d.at):null, old=at?Math.round((Date.now()-at.getTime())/60000):null, stale=d.date!==ymd(new Date())||(old!=null&&old>40);
- return el('p',{class:stale?'err':'',style:'font-size:13.5px;margin:10px 0 0'},(at?'기준 '+(at.getMonth()+1)+'/'+at.getDate()+' '+String(at.getHours()).padStart(2,'0')+':'+String(at.getMinutes()).padStart(2,'0'):'기준 시각 없음')+(stale?' · 최신 값이 아닙니다(시트 연동 확인 필요)':' · 약 10분마다 갱신'))}
-// 매출요약: 매출현황 시트가 10분마다 보내 주는 값을 읽어 보여 준다
+/* 매출 값은 매출현황 시트가 오전 11시부터 밤 9시까지 1시간마다(하루 11번) 보내고, 밤 9시 값이 그날의 최종이다. 시트가 더 자주 보내도 그대로 쓸 수 있다.
+   끊김은 '이미 왔어야 할 값'이 없을 때만 알린다: 정각에서 40분이 지나도록 그 시각의 값이 안 온 경우. 밤 9시부터 다음 날 오전 11시까지는 새 값이 없는 것이 정상이다 */
+const SL_H0=11, SL_H1=21, SL_LATE=40*60000, SL_EARLY=15*60000;
+// t 때까지 왔어야 할 마지막 값의 시각
+function slLast(t){const x=new Date(t),h=x.getHours();x.setMinutes(0,0,0);if(h>SL_H1)x.setHours(SL_H1);else if(h<SL_H0){x.setDate(x.getDate()-1);x.setHours(SL_H1)}return x.getTime()}
+const slHour=h=>(h<12?'오전 ':h===12?'낮 ':h<20?'오후 ':'밤 ')+((h%12)||12)+'시';
+const slDate=k=>{const x=new Date(k+'T00:00:00');return isNaN(x)?String(k||''):(x.getMonth()+1)+'/'+x.getDate()+'('+DW[x.getDay()]+')'};
+// 받은 값의 상태. read: 서버에서 읽어 온 때(화면을 열어 둔 채 시간이 지난 것을 끊김으로 보지 않는다)
+function slState(d,read){const now=Date.now(),today=ymd(new Date(now)),a=d.at?new Date(d.at).getTime():NaN,k=/^\d{4}-\d\d-\d\d$/.test(d.date||'')?d.date:'',cur=k===today;
+ const bad=!k||!(a>=slLast((read||now)-SL_LATE)-SL_EARLY), fin=!!k&&a>=new Date(k+'T00:00:00').setHours(SL_H1);
+ const h=new Date(now).getHours(), wait1=a<slLast(now)-SL_EARLY, next=wait1?'':h<SL_H0?slHour(SL_H0):h>=SL_H1?'내일 '+slHour(SL_H0):slHour(h+1);
+ return {cur,k,bad,fin,at:isNaN(a)?null:new Date(a),day:cur?'오늘':slDate(k),next}}
+// 기준 시각 한 줄(매출요약과 매출 그래프가 함께 쓴다)
+function salesAt(d,read){const z=slState(d,read);
+ return el('p',{class:z.bad?'err':'',style:'font-size:13.5px;margin:10px 0 0;word-break:keep-all'},(z.at?slDate(ymd(z.at))+' '+String(z.at.getHours()).padStart(2,'0')+':'+String(z.at.getMinutes()).padStart(2,'0')+' 기준':'기준 시각 없음')+(z.bad?' · 새 값이 오지 않고 있습니다(매출현황 시트 연동 확인 필요)':(z.fin?' · 최종':'')+(!z.cur?'':z.next?' · 다음 값은 '+z.next+'쯤':' · 새 값이 곧 들어옵니다')))}
+const slWait=()=>new Date().getHours()<SL_H0?'오늘 매출은 '+slHour(SL_H0)+'부터 나옵니다.':'오늘 매출은 곧 들어옵니다.';
+// 오늘 값이 아직 없을 때 무엇을 보고 있는지 알리는 글
+function salesOld(z){return z.cur||z.bad?null:slDate(z.k)+(z.fin?' 최종 값입니다. ':' 값입니다. ')+slWait()}
+// 매출요약: 매출현황 시트가 보내 주는 값을 읽어 보여 준다(열 때마다 새로 읽는다)
 async function salesSheet(){
  const m=document.getElementById('modal');const close=()=>m.replaceChildren();
  const show=(...kids)=>m.replaceChildren(el('div',{class:'dim',onclick:e=>{if(e.target.classList.contains('dim'))close()}},el('div',{class:'sheet',role:'dialog','aria-modal':'true'},el('h3',null,'매출요약'),...kids,(S.me&&S.me.role==='owner')?el('button',{class:'btn',style:'width:100%;margin-top:12px',onclick:()=>statsSheet()},'월간 예약 집계 (플랫폼별 예약·완료)'):null,el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('button',{class:'btn pri',onclick:salesSheet},'새로 고침')))));
@@ -855,27 +870,28 @@ async function salesSheet(){
  if(!d)return show(el('p',null,err?'매출요약을 불러오지 못했습니다. ('+err+')':'아직 매출현황 파일과 연결되지 않았습니다. 매출현황 시트 메뉴 [마감 자동화] → [예약 앱 매출요약 연동 켜기]를 한 번 눌러 주세요.'));
  sgNote(d);
  const num=x=>Number(x||0).toLocaleString(), tot=Number(d.tireG||0)+Number(d.tireR||0)+Number(d.tireE||0);
+ const z=slState(d), old=salesOld(z), mon=z.k&&z.k.slice(0,7)!==ymOf(ymd(new Date()))?Number(z.k.slice(5,7))+'월':'이번 달';
  const row=(k,v,big)=>el('div',{class:'srow'+(big?' big':'')},el('span',null,k),el('b',null,v));
- show(el('div',{class:'sbox'},
-   row('타이어 총량 (이번 달)',tot+'본',true),
+ show(old?el('p',{style:'margin:0 0 10px;font-weight:800;color:var(--ink);word-break:keep-all'},old):null,el('div',{class:'sbox'},
+   row('타이어 총량 ('+mon+')',tot+'본',true),
    el('div',{class:'ssub'},'넥센 '+num(d.tireG)+' · 렌탈 '+num(d.tireR)+' · 기타 '+num(d.tireE)),
-   row('오늘 판매',d.dayG==null?'집계 대기':(Number(d.dayG||0)+Number(d.dayR||0)+Number(d.dayE||0))+'본',true),
+   row(z.day+' 판매',d.dayG==null?'집계 대기':(Number(d.dayG||0)+Number(d.dayR||0)+Number(d.dayE||0))+'본',true),
    d.dayG==null?null:el('div',{class:'ssub'},'넥센 '+num(d.dayG)+' · 렌탈 '+num(d.dayR)+' · 기타 '+num(d.dayE)),
-   row('오늘 총매출',num(d.day)+'원',true),
-   row('누적 매출 (이번 달)',num(d.tot)+'원',true),
-   el('div',{class:'ssub'},'렌탈수수료 제외 '+num(d.cum)+'원 · 오늘 입차 '+num(d.visits)+'대')),
+   row(z.day+' 총매출'+(z.cur&&z.fin?' (최종)':''),num(d.day)+'원',true),
+   row('누적 매출 ('+mon+')',num(d.tot)+'원',true),
+   el('div',{class:'ssub'},'렌탈수수료 제외 '+num(d.cum)+'원 · '+z.day+' 입차 '+num(d.visits)+'대')),
   salesAt(d),
   el('button',{class:'btn',style:'width:100%;margin-top:12px',onclick:()=>{close();SG.d=null;SG.err='';go('sales')}},'매출 그래프 보기'));
 }
 /* ---------- 매출 그래프 ----------
    자료는 이 화면을 열 때 meta/sales 한 장만 받는다(매출요약과 같은 문서, 볼 수 있는 사람도 같다).
-   서버에는 오늘 값(day)과 이번 달 누적(cum)만 있고 지난 날은 남지 않는다. 그래서 매출요약·그래프를 연 날의 값을 이 기기에 9일만 적어 두고,
+   서버에는 마지막으로 받은 날의 값(day)과 이번 달 누적(cum)만 있고 지난 날은 남지 않는다. 그래서 매출요약·그래프를 연 날의 값을 이 기기에 9일만 적어 두고,
    지난 날의 하루 합계는 '다음 날 아침까지의 누적(cum-day) - 그날 아침까지의 누적'으로 구한다. 하루라도 건너뛰어 나눌 수 없는 날은 비워 둔다.
    운영자가 붙여 넣은 마감자료(notices/_meta 의 days·mon)가 있으면 그 값을 쓰고,
    시트가 아래 칸을 함께 보내 주면 그 값을 가장 먼저 쓴다: days {'2026-12-30':금액,…} 지난 날 하루 합계, lyTot 작년 같은 날짜까지의 누적, mon {'2026-01':금액,…} 한 달 합계 */
 /* 월 목표: 운영자가 이 화면에서 정하고 notices/_meta 의 goal(원)·goalFrom('2027-01')에 둔다. 지금 규칙 그대로 운영자만 쓰고 승인된 사용자는 읽는다.
    이 코드는 누구나 볼 수 있는 곳에 올라가므로 목표 금액을 코드에 적지 않는다 */
-const SG={d:null,busy:false,err:''}, SG_END='20:30';
+const SG={d:null,busy:false,err:'',rt:0}, SG_END='21:00';
 const sgKey=()=>'te_sales_'+(S.user?S.user.uid:'');
 const sgRead=()=>{try{return JSON.parse(lsG(sgKey()))||{}}catch(e){return {}}};
 const sgMeta=()=>(S.notices||[]).find(n=>n.id==='_meta')||{}, sgMap=x=>x&&typeof x==='object'?x:{};
@@ -921,6 +937,7 @@ function sgNote(d){
  if(o&&o.at>at)return;
  st[d.date]={v:d.day,b,at,x:o&&(o.x||o.b!==b)?1:0}; /* x: 같은 날 안에 지난 누적이 바뀜(지난 기록을 고침) → 빼기로 구하지 않는다 */
  const from=addDays(d.date,-8);Object.keys(st).forEach(k=>{if(k<from)delete st[k]});lsS(sgKey(),JSON.stringify(st))}
+// today: 그래프의 마지막 날(오늘 값이 아직 없으면 받은 값의 날)
 function sgDays(d,today){const st=sgRead(),sv=Object.assign({},sgMap(sgMeta().days),sgMap(d.days));
  return Array.from({length:7},(_,i)=>{const k=addDays(today,i-6);let v=null;
   if(k===today)v=d.date===today&&isN(d.day)?d.day:null;
@@ -943,8 +960,11 @@ async function sgLoad(){
  if(SG.busy)return;SG.busy=true;SG.err='';const u=S.user&&S.user.uid;let d=null,err='';
  try{d=await Promise.race([fb.get('meta/sales'),wait(15000).then(()=>{throw {code:'시간 초과'}})]);if(!d)err='none'}catch(e){err=(e&&e.code)||'오류'}
  SG.busy=false;if(!S.user||S.user.uid!==u)return;
- SG.err=err;if(d){SG.d=d;sgNote(d)}
+ SG.rt=Date.now();SG.err=err;if(d){SG.d=d;sgNote(d)}
  if(S.view==='sales')render(true)}
+// 그래프를 열어 둔 채 새 값이 나올 시각이 지났으면 스스로 다시 읽는다(5분에 한 번까지, 새 값이 있을 때가 아니면 읽지 않는다)
+function sgDue(){if(S.view!=='sales'||!SG.d||SG.busy||document.visibilityState!=='visible'||Date.now()-SG.rt<300000)return;
+ const a=SG.d.at?new Date(SG.d.at).getTime():0;if(!(a>=slLast(Date.now())-SL_EARLY))sgLoad()}
 function sales(){
  const again=()=>{sgLoad();render(true)};
  if(!SG.d&&!SG.busy&&!SG.err)sgLoad();
@@ -953,12 +973,12 @@ function sales(){
  if(!d){
   if(SG.busy)return [...out,el('div',{role:'status','aria-label':'불러오는 중'},card(skBox(80,18),el('br'),skBox('60%',38),el('br'),skBox('100%',190)),card(skBox('55%',20)),card(skBox('55%',20)))];
   return [...out,card(el('h2',null,SG.err==='none'?'아직 매출 자료가 없습니다':'매출을 불러오지 못했습니다'),
-   el('p',null,SG.err==='none'?'매출현황 시트 메뉴 [마감 자동화] → [예약 앱 매출요약 연동 켜기]를 누르면 약 10분마다 들어옵니다.':'인터넷 연결을 확인해 주세요.'+(/^(unavailable|시간 초과)$/.test(SG.err)?'':' ('+SG.err+')')),
+   el('p',null,SG.err==='none'?'매출현황 시트 메뉴 [마감 자동화] → [예약 앱 매출요약 연동 켜기]를 누르면 '+slHour(SL_H0)+'부터 '+slHour(SL_H1)+'까지 1시간마다 들어옵니다.':'인터넷 연결을 확인해 주세요.'+(/^(unavailable|시간 초과)$/.test(SG.err)?'':' ('+SG.err+')')),
    el('button',{class:'btn pri',style:'width:100%;margin-top:16px',onclick:again},'다시 불러오기'))]}
- const today=ymd(new Date()), ds=sgDays(d,today), td=ds[6].v, y=ds[5].v, n=ds.filter(x=>x.v!=null).length, gap=n<7;
+ const z=slState(d,SG.rt), today=z.k&&z.k<ymd(new Date())?z.k:ymd(new Date()), was=today!==ymd(new Date()), ds=sgDays(d,today), td=ds[6].v, y=ds[5].v, n=ds.filter(x=>x.v!=null).length, gap=n<7;
  out.push(card(SG.err?el('p',{class:'err',style:'margin:0 0 8px'},'새로 불러오지 못해 앞서 받은 값을 보여 드립니다.'):null,
-  el('h2',null,'오늘 매출'),el('div',{class:'sgn'},td==null?'아직 없음':sgWon(td)),
-  y!=null?el('p',null,'어제는 '+sgWon(y)):null,salesAt(d)),
+  el('h2',null,(was?slDate(today):'오늘')+' 매출',z.fin&&!z.bad?el('small',null,' 최종'):null),el('div',{class:'sgn'},td==null?'아직 없음':sgWon(td)),
+  y!=null?el('p',null,(was?'전날은 ':'어제는 ')+sgWon(y)):null,!z.cur&&!z.bad?el('p',{style:'color:var(--ink);font-weight:800'},slWait()):null,salesAt(d,SG.rt)),
  card(el('h2',null,'최근 7일 ',el('small',null,'단위: 만 원')),
   n>=3?sgChart(ds):el('p',null,'지난 날 매출이 아직 모이지 않았습니다. 매출을 날마다 한 번씩 열면 하루씩 채워집니다.'),
   n>=3&&gap?el('p',{style:'font-size:14px'},'빈 날은 기록이 없는 날입니다.'):null));
@@ -1734,11 +1754,11 @@ function devName(){const u=navigator.userAgent;const app=matchMedia('(display-mo
 function beat(on){if(!fb||!S.user||!S.me||S.me.status!=='active')return;fb.set('presence/'+S.user.uid,{uid:S.user.uid,name:S.me.name,at:new Date().toISOString(),on:!!on,dev:devName()}).catch(()=>{})}
 function startPresence(){
  if(beatT)return;const vis=()=>document.visibilityState==='visible';
- beat(vis());beatT=setInterval(()=>{if(vis())beat(true);if(S.view==='staff')render();if(vis())checkPopups()},60000);
+ beat(vis());beatT=setInterval(()=>{if(vis())beat(true);if(S.view==='staff')render();sgDue();if(vis())checkPopups()},60000);
  try{const k='te_acc_'+S.user.uid,last=Number(localStorage.getItem(k)||0);
   if(Date.now()-last>30*60000){localStorage.setItem(k,String(Date.now()));fb.add('logs',{at:new Date().toISOString(),uid:S.user.uid,name:S.me.name,action:'접속',resvId:'',summary:devName(),changes:[]}).catch(()=>{})}}catch(e){}
 }
-document.addEventListener('visibilitychange',()=>{if(beatT)beat(document.visibilityState==='visible')});
+document.addEventListener('visibilitychange',()=>{if(beatT){beat(document.visibilityState==='visible');sgDue()}});
 window.addEventListener('pagehide',()=>{if(beatT)beat(false)});
 function fmtWhen(iso){const d=new Date(iso);if(isNaN(d))return '';const h=d.getHours();return (d.getMonth()+1)+'/'+d.getDate()+'('+DW[d.getDay()]+') '+(h<12?'오전 ':'오후 ')+((h%12)||12)+':'+String(d.getMinutes()).padStart(2,'0')}
 // 사용자 한 명의 접속 상태: {on, at(마지막 접속 시각), dev}
