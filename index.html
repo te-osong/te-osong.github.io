@@ -9,6 +9,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<!-- 앱을 여는 데 꼭 필요한 부품을 차례로가 아니라 한꺼번에 받고, 서버 연결을 미리 열어 둔다 -->
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js">
+<link rel="modulepreload" href="fb.js?v=35">
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
 <style>
 :root{--bg:#f2f4f6;--card:#fff;--ink:#191f28;--sub:#6b7684;--line:#e5e8eb;--brand:#d9541a;--brand-ink:#c2410c;--brand-soft:#fdeee4;--warn-bg:#fff4e0;--warn:#b45309;--danger:#c81e1e;--sk1:#e2e6ea;--sk2:#f1f3f5;--gr:#cbd1d8;--phc:#333d4b}
 @media (prefers-color-scheme:dark){:root{--bg:#111418;--card:#1c2026;--ink:#f2f4f6;--sub:#a3acb8;--line:#2e343c;--brand:#e8662a;--brand-ink:#ff9a62;--brand-soft:#3a2416;--warn-bg:#3a2c12;--warn:#fbbf24;--danger:#f87171;--sk1:#2a3038;--sk2:#3a424c;--gr:#454d57;--phc:#9aa7b8}}
@@ -301,9 +308,9 @@ html{overflow-x:hidden}
 <body>
 <div class="app"><div id="view"></div></div>
 <div id="modal"></div>
-<script src="firebase-config.js"></script>
+<script src="firebase-config.js?v=35"></script>
 <script type="module">
-import * as F from "./fb.js?v=34"; window.__fb=F;
+import * as F from "./fb.js?v=35"; window.__fb=F;
 
 const P={
  place:{n:'스마트플레이스',c:'#0a6b35',b:'#dff5e7'},
@@ -314,7 +321,7 @@ const P={
  phone:{n:'전화예약',c:'#333d4b',b:'#e5e8eb'}
 };
 const PK=Object.keys(P), DW=['일','월','화','수','목','금','토'];
-const S={user:null,me:null,staff:[],logs:[],nreads:[],notices:[],got:false,noticeErr:false,nopen:null,pres:{},presErr:false,cap:null,toast:'',install:null,view:'login',date:ymd(new Date()),id:null,q:'',rows:[],loaded:false,dbOk:null,stale:false,form:null,err:''};
+const S={user:null,me:null,staff:[],logs:[],nreads:[],notices:[],got:false,ngot:false,lgot:false,noticeErr:false,nopen:null,pres:{},presErr:false,cap:null,toast:'',install:null,view:'login',date:ymd(new Date()),id:null,q:'',rows:[],loaded:false,dbOk:null,stale:false,form:null,err:''};
 let fb=null, unsubR=null, unsubS=null, unsubMe=null, unsubL=null, unsubP=null, unsubN=null, beatT=null;
 
 function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -788,11 +795,12 @@ function pending(){
    el('button',{class:'btn',style:'width:100%',onclick:()=>fb.signOut()},'로그아웃'))];
 }
 function staff(){
+ logsOn();
  const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('home'))},'←'),el('h1',null,'사용자 관리'))];
  const lab={pending:'승인 대기',active:'사용 중',out:'중지'};
  // 운영자가 맨 위, 나머지는 가입(신청)한 순서
  const rows=S.staff.slice().sort((a,b)=>(a.role==='owner'?0:1)-(b.role==='owner'?0:1)||String(a.createdAt||'9').localeCompare(String(b.createdAt||'9'))||a.name.localeCompare(b.name));
- if(!rows.length)v.push(el('div',{class:'card'},el('div',{class:'empty'},'등록된 사용자가 없습니다')));
+ if(!rows.length)v.push(el('div',{class:'card'},el('div',{class:'empty'},'불러오는 중…')));
  const sb='padding:8px 12px;font-size:14px';
  if(S.presErr)v.push(el('div',{class:'note'},'"접속 중" 표시는 아직 꺼져 있습니다. Firebase 콘솔 > Firestore > 규칙에 새 규칙(presence)을 게시하면 켜집니다. 마지막 접속 시각과 접속 기록은 지금도 보입니다.'));
  rows.forEach(m=>{const sn=seenOf(m.id);
@@ -888,10 +896,11 @@ async function logAct(action,id,r,before){
   await fb.add('logs',{at:new Date().toISOString(),uid:S.user.uid,name:S.me.name,action,resvId:id,summary:sumOf(r),changes:ch})}catch(e){}
 }
 function logs(){
+ logsOn();
  const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('home'))},'←'),el('h1',null,'작업 기록'))];
  const rows=S.logs.filter(l=>l.action!=='접속'&&l.action!=='공지읽음').sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,300);
  const col={'등록':'#0a6b35','수정':'#1257b8','삭제':'#c81e1e','상태변경':'#5b21b6'};
- if(!rows.length)v.push(el('div',{class:'card empty'},'최근 60일 기록이 없습니다'));
+ if(!rows.length)v.push(S.lgot?el('div',{class:'card empty'},'최근 60일 기록이 없습니다'):el('div',{class:'card',role:'status','aria-label':'불러오는 중'},[1,2,3].map(()=>el('div',{class:'skl'},el('div',{class:'skr'},skBox(56,20),skBox(70,20)),skBox('78%',17)))));
  rows.forEach(l=>{const d=new Date(l.at);const when=isNaN(d)?'':(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
   const b=el('span',{class:'badge'},l.action);b.style.color='#fff';b.style.background=col[l.action]||'#333d4b';
   v.push(el('div',{class:'card',style:'padding:14px 16px;margin-bottom:8px'},el('div',{style:'display:flex;gap:8px;align-items:center;flex-wrap:wrap'},b,el('b',null,l.name||'?'),el('span',{style:'color:var(--sub);font-size:14px'},when)),
@@ -919,7 +928,12 @@ function capPrompt(pf){const t=new Date();return `자동차 정비·타이어 �
 - quote: 견적·총금액이 적혀 있으면 숫자만(원). 없으면 빈 문자열.
 - memo: 요청사항 등 그 밖에 예약에 필요한 내용을 " / "로 이어서.
 - 사진에 없는 값은 빈 문자열로 두고 절대 추측하지 마세요. 예약이 하나도 없으면 items를 빈 배열로.`}
-function shrink(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const m=2200,r=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res({b64:c.toDataURL('image/jpeg',.85).split(',')[1],type:'image/jpeg'})};img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};img.src=u})}
+/* 사진 줄이기: 크기(긴 변 2200px)는 그대로 두고 압축만 조금 더 한다(용량 약 1/3 감소, 읽는 정확도는 그대로인 것을 확인). 여러 장은 두 장씩 함께 */
+function shrink(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);const bad=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};
+ img.onload=()=>{const m=2200,r=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  c.toBlob(b=>{c.width=c.height=0;if(!b)return rej(new Error('img'));const f=new FileReader();f.onload=()=>res({b64:String(f.result).split(',')[1],type:'image/jpeg'});f.onerror=()=>rej(new Error('img'));f.readAsDataURL(b)},'image/jpeg',.75)};img.onerror=bad;img.src=u})}
+async function shrinkAll(files){const out=[];for(let i=0;i<files.length;i+=2)out.push(...await Promise.all(files.slice(i,i+2).map(shrink)));return out}
+const warmAI=()=>{if(fb&&fb.warmAI)fb.warmAI()};
 // 같은 예약인지: 같은 날짜에 차량번호가 같거나, 차량번호가 없으면 연락처+시간 또는 시간+작업내용이 같을 때
 const normNo=x=>String(x||'').replace(/[\s-]/g,'');
 function sameResv(r,list){return list.some(o=>o!==r&&o.status!=='cancel'&&o.date===r.date&&((normNo(r.carNo)&&normNo(o.carNo)===normNo(r.carNo))||(!normNo(r.carNo)&&((normNo(r.phone)&&normNo(o.phone)===normNo(r.phone)&&(o.time||'')===(r.time||''))||((o.time||'')===(r.time||'')&&(o.work||'')===(r.work||''))))))}
@@ -929,11 +943,11 @@ const FILL={name:'예약자',phone:'연락처',carModel:'차종',time:'시간',m
 function fillFrom(o,r){const u={};for(const k in FILL){const ov=String(o[k]??'').trim(),nv=String(r[k]??'').trim();const lack=!ov||((k==='name'||k==='phone')&&/\*/.test(ov));if(lack&&nv&&!/\*/.test(nv)&&nv!==ov)u[k]=k==='quote'?Number(nv):nv}return u}
 function markMerge(r,list){r.merge=null;if(!r.dup)return;const o=findSame(r,list||[]);if(!o||!o.id)return;const u=fillFrom(o,r);if(Object.keys(u).length){r.merge={id:o.id,o,upd:u};r.mergeOn=true}}
 // 날짜별로 서버에 저장된 예약을 직접 읽어 온다(실패하면 화면에 떠 있는 목록으로 대신)
-async function existingFor(dates){const out={};for(const d of [...new Set(dates)]){try{out[d]=await fb.listWhere('reservations','date',d)}catch(e){out[d]=S.rows.filter(o=>o.date===d)}}return out}
+async function existingFor(dates){const out={};await Promise.all([...new Set(dates)].map(async d=>{try{out[d]=await fb.listWhere('reservations','date',d)}catch(e){out[d]=S.rows.filter(o=>o.date===d)}}));return out}
 async function capRead(files){
  const C=S.cap;if(!files.length||C.busy)return;if(files.length>6){C.err='한 번에 6장까지 올려 주세요.';render(true);return}
  C.busy=true;C.err='';C.items=null;C.n=files.length;render(true);
- try{const imgs=[];for(const f of files)imgs.push(await shrink(f));
+ try{const imgs=await shrinkAll(files);
   const got=await fb.readCapture(imgs,capPrompt(C.platform),window.TE_AI_MODELS||['gemini-2.5-flash']);
   C.partial=!!got.partial;
   C.items=got.map(x=>{const hasD=/^\d{4}-\d{2}-\d{2}$/.test(x.date||'');const r={noDate:!hasD,date:hasD?x.date:ymd(new Date()),time:/^\d{1,2}:\d{2}$/.test(x.time||'')?x.time.padStart(5,'0'):'',work:String(x.work||'').trim(),carNo:String(x.carNo||'').replace(/\s/g,''),carModel:String(x.carModel||'').trim(),name:String(x.name||'').trim(),phone:String(x.phone||'').trim(),memo:String(x.memo||'').trim(),quote:String(x.quote||'').replace(/[^0-9]/g,'')};
@@ -947,14 +961,17 @@ async function capRead(files){
 }
 async function capSave(){
  const C=S.cap,pick=(C.items||[]).filter(r=>r.on&&!r.dup),mg=(C.items||[]).filter(r=>r.dup&&r.merge&&r.mergeOn);if((!pick.length&&!mg.length)||C.busy)return;C.busy=true;render(true);let ok=0,skip=0,fix=0,dateTo=pick.concat(mg).map(r=>r.date).sort()[0];
- for(const r of mg){try{await fb.update('reservations/'+r.merge.id,Object.assign({},r.merge.upd,{updatedBy:S.me.name,updatedAt:new Date().toISOString()}));logAct('수정',r.merge.id,Object.assign({},r.merge.o,r.merge.upd),r.merge.o);fix++;r.mergeOn=false;r.merge=null}catch(e){}}const cnt={};const have=await existingFor(pick.map(r=>r.date));
+ const mgs=mg.map(async r=>{try{await fb.update('reservations/'+r.merge.id,Object.assign({},r.merge.upd,{updatedBy:S.me.name,updatedAt:new Date().toISOString()}));logAct('수정',r.merge.id,Object.assign({},r.merge.o,r.merge.upd),r.merge.o);fix++;r.mergeOn=false;r.merge=null}catch(e){}});const cnt={};const [have]=await Promise.all([existingFor(pick.map(r=>r.date)),...mgs]);const puts=[];
  for(const r of pick){if(sameResv(r,have[r.date]||[])){skip++;continue}const id=fb.newId('reservations');const now=new Date().toISOString();
   const data={date:r.date,time:r.time,platform:C.platform,kind:'resv',name:r.name,phone:r.phone,carNo:r.carNo,carModel:r.carModel,work:r.work,quote:r.quote?Number(r.quote):'',memo:r.memo,parts:'need',status:'open',createdBy:S.me.name,createdAt:now,updatedBy:S.me.name,updatedAt:now,via:'capture'};
-  try{await fb.set('reservations/'+id,data);logAct('등록',id,data,null);ok++;cnt[r.date]=(cnt[r.date]||0)+1;(have[r.date]=have[r.date]||[]).push(data)}catch(e){}}
+  /* 겹침 확인은 차례로, 서버에 올리는 것은 한꺼번에 */
+  (have[r.date]=have[r.date]||[]).push(data);puts.push(fb.set('reservations/'+id,data).then(()=>{logAct('등록',id,data,null);ok++;cnt[r.date]=(cnt[r.date]||0)+1},()=>{}))}
+ await Promise.all(puts);
  if(ok+skip===pick.length){if((ok||fix)&&S.cap===C){C.saved=true;setSv(document.getElementById('csave'),'ok');await wait(SV_OK)}
   C.busy=false;if(S.cap!==C)return;S.cap=null;S.toast=(fix?'이미 등록된 '+fix+'건의 빠진 정보를 채웠습니다 · ':'')+(ok?ok+'건 저장했습니다 · '+Object.keys(cnt).sort().map(d=>Number(d.slice(5,7))+'/'+Number(d.slice(8))+' '+cnt[d]+'건').join(', '):(fix?'':'새로 저장한 건이 없습니다'))+(skip?' · 이미 등록된 '+skip+'건은 건너뜀':'');go('list',{date:dateTo},true)}else{C.busy=false;C.err=(pick.length-ok-skip)+'건을 저장하지 못했습니다. 다시 시도해 주세요.';C.items.forEach(r=>{if(r.on)r.on=false});render(true)}
 }
 function cap(){
+ warmAI();
  const C=S.cap||(S.cap={platform:'phone',busy:false,err:'',items:null,n:0});const pf=C.platform,x=P[pf],today=ymd(new Date());
  const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>{S.cap=null;go('home')})},'←'),el('h1',null,(x.s||x.n)+' 등록'))];
  const inp=el('input',{type:'file',accept:'image/*',multiple:true,style:'display:none',onchange:e=>capRead([...e.target.files])});
@@ -1043,9 +1060,9 @@ async function stkCatLoad(d){if(!d||!d.pv||!d.pn||(STK.cat&&STK.pv===d.pv))retur
   const c={pv:d.pv,rows,alias};stkCatSet(c);try{localStorage.setItem('te_price',JSON.stringify(c))}catch(e){}}catch(e){}}
 async function stkLoad(force){if(!fb||STK.busy)return;if(!force&&STK.d&&Date.now()-STK.at<120000)return;
  STK.busy=true;STK.err='';if(S.view==='stock')render(true);
- try{const d=await fb.get('stock/now');STK.d=d;STK.rows=d?stkParse(d):[];STK.at=Date.now();
-  try{stkParts(await fb.get('stock/parts'))}catch(e){}
-  stkInboxOn();
+ try{const pp=fb.get('stock/parts').catch(()=>undefined);stkInboxOn();
+  const d=await fb.get('stock/now');STK.d=d;STK.rows=d?stkParse(d):[];STK.at=Date.now();
+  const p=await pp;if(p!==undefined)stkParts(p);
   if(d){stkJoin();await stkCatLoad(d)}}catch(e){STK.err=(e&&e.code)||'오류'}
  STK.busy=false;if(S.view==='stock'||S.view==='home')render(S.view==='stock')}
 function stkTotal(){return STK.rows.reduce((a,r)=>a+r.n,0)}
@@ -1081,8 +1098,8 @@ function stkNoInbox(){ask('입고 연결 준비 중','재고현황 시트가 앱
 let stkInQty=0; /* 방금 등록에 성공한 수량 합계 */
 async function stkInSave(list,date,memo){ /* list: [{type,code,qty}] */
  let ok=0;stkInQty=0;const at=new Date().toISOString();
- for(const x of list){const id=fb.newId('inbox');try{await fb.set('inbox/'+STK.tok+'/items/'+id,Object.assign({at,date,type:x.type,code:String(x.code).slice(0,40),qty:Math.round(Number(x.qty)),memo:String(memo||'').slice(0,80),uid:S.user.uid},x.extra||{}));ok++;stkInQty+=Math.round(Number(x.qty))||0;
-   fb.add('logs',{at,uid:S.user.uid,name:S.me.name,action:x.type==='타이어'?'타이어입고':'부품입고',resvId:'',summary:x.type+' '+x.code+' '+x.qty+(x.type==='타이어'?'본':'개')+(memo?' · '+memo:''),changes:[]}).catch(()=>{})}catch(e){}}
+ await Promise.all(list.map(async x=>{const id=fb.newId('inbox');try{await fb.set('inbox/'+STK.tok+'/items/'+id,Object.assign({at,date,type:x.type,code:String(x.code).slice(0,40),qty:Math.round(Number(x.qty)),memo:String(memo||'').slice(0,80),uid:S.user.uid},x.extra||{}));ok++;stkInQty+=Math.round(Number(x.qty))||0;
+   fb.add('logs',{at,uid:S.user.uid,name:S.me.name,action:x.type==='타이어'?'타이어입고':'부품입고',resvId:'',summary:x.type+' '+x.code+' '+x.qty+(x.type==='타이어'?'본':'개')+(memo?' · '+memo:''),changes:[]}).catch(()=>{})}catch(e){}}));
  return ok}
 function stkInSheet(type,code){
  if(!STK.tok)return stkNoInbox();
@@ -1111,7 +1128,7 @@ async function stkInPhoto(files){
  const frame=(...k)=>m.replaceChildren(el('div',{class:'dim'},el('div',{class:'sheet',role:'dialog','aria-modal':'true'},el('h3',null,'명세서 사진으로 입고'),...k)));
  if(files.length>4){frame(el('p',null,'한 번에 4장까지 올려 주세요.'),el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('span')));return}
  frame(el('p',null,'사진 '+files.length+'장을 읽는 중입니다… (10~30초)'));
- let got=[];try{const imgs=[];for(const f of files)imgs.push(await shrink(f));got=await fb.readParts(imgs,STK_PP,window.TE_AI_MODELS||['gemini-2.5-flash'])}
+ let got=[];try{const imgs=await shrinkAll(files);got=await fb.readParts(imgs,STK_PP,window.TE_AI_MODELS||['gemini-2.5-flash'])}
  catch(e){frame(el('p',null,stkReadErr(e)),el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('span')));return}
  const rows=got.map(x=>{const type=/패드/.test(x.kind||'')?'패드':'배터리',raw=String(x.code||'').trim();return {type,raw,code:stkMatch(type,raw),qty:String(x.qty||'').replace(/\D/g,'')||'1',on:true}}).filter(r=>r.raw);
  if(!rows.length){frame(el('p',null,'사진에서 배터리·패드 품목을 찾지 못했습니다.'),el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('span')));return}
@@ -1147,7 +1164,7 @@ async function stkInPhotoTire(files){
  const bye=t=>frame(el('p',null,t),el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('span')));
  if(files.length>4)return bye('한 번에 4장까지 올려 주세요.');
  frame(el('p',null,'사진 '+files.length+'장을 읽는 중입니다… (10~30초)'));
- let got=[];try{const imgs=[];for(const f of files)imgs.push(await shrink(f));got=await fb.readCapture(imgs,STK_TP,window.TE_AI_MODELS||['gemini-2.5-flash'],['brand','size','pattern','qty','note'])}
+ let got=[];try{const imgs=await shrinkAll(files);got=await fb.readCapture(imgs,STK_TP,window.TE_AI_MODELS||['gemini-2.5-flash'],['brand','size','pattern','qty','note'])}
  catch(e){return bye(stkReadErr(e))}
  const ETC='__etc__';
  const rows=got.map(x=>{const z=stkSize(x.size||''), brand=String(x.brand||'').replace(/타이어$/,'').trim()||'넥센', raw=String(x.pattern||'').trim(), note=String(x.note||'').trim();
@@ -1188,7 +1205,7 @@ function stkInBar(type){
   mine.map(x=>{const done=STK.seen.has(x.id), can=!done&&(x.uid===S.user.uid||(S.me&&S.me.role==='owner'));
    return el('div',{class:'inli'},el('span',null,fmt(x)),el('b',null,x.code),el('span',null,x.qty+u),el('i',{class:done?'ok':'wt'},done?'반영됨':'대기'),
     can?el('button',{'aria-label':x.code+' 입고 취소',onclick:()=>ask('입고 취소',x.code+' '+x.qty+u+' 입고 등록을 취소할까요?','취소하기',()=>fb.del('inbox/'+STK.tok+'/items/'+x.id).catch(()=>ask('취소하지 못했습니다','이미 재고표에 반영됐을 수 있습니다. 재고현황 시트에서 고쳐 주세요.',null)))},'취소'):el('span'))})):null;
- return [el('div',{class:'inbar'},fi,el('button',{class:'btn',onclick:()=>{if(!STK.tok)return stkNoInbox();fi.click()}},'명세서 사진으로 입고'),el('small',null,type==='타이어'?'넥센 송장·거래명세서를 찍으면 규격·수량을 읽어 입고에 넣습니다':type==='배터리'?'품목의 “입고”를 누르면 한 건씩 등록':'줄을 누르면 한 건씩 입고 등록')),det].filter(Boolean)}
+ return [el('div',{class:'inbar'},fi,el('button',{class:'btn',onclick:()=>{if(!STK.tok)return stkNoInbox();warmAI();fi.click()}},'명세서 사진으로 입고'),el('small',null,type==='타이어'?'넥센 송장·거래명세서를 찍으면 규격·수량을 읽어 입고에 넣습니다':type==='배터리'?'품목의 “입고”를 누르면 한 건씩 등록':'줄을 누르면 한 건씩 입고 등록')),det].filter(Boolean)}
 /* 배터리: 사이즈 · 판매단가 · 재고 수량 · 매입가 */
 function stkBatt(){
  const box=el('div');
@@ -1511,7 +1528,7 @@ window.addEventListener('popstate',e=>{const st=e.state||{};NAV.depth=Math.max(0
  if(v!=='form')S.form=null;
  render(true);window.scrollTo(0,0)});
 function fail(m){S.err=m;render(true)}
-function stopAll(){S.meLoaded=false;clearInterval(beatT);beatT=null;[unsubR,unsubS,unsubMe,unsubL,unsubP,unsubN].forEach(u=>u&&u());unsubR=unsubS=unsubMe=unsubL=unsubP=unsubN=null;S.notices=[];S.pres={};S.rows=[];S.got=false;S.stale=false;S.dbOk=null;S.staff=[];S.logs=[];S.me=null;S.loaded=false;if(STK.unIn){STK.unIn();STK.unIn=null}Object.assign(STK,{d:null,rows:[],err:'',busy:false,at:0,tok:'',inbox:[]})}
+function stopAll(){S.meLoaded=false;clearInterval(beatT);beatT=null;[unsubR,unsubS,unsubMe,unsubL,unsubP,unsubN].forEach(u=>u&&u());unsubR=unsubS=unsubMe=unsubL=unsubP=unsubN=null;S.notices=[];S.pres={};S.rows=[];S.got=S.ngot=S.lgot=false;S.stale=false;S.dbOk=null;S.staff=[];S.logs=[];S.me=null;S.loaded=false;if(STK.unIn){STK.unIn();STK.unIn=null}Object.assign(STK,{d:null,rows:[],err:'',busy:false,at:0,tok:'',inbox:[]})}
 // 지난 기록 자동 정리 — 월간 집계를 위해 지난 6개월(달 단위)은 그대로 두고, 그보다 오래된 달의 기록부터 지운다. 운영자 기기에서 하루 한 번
 const ymOf=d=>String(d).slice(0,7);
 function ymAdd(ym,n){const [y,m]=ym.split('-').map(Number);const d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
@@ -1612,7 +1629,7 @@ function newRows(){if(!S.user||!S.me||!UST.ok)return [];const since=ustGet('seen
 // 신규 등록 세부내용으로 이동 = 확인한 것으로 처리(다시 띄우지 않음)
 function openNew(){const nw=newRows();if(nw.length){S.newIds=nw.map(r=>r.id);ustSet('seen',String(nw[0].createdAt))}UST.snooze=null;document.getElementById('modal').replaceChildren();go('new')}
 function checkPopups(){
- if(!S.user||!S.me||S.me.status!=='active'||!S.loaded||S.stale||S.dbOk===false||!UST.ok)return;
+ if(!S.user||!S.me||S.me.status!=='active'||!S.loaded||S.stale||S.dbOk===false||!UST.ok||!S.ngot)return;
  if(!['home','list','inq','new'].includes(S.view))return;
  const m=document.getElementById('modal');if(m.children.length)return;
  const today=ymd(new Date());
@@ -1751,7 +1768,7 @@ function notice(){
  const own=S.me&&S.me.role==='owner', rows=noticeRows();
  const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('home'))},'←'),el('h1',null,'공지사항'),own?el('button',{class:'nadd',onclick:()=>noticeForm(null)},'+ 공지 등록'):null)];
  if(S.noticeErr&&own)v.push(el('div',{class:'note'},'공지 저장소가 아직 열리지 않았습니다(Firebase 규칙 게시 전). 게시 전에는 등록한 공지가 저장되지 않고, 기본 공지만 보입니다.'));
- if(!rows.length)v.push(el('div',{class:'card empty'},'등록된 공지가 없습니다'));
+ if(!rows.length)v.push(el('div',{class:'card empty'},S.ngot?'등록된 공지가 없습니다':'불러오는 중…'));
  const d6=iso=>{const d=new Date(iso);return isNaN(d)?'':String(d.getFullYear()).slice(2)+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')};
  const unread=new Set(noticeUnread().map(n=>n.id));
  rows.forEach(n=>{const open=S.nopen===n.id;
@@ -1775,14 +1792,26 @@ async function seedNotice(){if(seedNotice.done||!S.me||S.me.role!=='owner'||S.no
 async function upgradeNotice(){if(upgradeNotice.done||!S.me||S.me.role!=='owner'||S.noticeErr)return;
  const n=(S.notices||[]).find(x=>x.id!=='_meta'&&!x.updatedAt&&(x.title===NOTICE1.title||x.title==='마이클 고객응대')&&(x.seedV||1)<NOTICE1.v);if(!n)return;upgradeNotice.done=true;
  try{await fb.update('notices/'+n.id,{title:NOTICE1.title,body:NOTICE1.body,seedV:NOTICE1.v})}catch(e){upgradeNotice.done=false}}
+/* 예약을 가장 먼저 받고, 공지(사진 포함)·재고·사용자·작업기록은 예약이 온 뒤에 받는다. 느린 인터넷에서 큰 자료가 예약 앞을 막지 않게 한다 */
 function startData(){
- if(unsubR)return;startPresence();ustLoad();stkLoad();
- unsubN=fb.listenCol('notices',rows=>{S.notices=rows;S.noticeErr=false;if(rows.some(n=>n.id==='_meta'))upgradeNotice();else seedNotice();if(S.view==='notice'||S.view==='home')render()},()=>{S.noticeErr=true;if(S.view==='notice')render()});
+ if(unsubR)return;const u=S.user;let went=false;
+ const rest=()=>{if(went||S.user!==u||!S.me||S.me.status!=='active')return;went=true;clearTimeout(wait4);
+  startPresence();
+  if(S.me.role==='owner'&&!unsubS){unsubS=fb.listenCol('staff',rows=>{S.staff=rows;render()},()=>{});
+   unsubP=fb.listenCol('presence',rows=>{S.pres={};rows.forEach(r=>S.pres[r.id]=r);S.presErr=false;if(S.view==='staff')render()},()=>{S.presErr=true;if(S.view==='staff')render()})}
+  unsubN=fb.listenCol('notices',rows=>{S.notices=rows;S.noticeErr=false;S.ngot=true;if(rows.some(n=>n.id==='_meta'))upgradeNotice();else seedNotice();if(S.view==='notice'||S.view==='home')render();checkPopups()},()=>{S.noticeErr=true;S.ngot=true;if(S.view==='notice')render();checkPopups()});
+  stkLoad();setTimeout(()=>{if(S.user===u)logsOn(true)},4000)};
+ const wait4=setTimeout(rest,4000);
  const timer=setTimeout(()=>{if(!S.loaded){S.stale=true;S.loaded=true;render()}},10000);
- unsubR=fb.listenFrom('reservations','date',addDays(ymd(new Date()),-60),rows=>{clearTimeout(timer);S.rows=rows;S.got=true;chgScan();S.loaded=true;S.stale=false;S.dbOk=true;render();prune();checkPopups()},()=>{clearTimeout(timer);S.dbOk=false;S.loaded=true;render()});
- if(S.me.role==='owner'&&!unsubS){unsubS=fb.listenCol('staff',rows=>{S.staff=rows;render()},()=>{});unsubL=fb.listenFrom('logs','at',new Date(Date.now()-60*864e5).toISOString(),rows=>{S.logs=rows;if(S.view==='logs'||S.view==='staff')render()},()=>{});
-  unsubP=fb.listenCol('presence',rows=>{S.pres={};rows.forEach(r=>S.pres[r.id]=r);S.presErr=false;if(S.view==='staff')render()},()=>{S.presErr=true;if(S.view==='staff')render()})}
+ unsubR=fb.listenFrom('reservations','date',addDays(ymd(new Date()),-60),rows=>{clearTimeout(timer);S.rows=rows;S.got=true;chgScan();S.loaded=true;S.stale=false;S.dbOk=true;render();rest();prune();checkPopups()},()=>{clearTimeout(timer);S.dbOk=false;S.loaded=true;render();rest()});
+ ustLoad();
 }
+/* 작업기록(운영자, 60일치라 가장 크다): 나머지가 다 온 뒤에 받는다(all). 그 전에 작업기록·사용자관리 화면을 열면 최근 3일치를 먼저 보여 주고 이어서 60일치로 채운다 */
+function logsOn(all){if(unsubL||!fb||!S.me||S.me.role!=='owner')return;let few=null,full=null;
+ const on=(d,cb)=>fb.listenFrom('logs','at',new Date(Date.now()-d*864e5).toISOString(),rows=>{cb();S.logs=rows;S.lgot=true;if(S.view==='logs'||S.view==='staff')render()},()=>{S.lgot=true});
+ const goFull=()=>{if(!full)full=on(60,()=>{if(few){few();few=null}})};
+ unsubL=()=>{if(few)few();if(full)full();few=full=null};
+ if(all)goFull();else few=on(3,goFull)}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.install=e;if(S.view==='home')render()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{
