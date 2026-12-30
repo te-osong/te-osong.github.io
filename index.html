@@ -53,7 +53,7 @@ button{cursor:pointer;border:0;background:none}
 .hmsg{margin:8px 20px 0;font-size:14px;font-weight:600;color:var(--sub)}.hmsg:empty{display:none}
 /* 저장 버튼: 누름 → 저장 중(도는 원) → 저장됨(체크) */
 .sv{transition:transform .12s,background-color .2s,border-color .2s}.sv:active{transform:scale(.97)}
-.sv.busy,.sv.ok{color:#fff;opacity:1;display:flex;align-items:center;justify-content:center;gap:8px}.sv.busy{background:#5d6774;border-color:#5d6774}.sv.ok{background:#0a6b35;border-color:#0a6b35}
+.btn.sv.busy,.btn.sv.ok{color:#fff;opacity:1;display:flex;align-items:center;justify-content:center;gap:8px}.btn.sv.busy{background:#5d6774;border-color:#5d6774}.btn.sv.ok{background:#0a6b35;border-color:#0a6b35}
 .sv i{flex:none;width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;animation:svspin .8s linear infinite}
 .sv svg{flex:none;width:20px;height:20px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.sv path{stroke-dasharray:24;animation:svdraw .3s ease-out both}
 @keyframes svspin{to{transform:rotate(360deg)}}@keyframes svdraw{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
