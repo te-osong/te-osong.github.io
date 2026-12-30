@@ -109,7 +109,8 @@ button{cursor:pointer;border:0;background:none}
 .sgb{display:block;height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin:12px 0 0}.sgb i{display:block;height:100%;border-radius:7px;background:var(--brand)}.sgb.ok i{background:var(--up)}
 .sgy{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;margin-top:12px}.sgy>span{font-size:15px;font-weight:700}.sgy b{display:block;font-size:15px;font-weight:800}.sgy i{display:block;height:14px;min-width:4px;border-radius:0 4px 4px 0;background:var(--brand);margin-top:3px}.sgy i.p{background:var(--sgp)}
 .sgc p.up,.sgc p.dn{font-weight:800}.sgc p.up{color:var(--up)}.sgc p.dn{color:var(--danger)}
-@media (max-width:359px){.sgn{font-size:31px}.sgs text{font-size:13px}.sgs .t.v{font-size:16px}.sgs .t.d,.sgs .t.w{font-size:14px}}
+.btn.sgf{display:block;width:calc(100% - 32px);margin:0 16px}
+@media (max-width:359px){.btn.sgf{width:calc(100% - 20px);margin:0 10px}.sgn{font-size:31px}.sgs text{font-size:13px}.sgs .t.v{font-size:16px}.sgs .t.d,.sgs .t.w{font-size:14px}}
 .ssub{font-size:13.5px;color:var(--sub);padding-bottom:8px;border-bottom:1px solid var(--line)}.sbox .ssub:last-child{border-bottom:0}
 .rc2.cancel .tm,.rc2.cancel .l2{text-decoration:line-through;opacity:.55}
 .okb{flex:none;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);font-weight:800;font-size:14px;white-space:nowrap}
@@ -870,13 +871,40 @@ async function salesSheet(){
    자료는 이 화면을 열 때 meta/sales 한 장만 받는다(매출요약과 같은 문서, 볼 수 있는 사람도 같다).
    서버에는 오늘 값(day)과 이번 달 누적(cum)만 있고 지난 날은 남지 않는다. 그래서 매출요약·그래프를 연 날의 값을 이 기기에 9일만 적어 두고,
    지난 날의 하루 합계는 '다음 날 아침까지의 누적(cum-day) - 그날 아침까지의 누적'으로 구한다. 하루라도 건너뛰어 나눌 수 없는 날은 비워 둔다.
-   시트가 아래 칸을 함께 보내 주면 그 값을 먼저 쓴다: days {'2026-12-30':금액,…} 지난 날 하루 합계, lyTot 작년 같은 날짜까지의 누적 */
+   운영자가 붙여 넣은 마감자료(notices/_meta 의 days·mon)가 있으면 그 값을 쓰고,
+   시트가 아래 칸을 함께 보내 주면 그 값을 가장 먼저 쓴다: days {'2026-12-30':금액,…} 지난 날 하루 합계, lyTot 작년 같은 날짜까지의 누적, mon {'2026-01':금액,…} 한 달 합계 */
 /* 월 목표: 운영자가 이 화면에서 정하고 notices/_meta 의 goal(원)·goalFrom('2027-01')에 둔다. 지금 규칙 그대로 운영자만 쓰고 승인된 사용자는 읽는다.
    이 코드는 누구나 볼 수 있는 곳에 올라가므로 목표 금액을 코드에 적지 않는다 */
 const SG={d:null,busy:false,err:''}, SG_END='20:30';
 const sgKey=()=>'te_sales_'+(S.user?S.user.uid:'');
 const sgRead=()=>{try{return JSON.parse(lsG(sgKey()))||{}}catch(e){return {}}};
-const sgGoal=()=>{const m=(S.notices||[]).find(n=>n.id==='_meta')||{};return isN(m.goal)&&m.goal>0&&/^\d{4}-\d\d$/.test(m.goalFrom||'')?{n:m.goal,from:m.goalFrom}:null};
+const sgMeta=()=>(S.notices||[]).find(n=>n.id==='_meta')||{}, sgMap=x=>x&&typeof x==='object'?x:{};
+const sgGoal=()=>{const m=sgMeta();return isN(m.goal)&&m.goal>0&&/^\d{4}-\d\d$/.test(m.goalFrom||'')?{n:m.goal,from:m.goalFrom}:null};
+/* 마감자료 붙여 넣기(운영자): 한 줄에 하나씩. '2026-01-05 금액' 그날 매출, '2026-01 금액' 그달 한 달 합계(작년 비교), '목표 2026-01 금액' 그달부터의 월 목표.
+   같은 곳의 days·mon 칸에 더해 두면 모든 휴대폰에 보인다. 금액은 코드에 적지 않고 붙여 넣은 글로만 받는다 */
+function sgParse(txt){const out={days:{},mon:{},goal:null,bad:[]},today=ymd(new Date());
+ String(txt||'').split(/\n/).map(x=>x.trim()).filter(Boolean).forEach(l=>{
+  const m=/^(목표\s*)?(20\d\d)-(\d\d)(?:-(\d\d))?[\s:]+([\d,]+)\s*원?$/.exec(l), n=m?Number(m[5].replace(/,/g,'')):0;
+  if(!m||!(n>0&&n<1e10)||Number(m[3])<1||Number(m[3])>12)return out.bad.push(l);
+  const ym=m[2]+'-'+m[3];
+  if(m[1])return m[4]?out.bad.push(l):(out.goal={goal:n,goalFrom:ym});
+  if(!m[4])return ym<today.slice(0,7)?(out.mon[ym]=n):out.bad.push(l);
+  const k=ym+'-'+m[4];if(addDays(k,0)!==k||k>=today)return out.bad.push(l);out.days[k]=n});
+ return out}
+function sgPaste(){
+ const m=document.getElementById('modal'),close=()=>m.replaceChildren(),ta=el('textarea',{rows:'7',style:'width:100%','aria-label':'마감자료',autocomplete:'off'}),info=el('p',{role:'status',style:'margin:8px 0 0;font-size:14px;word-break:keep-all;overflow-wrap:anywhere'}),okb=el('button',{class:'btn pri sv',disabled:true,onclick:()=>save()},'저장');
+ let r=null,busy=false;
+ const look=()=>{r=sgParse(ta.value);const dn=Object.keys(r.days).length,mn=Object.keys(r.mon).length,n=dn+mn+(r.goal?1:0);
+  info.className=r.bad.length?'err':'';okb.disabled=!n||r.bad.length>0;
+  info.textContent=r.bad.length?'읽지 못한 줄이 있습니다: '+r.bad.slice(0,2).join(' / '):n?'읽은 내용: '+[dn?'하루 매출 '+dn+'일':'',mn?'한 달 매출 '+mn+'달':'',r.goal?'월 목표 '+sgWon(r.goal.goal)+'('+ymName(r.goal.goalFrom)+'부터)':''].filter(Boolean).join(', '):''};
+ ta.addEventListener('input',look);
+ const save=async()=>{if(busy||!r||r.bad.length)return;busy=true;ta.readOnly=true;setSv(okb,'busy');
+  try{const o=sgMeta(),u={},cut=addDays(ymd(new Date()),-40);
+   if(Object.keys(r.days).length){u.days=Object.assign({},sgMap(o.days),r.days);Object.keys(u.days).forEach(k=>{if(k<cut)delete u.days[k]})}
+   if(Object.keys(r.mon).length)u.mon=Object.assign({},sgMap(o.mon),r.mon);
+   Object.assign(u,r.goal||{});await fb.update('notices/_meta',u);setSv(okb,'ok');await wait(SV_OK);if(okb.isConnected){close();render(true)}}
+  catch(e){setSv(okb,'');info.className='err';info.textContent='저장하지 못했습니다. 잠시 후 다시 시도하세요.'}busy=false;ta.readOnly=false};
+ m.replaceChildren(el('div',{class:'dim',onclick:e=>{if(e.target.classList.contains('dim')&&!busy)close()}},el('div',{class:'sheet',role:'dialog','aria-modal':'true'},el('h3',null,'마감자료 넣기'),el('p',{style:'word-break:keep-all;margin-bottom:10px'},'받은 글을 그대로 붙여 넣어 주세요. 직원 화면에도 보입니다.'),el('div',{class:'f',style:'margin:0'},ta),info,el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),okb))));look()}
 const ymName=ym=>ym.slice(0,4)+'년 '+Number(ym.slice(5))+'월';
 function sgGoalForm(){const g=sgGoal(),now=ymOf(ymd(new Date()));
  editSheet('월 목표 정하기','한 번 정하면 다음 달에도 이어지고, 직원 화면에도 보입니다.',[{label:'언제부터',type:'month',value:g?g.from:now.slice(5)==='12'?ymAdd(now,1):now},{label:'한 달 목표 (만 원)',type:'number',value:g?String(Math.round(g.n/10000)):''}],'저장',async v=>{
@@ -893,7 +921,7 @@ function sgNote(d){
  if(o&&o.at>at)return;
  st[d.date]={v:d.day,b,at,x:o&&(o.x||o.b!==b)?1:0}; /* x: 같은 날 안에 지난 누적이 바뀜(지난 기록을 고침) → 빼기로 구하지 않는다 */
  const from=addDays(d.date,-8);Object.keys(st).forEach(k=>{if(k<from)delete st[k]});lsS(sgKey(),JSON.stringify(st))}
-function sgDays(d,today){const st=sgRead(),sv=d.days&&typeof d.days==='object'?d.days:{};
+function sgDays(d,today){const st=sgRead(),sv=Object.assign({},sgMap(sgMeta().days),sgMap(d.days));
  return Array.from({length:7},(_,i)=>{const k=addDays(today,i-6);let v=null;
   if(k===today)v=d.date===today&&isN(d.day)?d.day:null;
   else if(isN(sv[k]))v=sv[k];
@@ -945,10 +973,18 @@ function sales(){
    :el('p',null,go1?ymName(go1.from)+'부터 목표 '+sgWon(go1.n)+'입니다.':'목표를 정해 주세요. 정해지면 얼마나 왔는지 막대로 나옵니다.'),
   S.ngot&&!S.noticeErr&&S.me&&S.me.role==='owner'?el('button',{class:'btn',style:'width:100%;margin-top:14px',onclick:sgGoalForm},go1?'목표 바꾸기':'목표 정하기'):null));
  const ly=isN(d.lyTot)&&d.lyTot>0?d.lyTot:null, df=ly&&tot!=null?tot-ly:0, m2=ly&&tot!=null?Math.max(ly,tot):1, bar=(nm,v,c)=>[el('span',null,nm),el('div',null,el('b',null,sgWon(v)),el('i',{class:c,style:'width:'+Math.max(0,v/m2*100).toFixed(1)+'%'}))];
- out.push(card(el('h2',null,'작년 '+mo+'월 '+dd+'일까지와 비교'),
+ /* 작년 같은 날짜까지의 합계가 없으면 한 달 합계와 견준다. 아직 덜 지난 달을 '적다'고 하지 않고 남은 금액만 보인다 */
+ const lm=ly?null:Object.assign({},sgMap(sgMeta().mon),sgMap(d.mon))[(Number(ym.slice(0,4))-1)+ym.slice(4)], full=isN(lm)&&lm>0?lm:null, dm=full&&tot!=null?tot-full:0, mm=full&&tot!=null?Math.max(full,tot):1;
+ const two=(a,b)=>el('span',null,a,el('small',{style:'display:block;font-weight:600;color:var(--sub)'},b)), bar2=(nm,v,c)=>[nm,el('div',null,el('b',null,sgWon(v)),el('i',{class:c,style:'width:'+Math.max(0,v/mm*100).toFixed(1)+'%'}))];
+ if(full)out.push(card(el('h2',null,'작년 '+mo+'월 한 달과 비교'),
+  tot==null?el('p',null,'올해 자료가 아직 없습니다.')
+  :[dm>=5000?el('p',{class:'up'},'▲ '+sgWon(dm)+' ('+Math.round(dm/full*100)+'%) 많습니다'):el('p',{style:'color:var(--ink);font-weight:800'},dm>-5000?'작년 한 달과 같습니다':'작년 한 달까지 '+sgWon(-dm)+' 남음'),
+    el('div',{class:'sgy'},...bar2(two('올해',dd+'일까지'),tot,''),...bar2(two('작년','한 달'),full,'p'))]));
+ else out.push(card(el('h2',null,'작년 '+mo+'월 '+dd+'일까지와 비교'),
   ly&&tot!=null?[Math.abs(df)<5000?el('p',{style:'color:var(--ink);font-weight:800'},'작년과 같습니다'):el('p',{class:df>0?'up':'dn'},(df>0?'▲ ':'▼ ')+sgWon(Math.abs(df))+' ('+Math.round(Math.abs(df)/ly*100)+'%) '+(df>0?'많습니다':'적습니다')),
     el('div',{class:'sgy'},...bar('올해',tot,''),...bar('작년',ly,'p'))]
    :el('p',null,ly?'올해 자료가 아직 없습니다.':'작년 자료가 아직 없습니다.')));
+ if(S.ngot&&!S.noticeErr&&S.me&&S.me.role==='owner')out.push(el('button',{class:'btn sgf',onclick:sgPaste},'마감자료 넣기'));
  return out}
 function askInput(title,body,val,okText,fn){
  const m=document.getElementById('modal');const close=()=>m.replaceChildren();const inp=el('input',{value:val||'',style:'width:100%;margin:4px 0 14px',autocomplete:'off'});
