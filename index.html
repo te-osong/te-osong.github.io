@@ -10,8 +10,8 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--bg:#f2f4f6;--card:#fff;--ink:#191f28;--sub:#6b7684;--line:#e5e8eb;--brand:#d9541a;--brand-ink:#c2410c;--brand-soft:#fdeee4;--warn-bg:#fff4e0;--warn:#b45309;--danger:#c81e1e;--sk1:#e2e6ea;--sk2:#f1f3f5}
-@media (prefers-color-scheme:dark){:root{--bg:#111418;--card:#1c2026;--ink:#f2f4f6;--sub:#a3acb8;--line:#2e343c;--brand:#e8662a;--brand-ink:#ff9a62;--brand-soft:#3a2416;--warn-bg:#3a2c12;--warn:#fbbf24;--danger:#f87171;--sk1:#2a3038;--sk2:#3a424c}}
+:root{--bg:#f2f4f6;--card:#fff;--ink:#191f28;--sub:#6b7684;--line:#e5e8eb;--brand:#d9541a;--brand-ink:#c2410c;--brand-soft:#fdeee4;--warn-bg:#fff4e0;--warn:#b45309;--danger:#c81e1e;--sk1:#e2e6ea;--sk2:#f1f3f5;--gr:#cbd1d8;--phc:#333d4b}
+@media (prefers-color-scheme:dark){:root{--bg:#111418;--card:#1c2026;--ink:#f2f4f6;--sub:#a3acb8;--line:#2e343c;--brand:#e8662a;--brand-ink:#ff9a62;--brand-soft:#3a2416;--warn-bg:#3a2c12;--warn:#fbbf24;--danger:#f87171;--sk1:#2a3038;--sk2:#3a424c;--gr:#454d57;--phc:#9aa7b8}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -78,7 +78,7 @@ button{cursor:pointer;border:0;background:none}
 /* 월간 집계 막대 */
 .mb{display:block;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid var(--line)}.mb .mt{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;font-size:15px;color:var(--ink)}.mb .mn{display:flex;align-items:center;gap:6px}.mb .mn i{flex:none;width:10px;height:10px;border-radius:3px}
 .mb .mr{color:var(--danger);white-space:nowrap}.mb .mr.ok{color:var(--sub)}
-.mbar{display:flex;gap:2px;height:12px;margin:6px 0 4px}.mbar i{border-radius:3px;min-width:3px}.mbar .lf{min-width:9px;background:var(--card);box-shadow:inset 0 0 0 2px var(--danger)}.mbar .gr{background:#cbd1d8}
+.mbar{display:flex;gap:2px;height:12px;margin:6px 0 4px}.mbar i{border-radius:3px;min-width:3px}.mbar .lf{min-width:9px;background:var(--card);box-shadow:inset 0 0 0 2px var(--danger)}.mbar .gr{background:var(--gr)}
 .mb small{display:block;text-align:right;color:var(--sub);font-size:13px;font-weight:600}.mbl{margin:0 0 8px;padding:10px 12px;border-radius:12px;background:var(--bg);color:var(--ink);font-size:14px;font-weight:600;line-height:1.5}.mb+.mbl{margin-top:8px}
 /* 홈 '오늘 일정': 윗줄 시간·배지, 아랫줄 작업내용(잘리지 않고 줄바꿈) */
 .tl{display:block;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--line)}.tl:first-child{border-top:0;padding-top:0}.tl:last-child{padding-bottom:0}
@@ -1553,7 +1553,7 @@ function statsNode(st){
   if(!n)return [el('div',{class:'mb'},kids)];
   box.append(...x.left.slice(0,2).map(r=>el('div',null,Number(r.date.slice(5,7))+'월 '+Number(r.date.slice(8))+'일 '+(r.time||'시간 미정')+' '+workItems(r.work).map(shortItem).join(', '))),n>2?el('div',null,'외 '+(n-2)+'건'):'');
   const b=el('button',{class:'mb',type:'button','aria-expanded':'false',onclick:()=>{box.hidden=!box.hidden;b.setAttribute('aria-expanded',String(!box.hidden))}},kids);return [b,box]};
- return el('div',{class:'sbox'},PK.flatMap(k=>line(k==='phone'?'전화문의·예약':(P[k].s||P[k].n),P[k].c,st.g[k],k==='phone')),el('div',{class:'mrow tot'},el('span',{class:'mn'},'합계'),el('b',null,st.t.all+'건 중 '+st.t.done+'건 완료'),el('small',null,pct(st.t.done,st.t.all)+(st.t.cancel?' · 취소 '+st.t.cancel:''))));
+ return el('div',{class:'sbox'},PK.flatMap(k=>line(k==='phone'?'전화문의·예약':(P[k].s||P[k].n),k==='phone'?'var(--phc)':P[k].c,st.g[k],k==='phone')),el('div',{class:'mrow tot'},el('span',{class:'mn'},'합계'),el('b',null,st.t.all+'건 중 '+st.t.done+'건 완료'),el('small',null,pct(st.t.done,st.t.all)+(st.t.cancel?' · 취소 '+st.t.cancel:''))));
 }
 async function statsSheet(ym,brief){
  const m=document.getElementById('modal'),now=ymOf(ymd(new Date()));ym=ym||ymAdd(now,-1);
