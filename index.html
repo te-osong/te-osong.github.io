@@ -43,7 +43,25 @@ button{cursor:pointer;border:0;background:none}
 .tapv i{font-style:normal;font-size:13px;color:var(--sub)}.tapv.warn{color:var(--warn);border-bottom-color:var(--warn)}
 .callb{font-size:13.5px;font-weight:800;color:#fff;background:#0a6b35;padding:4px 12px;border-radius:999px;text-decoration:none}
 .sgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 16px}
-.sb.cx{background:#6b7684;border-color:#6b7684;color:#fff}.delb{display:block;margin:14px auto 0;padding:8px 16px;font-size:13.5px;font-weight:700;color:#c81e1e;text-decoration:underline}
+.sb.cx{background:#5d6774;border-color:#5d6774;color:#fff}
+/* 꾹 누르기 버튼: 누르는 동안 왼쪽부터 색이 차오르고(.hf), 다 차야 실행된다 */
+.hold{position:relative;overflow:hidden;touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.hold .hf{position:absolute;inset:-1.5px;display:flex;align-items:center;justify-content:center;padding:0 6px;background:var(--hc);color:#fff;pointer-events:none;-webkit-clip-path:inset(0 100% 0 0);clip-path:inset(0 100% 0 0);transition:clip-path .18s linear,-webkit-clip-path .18s linear}
+.hold.on .hf{-webkit-clip-path:inset(0);clip-path:inset(0);transition-duration:var(--ht)}
+.hold .hl,.hold .hf{word-break:keep-all}
+.delb{display:block;width:calc(100% - 32px);height:50px;margin:12px 16px 0;padding:0 6px;border:1.5px solid var(--danger);border-radius:14px;background:var(--card);font-weight:800;font-size:16px;line-height:1.2;color:var(--danger)}.btns .delb{width:100%;height:auto;min-height:50px;margin:0}
+.hmsg{margin:8px 20px 0;font-size:14px;font-weight:600;color:var(--sub)}.hmsg:empty{display:none}
+/* 저장 버튼: 누름 → 저장 중(도는 원) → 저장됨(체크) */
+.sv{transition:transform .12s,background-color .2s,border-color .2s}.sv:active{transform:scale(.97)}
+.sv.busy,.sv.ok{color:#fff;opacity:1;display:flex;align-items:center;justify-content:center;gap:8px}.sv.busy{background:#5d6774;border-color:#5d6774}.sv.ok{background:#0a6b35;border-color:#0a6b35}
+.sv i{flex:none;width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;animation:svspin .8s linear infinite}
+.sv svg{flex:none;width:20px;height:20px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.sv path{stroke-dasharray:24;animation:svdraw .3s ease-out both}
+@keyframes svspin{to{transform:rotate(360deg)}}@keyframes svdraw{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+/* 홈 '오늘 일정': 윗줄 시간·배지, 아랫줄 작업내용(잘리지 않고 줄바꿈) */
+.tl{display:block;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--line)}.tl:first-child{border-top:0;padding-top:0}.tl:last-child{padding-bottom:0}
+.tl .l1{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.tl .t{font-size:18px;font-weight:800;line-height:1.3}
+.tl .l2{display:block;margin-top:3px;font-size:16px;font-weight:700;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
+.tl small{font-size:14px;font-weight:600;color:var(--sub)}.tl small span{display:inline-block;max-width:100%}
 .card.rc2.cancel{opacity:.45}
 .sb{height:54px;border-radius:14px;font-weight:800;font-size:16px;line-height:1.2;word-break:keep-all;padding:0 6px;border:1.5px solid var(--line);background:var(--card);color:var(--sub)}
 .sb.on{background:#0a6b35;border-color:#0a6b35;color:#fff}.sb.no{background:#fdecec;border-color:#c81e1e;color:#c81e1e}.sb.del{color:#c81e1e}.sb:disabled{opacity:.45}
@@ -339,7 +357,7 @@ function home(){
  v.push(el('h2',{class:'sec'},'플랫폼별 오늘 건수 · 눌러서 등록'));
  v.push(el('div',{class:'pgrid'},PK.map(k=>{const x=P[k];const c=el('button',{class:'pcell','aria-label':x.n+' '+t.filter(r=>r.platform===k).length+'건',onclick:()=>{S.cap={platform:k,busy:false,err:'',items:null,n:0};go('cap')}},el('span',{class:'pn'},x.s||x.n),el('span',{class:'pc'},t.filter(r=>r.platform===k).length));c.style.background=x.c;return c})));
  v.push(el('h2',{class:'sec'},'오늘 일정'));
- v.push(el('div',{class:'card'},t.length?t.map(rowLine):el('div',{class:'empty'},S.loaded?'오늘 예약이 없습니다':'불러오는 중…')));
+ v.push(el('div',{class:'card'},t.length?t.map(todayLine):el('div',{class:'empty'},S.loaded?'오늘 예약이 없습니다':'불러오는 중…')));
  const up={};S.rows.forEach(r=>{if(active(r)&&r.date>tmr)up[r.date]=(up[r.date]||0)+1});
  const upDays=Object.keys(up).sort().slice(0,10);
  if(upDays.length){v.push(el('h2',{class:'sec'},'다가오는 예약 ('+upDays.reduce((a,d)=>a+up[d],0)+'건)'));
@@ -364,6 +382,13 @@ function rowLine(r){
  return el('button',{class:'row'+(r.status==='done'||r.status==='noshow'?' done':'')+(r.status==='cancel'?' cancel':''),onclick:()=>go('detail',{id:r.id})},
   el('span',{class:'t'},r.kind==='inquiry'?r.date.slice(5).replace('-','/'):(r.time||'미정')),badge(r.platform,true),partBadge(r,true),w,
   r.kind==='inquiry'&&INQ_ST[r.status]?el('span',{class:'badge',style:'background:var(--bg);color:var(--sub);flex:none'},INQ_ST[r.status]):null,r.kind==='inquiry'&&r.quote!==''&&r.quote!=null?el('b',null,won(r.quote)):null,el('span',{class:'arr'},'›'));
+}
+// 홈 '오늘 일정' 한 건: 작업내용을 '…'로 자르지 않고 아랫줄에 다 보여 준다(품목이 여럿이면 번호를 붙여 한 줄에 하나씩)
+function todayLine(r){
+ const who=[r.name,r.carNo].filter(Boolean);
+ return el('button',{class:'tl'+(r.status==='done'?' done':''),onclick:()=>go('detail',{id:r.id})},
+  el('span',{class:'l1'},el('span',{class:'t'},r.time||'미정'),badge(r.platform,true),partBadge(r,true)),
+  el('span',{class:'l2'},wk(r,true)||'(작업내용 없음)',' ',who.length?el('small',null,who.map((x,i)=>[i?' · ':null,el('span',null,x)]).flat()):null));
 }
 // 검색: 띄어 쓴 낱말이 모두 들어 있는 예약. 차량번호·이름·연락처뿐 아니라 작업내용·차종·메모도 본다.
 // 띄어쓰기·하이픈·슬래시·R은 무시하고 비교하므로 "245 45 18", "2454518", "245/45R18"이 모두 같은 사이즈로 찾아진다.
@@ -462,6 +487,45 @@ function resCard(r){
  return c;
 }
 
+/* ---------- 꾹 누르기 버튼 ----------
+   ms 동안 누르고 있어야 fn 이 실행된다. 중간에 떼거나 화면을 밀면 아무 일도 없고 msg 에 안내만 나온다.
+   화면 읽기 도구처럼 '누르고 있기'를 할 수 없는 경우(누름 없이 click 만 온 경우)는 alt(확인 창)로 대신한다. */
+const HOLD={btn:null,wait:false,eat:false};
+function holdBtn(o){
+ const b=el('button',{class:'hold '+o.cls,type:'button','aria-label':o.label},el('span',{class:'hl'},o.label),el('span',{class:'hf','aria-hidden':'true'},o.label));
+ b.style.setProperty('--hc',o.color);b.style.setProperty('--ht',o.ms+'ms');
+ let t=null,x=0,y=0,pressed=0,busy=false;
+ const end=()=>{clearTimeout(t);t=null;b.classList.remove('on');if(HOLD.btn===b){HOLD.btn=null;if(HOLD.wait){HOLD.wait=false;setTimeout(()=>render(),200)}}};
+ const start=()=>{if(t||busy||b.disabled)return;o.msg.textContent='';pressed=Date.now();HOLD.btn=b;b.classList.add('on');t=setTimeout(fire,o.ms)};
+ const stop=()=>{if(!t)return;pressed=Date.now();end();o.msg.textContent=o.letgo};
+ const fire=async()=>{const w=HOLD.wait;t=null;HOLD.btn=null;HOLD.wait=false;if(!b.isConnected)return;busy=true;HOLD.eat=true;try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
+  try{await o.fn()}finally{busy=false;b.classList.remove('on');if(w)render()}};
+ const on=(k,f)=>b.addEventListener(k,f);
+ on('pointerdown',e=>{if(e.button||e.isPrimary===false)return;x=e.clientX;y=e.clientY;start()});
+ on('pointermove',e=>{if(t&&Math.hypot(e.clientX-x,e.clientY-y)>24)stop()});
+ ['pointerup','pointercancel','lostpointercapture','pointerleave','blur'].forEach(k=>on(k,stop));
+ on('pointerup',()=>{pressed=Date.now()});
+ on('contextmenu',e=>e.preventDefault());
+ on('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();if(!e.repeat)start()});
+ on('keyup',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();stop()}});
+ on('click',()=>{if(!t&&!busy&&Date.now()-pressed>1000)o.alt()});
+ return b;
+}
+// 실행된 뒤 손가락을 뗄 때, 그 자리에 새로 그려진 버튼이 같이 눌리지 않게 한 번 막는다
+document.addEventListener('pointerdown',()=>{HOLD.eat=false},true);
+document.addEventListener('keydown',e=>{if(!e.repeat)HOLD.eat=false},true);
+['pointerup','pointercancel','keyup'].forEach(k=>document.addEventListener(k,()=>{if(HOLD.eat)setTimeout(()=>{HOLD.eat=false},350)},true));
+document.addEventListener('click',e=>{if(HOLD.eat){HOLD.eat=false;e.preventDefault();e.stopPropagation()}},true);
+function delHold(r,msg){return holdBtn({cls:'delb',label:'꾹 눌러 기록 삭제',ms:1200,color:'#c81e1e',msg,letgo:'손을 떼서 취소했습니다. 기록은 그대로입니다.',fn:()=>remove(r),
+ alt:()=>ask('이 기록을 삭제할까요?','삭제하면 되돌릴 수 없습니다.','삭제',()=>remove(r))})}
+const holdMsg=()=>el('p',{class:'hmsg',role:'status'});
+/* 저장 버튼 상태: ''(처음) → 'busy'(저장 중) → 'ok'(저장됨). 'ok'는 실제로 저장이 끝난 뒤에만 쓴다 */
+const SV_OK=900, wait=ms=>new Promise(r=>setTimeout(r,ms));
+function setSv(b,st){if(!b)return;if(b._sv==null)b._sv=b.textContent;b.classList.remove('busy','ok');if(st)b.classList.add(st);b.disabled=!!st;
+ if(!st)return b.replaceChildren(b._sv);
+ const ic=el('span',{style:'display:flex','aria-hidden':'true'});ic.innerHTML=st==='ok'?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'<i></i>';
+ b.replaceChildren(ic,el('span',{role:'status'},st==='ok'?'저장됨':'저장 중'))}
+
 /* ---------- 상세 ---------- */
 // 날짜와 시간은 각각 한 덩어리로: 폭이 모자라면 글자 중간이 아니라 시간 전체가 아랫줄로 내려간다
 function dtNode(r){return el('span',{class:'dtn'},el('span',null,fmtDate(r.date).replace(/\s+\(/,'(')),el('span',null,fmtTime(r.time)))}
@@ -489,22 +553,24 @@ function detail(){
    sb(r.status==='done'?'✓ 완료 · 되돌리기':'완료',r.status==='done'?'on':'na',()=>setStatus(r,r.status==='done'?'open':'done')),
    sb(r.status==='noshow'?'미방문 종결 · 되돌리기':'미방문으로 완료',r.status==='noshow'?'cx':'na',()=>setStatus(r,r.status==='noshow'?'open':'noshow'))));
   v.push(el('p',{class:'foot',style:'margin:0 16px 10px'},cl?'종결된 문의는 목록에 흐리게 남습니다. 같은 버튼을 다시 누르면 진행 전으로 돌아갑니다.':'예약으로 확정하지 않아도 여기서 바로 끝낼 수 있습니다. 방문해 작업했으면 [완료], 오지 않았으면 [미방문으로 완료].'));
+  const dmsg=holdMsg();
   v.push(el('div',{class:'btns',style:'margin:0 16px'},el('button',{class:'btn pri',onclick:()=>openForm(Object.assign({},r,{kind:'resv',converting:true,status:'open',inquiryDate:r.inquiryDate||r.date,date:'',time:''}))},'확정 예약으로 변경'),
-   (S.me&&S.me.role==='owner')?el('button',{class:'btn red',onclick:()=>ask('이 기록을 삭제할까요?','삭제하면 되돌릴 수 없습니다.','삭제',()=>remove(r))},'기록 삭제'):null));
+   (S.me&&S.me.role==='owner')?delHold(r,dmsg):null),dmsg);
  }else{
   // 상태 버튼 4개: 같은 버튼을 다시 누르면 되돌아간다. 빨강=아직 안 됨, 초록=됨
   const p=pOf(r), m=pMode(r), can=r.status!=='cancel', ord=p==='ordered'||p==='arrived', tb=(txt,cls,fn,dis)=>el('button',{class:'sb '+cls,disabled:!!dis,'aria-pressed':String(cls==='on'),onclick:fn},txt);
-  const g=el('div',{class:'sgrid'});
+  const g=el('div',{class:'sgrid'}), cmsg=holdMsg();
   g.append(
    m==='order'?tb(ord?'✓ 주문완료':'✕ 부품 주문 필요',ord?'on':'no',()=>setParts(r,ord?'need':'ordered'),!can)
               :tb('주문 불필요','na',()=>ask('이 예약은 부품을 직접 주문해야 하나요?','누르면 "부품 주문 필요"(빨강)로 바뀝니다.','주문 필요로 변경',()=>setParts(r,'need','order')),!can),
    m==='none'?tb('부품 확인 불필요','na',()=>ask('부품 도착을 확인해야 하나요?','누르면 "부품 미도착"(빨강)으로 바뀝니다.','도착 확인으로 변경',()=>setParts(r,'ordered','arrive')),!can)
              :tb(p==='arrived'?'✓ 부품도착':'✕ 부품 미도착',p==='arrived'?'on':'no',()=>setParts(r,p==='arrived'?'ordered':'arrived'),!can),
    tb(r.status==='done'?'✓ 작업완료':'✕ 작업 미완료',r.status==='done'?'on':'no',()=>setStatus(r,r.status==='done'?'open':'done'),!can),
-   tb(r.status==='cancel'?'취소됨 · 되돌리기':'예약취소',r.status==='cancel'?'cx':'na',()=>r.status==='cancel'?setStatus(r,'open'):ask('예약을 취소할까요?',r.work||'','예약 취소',()=>setStatus(r,'cancel'))));
-  v.push(g);
+   r.status==='cancel'?tb('취소됨 · 되돌리기','cx',()=>setStatus(r,'open'))
+    :holdBtn({cls:'sb na',label:'꾹 눌러 취소',ms:800,color:'#5d6774',msg:cmsg,letgo:'손을 떼서 그대로 두었습니다.',fn:()=>setStatus(r,'cancel'),alt:()=>ask('예약을 취소할까요?',r.work||'','예약 취소',()=>setStatus(r,'cancel'))}));
+  v.push(g,cmsg);
   if(r.status==='cancel')v.push(el('p',{class:'foot',style:'margin-top:8px'},'취소된 예약은 목록에 흐리게 남습니다. 기록 삭제는 운영자만 할 수 있습니다.'));
-  if(S.me&&S.me.role==='owner')v.push(el('button',{class:'delb',onclick:()=>ask('이 기록을 삭제할까요?','삭제하면 되돌릴 수 없습니다.','삭제',()=>remove(r))},'기록 삭제 (운영자)'));
+  if(S.me&&S.me.role==='owner'){const dmsg=holdMsg();v.push(delHold(r,dmsg),dmsg)}
  }
  return v;
 }
@@ -545,7 +611,7 @@ function form(){
        null],
   el('label',{class:'f'},el('span',null,inq?'메모':'요청·메모'),el('textarea',{rows:'4',placeholder:'여러 줄로 적어도 줄바꿈 그대로 저장돼요',oninput:e=>f.memo=e.target.value},f.memo||'')),
   S.err?el('p',{class:'err',role:'alert'},S.err):null,
-  el('button',{class:'btn pri',style:'width:100%',disabled:S.dbOk===false,onclick:save},conv?'확정 예약으로 저장':edit?'수정 저장':'저장'));
+  el('button',{class:'btn pri sv',id:'fsave',style:'width:100%',disabled:S.dbOk===false,onclick:save},conv?'확정 예약으로 저장':edit?'수정 저장':'저장'));
  v.push(c); lunch();
  return v;
 }
@@ -561,13 +627,16 @@ async function save(){
  const data={date:f.date,time:f.time||'',platform:P[f.platform]?f.platform:'phone',kind:(f.platform==='phone'&&f.kind==='inquiry')?'inquiry':'resv',parts:PARTS[f.parts]?f.parts:'none',name:(f.name||'').trim(),phone:(f.phone||'').trim(),carNo:(f.carNo||'').replace(/\s/g,''),carModel:(f.carModel||'').trim(),work:f.work.trim(),quote:q===''?'':Number(q),memo:(f.memo||'').trim(),status:f.status||'open',createdBy:f.createdBy||S.me.name,createdAt:f.createdAt||new Date().toISOString(),updatedBy:S.me.name,updatedAt:new Date().toISOString()};
  if(f.inquiryDate&&data.kind==='resv')data.inquiryDate=f.inquiryDate;
  if(f.via)data.via=f.via;if(data.kind==='inquiry'&&Array.isArray(f.qitems)){data.qitems=f.qitems;data.qmount=f.qmount!==false}
- saving=true;
- try{const rid=f.id||fb.newId('reservations');const before=f.id?S.rows.find(x=>x.id===f.id):null;await fb.set('reservations/'+rid,data);logAct(before?'수정':'등록',rid,data,before);S.form=null;go('list',{date:data.date},true)}
- catch(e){fail(e&&e.code==='permission-denied'?'저장 권한이 없습니다. 승인된 사용자만 저장할 수 있습니다.':'저장에 실패했습니다. 잠시 후 다시 시도하세요.')}
+ saving=true;const sb=document.getElementById('fsave'), here=()=>S.view==='form'&&S.form===f;setSv(sb,'busy');
+ const slow=setTimeout(()=>{if(sb&&sb.isConnected)sb.after(el('p',{class:'hmsg',role:'status',style:'margin:10px 0 0'},'인터넷이 느려 아직 저장되지 않았습니다. 앱을 닫지 말고 기다려 주세요.'))},8000);
+ try{const rid=f.id||fb.newId('reservations');const before=f.id?S.rows.find(x=>x.id===f.id):null;await fb.set('reservations/'+rid,data);logAct(before?'수정':'등록',rid,data,before);clearTimeout(slow);
+  if(here()){if(sb&&sb.nextSibling)sb.nextSibling.remove();setSv(sb,'ok');await wait(SV_OK)}
+  if(here()){S.form=null;go('list',{date:data.date},true)}}
+ catch(e){clearTimeout(slow);(here()?fail:m=>ask('저장하지 못했습니다',m,null))(e&&e.code==='permission-denied'?'저장 권한이 없습니다. 승인된 사용자만 저장할 수 있습니다.':'저장에 실패했습니다. 잠시 후 다시 시도하세요.')}
  saving=false;
 }
 async function setStatus(r,s){if(!fb)return;try{await fb.update('reservations/'+r.id,{status:s,updatedBy:S.me.name,updatedAt:new Date().toISOString()});logAct('상태변경',r.id,Object.assign({},r,{status:s}),r)}catch(e){ask('변경하지 못했습니다','잠시 후 다시 시도하세요.',null)}}
-async function remove(r){if(!fb)return;try{await fb.del('reservations/'+r.id);logAct('삭제',r.id,r,null);go('list',{date:r.date},true)}catch(e){ask('삭제하지 못했습니다','잠시 후 다시 시도하세요.',null)}}
+async function remove(r){if(!fb)return;try{await fb.del('reservations/'+r.id);logAct('삭제',r.id,r,null);S.toast='기록을 삭제했습니다';go('list',{date:r.date},true)}catch(e){ask('삭제하지 못했습니다','잠시 후 다시 시도하세요.',null)}}
 function ask(title,body,okText,fn){
  const m=document.getElementById('modal');const close=()=>m.replaceChildren();
  m.replaceChildren(el('div',{class:'dim',onclick:e=>{if(e.target.classList.contains('dim'))close()}},el('div',{class:'sheet',role:'dialog','aria-modal':'true'},el('h3',null,title),el('p',null,body),
@@ -661,10 +730,11 @@ function editSheet(title,body,fields,okText,fn){
  const m=document.getElementById('modal');const close=()=>m.replaceChildren();
  const ins=fields.map(f=>el('input',Object.assign({value:f.value||'',type:f.type||'text',autocomplete:'off',style:'width:100%'},f.ph?{placeholder:f.ph}:{},f.type==='tel'?{inputmode:'tel'}:{},f.type==='time'?{step:'600'}:{})));fields.forEach((f,i)=>{if(f.type==='tel')telBind(ins[i])});
  const msg=el('p',{class:'err',style:'margin:8px 0 0;min-height:0'});let busy=false;
- const ok=async()=>{if(busy)return;busy=true;try{const e=await fn(ins.map((x,i)=>fields[i].type==='tel'&&/^010-?$/.test(x.value)?'':x.value));if(e){msg.textContent=e}else{close();render(true)}}catch(e){msg.textContent='저장하지 못했습니다. 잠시 후 다시 시도하세요.'}busy=false};
+ const okb=el('button',{class:'btn pri sv',onclick:()=>ok()},okText);
+ const ok=async()=>{if(busy)return;busy=true;msg.textContent='';setSv(okb,'busy');try{const e=await fn(ins.map((x,i)=>fields[i].type==='tel'&&/^010-?$/.test(x.value)?'':x.value));if(e){setSv(okb,'');msg.textContent=e}else{setSv(okb,'ok');await wait(SV_OK);if(okb.isConnected){close();render(true)}}}catch(e){setSv(okb,'');msg.textContent='저장하지 못했습니다. 잠시 후 다시 시도하세요.'}busy=false};
  m.replaceChildren(el('div',{class:'dim',onclick:e=>{if(e.target.classList.contains('dim'))close()}},el('div',{class:'sheet',role:'dialog','aria-modal':'true'},el('h3',null,title),body?el('p',null,body):null,
   el('div',{class:'two'},fields.map((f,i)=>el('label',{class:'f',style:'margin:0'},el('span',null,f.label),ins[i]))),msg,
-  el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('button',{class:'btn pri',onclick:ok},okText)))));
+  el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),okb))));
 }
 // 매출요약: 매출현황 시트가 10분마다 보내 주는 값을 읽어 보여 준다
 async function salesSheet(){
@@ -796,8 +866,8 @@ async function capSave(){
  for(const r of pick){if(sameResv(r,have[r.date]||[])){skip++;continue}const id=fb.newId('reservations');const now=new Date().toISOString();
   const data={date:r.date,time:r.time,platform:C.platform,kind:'resv',name:r.name,phone:r.phone,carNo:r.carNo,carModel:r.carModel,work:r.work,quote:r.quote?Number(r.quote):'',memo:r.memo,parts:'need',status:'open',createdBy:S.me.name,createdAt:now,updatedBy:S.me.name,updatedAt:now,via:'capture'};
   try{await fb.set('reservations/'+id,data);logAct('등록',id,data,null);ok++;cnt[r.date]=(cnt[r.date]||0)+1;(have[r.date]=have[r.date]||[]).push(data)}catch(e){}}
- C.busy=false;
- if(ok+skip===pick.length){S.cap=null;S.toast=(fix?'이미 등록된 '+fix+'건의 빠진 정보를 채웠습니다 · ':'')+(ok?ok+'건 저장했습니다 · '+Object.keys(cnt).sort().map(d=>Number(d.slice(5,7))+'/'+Number(d.slice(8))+' '+cnt[d]+'건').join(', '):(fix?'':'새로 저장한 건이 없습니다'))+(skip?' · 이미 등록된 '+skip+'건은 건너뜀':'');go('list',{date:dateTo},true)}else{C.err=(pick.length-ok-skip)+'건을 저장하지 못했습니다. 다시 시도해 주세요.';C.items.forEach(r=>{if(r.on)r.on=false});render(true)}
+ if(ok+skip===pick.length){if((ok||fix)&&S.cap===C){C.saved=true;setSv(document.getElementById('csave'),'ok');await wait(SV_OK)}
+  C.busy=false;if(S.cap!==C)return;S.cap=null;S.toast=(fix?'이미 등록된 '+fix+'건의 빠진 정보를 채웠습니다 · ':'')+(ok?ok+'건 저장했습니다 · '+Object.keys(cnt).sort().map(d=>Number(d.slice(5,7))+'/'+Number(d.slice(8))+' '+cnt[d]+'건').join(', '):(fix?'':'새로 저장한 건이 없습니다'))+(skip?' · 이미 등록된 '+skip+'건은 건너뜀':'');go('list',{date:dateTo},true)}else{C.busy=false;C.err=(pick.length-ok-skip)+'건을 저장하지 못했습니다. 다시 시도해 주세요.';C.items.forEach(r=>{if(r.on)r.on=false});render(true)}
 }
 function cap(){
  const C=S.cap||(S.cap={platform:'phone',busy:false,err:'',items:null,n:0});const pf=C.platform,x=P[pf],today=ymd(new Date());
@@ -822,7 +892,7 @@ function cap(){
     r.quote?el('div',{style:'font-size:14px;font-weight:700'},'견적 '+Number(r.quote).toLocaleString()+'원'):null,
     r.memo?el('div',{class:'mline',style:'color:var(--sub);font-size:14px'},r.memo):null)))});
   const n=C.items.filter(r=>(r.on&&!r.dup)||(r.dup&&r.merge&&r.mergeOn)).length;
-  v.push(el('div',{style:'margin:8px 16px 0'},el('button',{class:'btn pri',style:'width:100%',disabled:!n||C.busy,onclick:capSave},C.busy?'저장 중…':'선택한 '+n+'건 저장')));
+  {const b=el('button',{class:'btn pri sv',id:'csave',style:'width:100%',disabled:!n||C.busy,onclick:capSave},'선택한 '+n+'건 저장');if(C.busy)setSv(b,C.saved?'ok':'busy');v.push(el('div',{style:'margin:8px 16px 0'},b))}
   v.push(el('p',{class:'foot'},'AI가 글자를 틀리게 읽을 수 있습니다. 날짜·시간·차량번호를 이미지와 대조한 뒤 저장하세요. 저장 후에는 각 예약에서 수정할 수 있습니다.'));
  }else{
   const t=sortRows(S.rows.filter(r=>active(r)&&r.platform===pf&&r.date>=today));
@@ -1332,6 +1402,8 @@ function stock(){
 let lastView='';
 function render(force){
  if(S.view==='form'&&!S.form)S.view='home';
+ if(!force&&HOLD.btn&&HOLD.btn.isConnected){HOLD.wait=true;return}
+ if(!force&&saving&&S.view==='form'&&lastView==='form')return;
  const a=document.activeElement, typing=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&a.type!=='date'&&document.getElementById('view').contains(a);
  if(!force&&typing&&lastView===S.view)return; /* 입력 중에는 실시간 갱신으로 화면을 다시 그리지 않음 */
  lastView=S.view;
