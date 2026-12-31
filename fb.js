@@ -1,11 +1,9 @@
 // Firebase 어댑터 — 페이지 본문은 이 파일의 함수만 호출합니다.
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, collection, doc, onSnapshot, getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+// 큰 부품(로그인·예약 저장소)은 먼저 받기(index.html 의 __early)가 끝난 뒤에 받는다. 그 전에 부른 기능은 줄을 섰다가 준비되면 실행된다.
 
 const LIB='https://www.gstatic.com/firebasejs/13.4.0/';
-export function create(cfg){
-  if(!cfg||!cfg.apiKey)throw new Error('no config');
+async function sdk(cfg){
+  const [{initializeApp},{initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, EmailAuthProvider, reauthenticateWithCredential, updatePassword},{getFirestore, collection, doc, onSnapshot, getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, where}]=await Promise.all(['app','auth','firestore'].map(x=>import(LIB+'firebase-'+x+'.js')));
   // 로그인: 이름+비밀번호만 쓰므로 팝업 로그인용 부품은 뺀다(휴대폰에서는 그 부품이 받아질 때까지 로그인 확인이 멈춰 있었다). 로그인 저장 위치·순서는 getAuth 와 같아 기존 로그인이 유지된다
   const app=initializeApp(cfg), auth=initializeAuth(app,{persistence:[indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence]}), db=getFirestore(app);
   // 사진 읽기 부품(앱 체크·제미나이)은 약 400KB라 앱을 열 때가 아니라 사진 화면에 들어갈 때 받는다.
@@ -18,6 +16,7 @@ export function create(cfg){
   const clean=o=>JSON.parse(JSON.stringify(o));
   const rows=s=>s.docs.map(d=>({...d.data(),id:d.id}));
   return {
+    async idToken(){return auth.currentUser?auth.currentUser.getIdToken():''},
     onAuth(cb){return onAuthStateChanged(auth,u=>cb(u?{uid:u.uid}:null))},
     async signIn(email,pw){return (await signInWithEmailAndPassword(auth,email,pw)).user.uid},
     async signUp(email,pw){return (await createUserWithEmailAndPassword(auth,email,pw)).user.uid},
@@ -76,4 +75,29 @@ export function create(cfg){
         start()});
     },
   };
+}
+export function create(cfg){
+  if(!cfg||!cfg.apiKey)throw new Error('no config');
+  const E=window.__early||null, DB='projects/'+cfg.projectId+'/databases/(default)', wait=ms=>new Promise(r=>setTimeout(r,ms));
+  // 부품이 이미 기기에 있으면 바로 켜고, 처음 받는 것이면 예약이 먼저 지나가게 잠깐 기다린다
+  const has=async()=>{try{return !!(await (await caches.open('te-lib-13.4.0')).match(LIB+'firebase-firestore.js'))}catch(e){return false}};
+  let S=null;
+  const ready=(async()=>{if(E&&await E.saved&&!(await has()))await Promise.race([E.data,wait(1500)]);
+    for(;;){try{return S=await sdk(cfg)}catch(e){await wait(3000)}}})();
+  // 한 번만 읽는 조회는 압축해서 보내 주는 통로(REST)로 받는다. 안 되면 원래 방식으로 다시 읽는다
+  const tk=async()=>{const tok=S&&await S.idToken();if(tok)return {tok,db:DB};const t=E&&!out&&await E.token;return t&&t.exp-Date.now()>30000?{tok:t.tok,db:DB}:null};
+  // 큰 부품이 막 켜져 아직 로그인 확인 중일 때도 먼저 받은 로그인을 쓴다. 로그아웃·새 로그인 뒤에는 쓰지 않는다
+  let q=null, out=false;
+  const many=()=>{if(!q){const Q=q={p:[]};Q.done=wait(0).then(async()=>{q=null;const t=await tk();if(!t)throw new Error('no token');const l=[...new Set(Q.p)],v=await E.docs(t,l);return Object.fromEntries(l.map((x,i)=>[x,v[i]]))})}return q};
+  const o={newId(){const A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';let s='';while(s.length<20)for(const b of crypto.getRandomValues(new Uint8Array(40)))if(b<248&&s.length<20)s+=A[b%62];return s},
+    myEmail(){return S?S.myEmail():''}};
+  ['onAuth','listenDoc','listenCol','listenFrom'].forEach(k=>o[k]=(...a)=>{let un=null,off=false;ready.then(s=>{if(!off)un=s[k](...a)});return()=>{off=true;if(un)un()}});
+  ['signIn','signUp','signOut','changePw','listRange','listBelow','set','add','update','del','readParts','readCapture','warmAI'].forEach(k=>o[k]=async(...a)=>{if(/^sign/.test(k))out=true;return (await ready)[k](...a)});
+  o.get=async p=>{if(E)try{const b=many();b.p.push(p);return (await b.done)[p]}catch(e){}return (await ready).get(p)};
+  o.listWhere=async(c,f,v)=>{if(E&&typeof v==='string')try{const t=await tk();if(t)return await E.query(t,c,[[f,'EQUAL',v]])}catch(e){}return (await ready).listWhere(c,f,v)};
+  // 미리 보기용: 최근 것 몇 개만(실패하면 null)
+  o.recent=async(c,f,from,n)=>{if(E)try{const t=await tk();if(t)return await E.query(t,c,[[f,'GREATER_THAN_OR_EQUAL',from]],{desc:f,limit:n})}catch(e){}return null};
+  // 화면을 켜자마자 연 사용자관리·공지용: 목록을 한 번 먼저 읽는다(fields 를 주면 그 칸만)
+  o.list=async(c,fields,by)=>{if(E)try{const t=await tk();if(t)return await E.query(t,c,by?[[by,'GREATER_THAN_OR_EQUAL','']]:[],{fields})}catch(e){}return null};
+  return o;
 }

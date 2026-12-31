@@ -2,6 +2,24 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script>
+/* 먼저 받기: 이미 로그인한 기기는 큰 부품(Firebase)을 다 받기 전에 최근 예약부터 가볍게 받아 화면을 연다. 서버 보안 규칙은 똑같이 적용된다.
+   저장된 로그인이 없거나 하나라도 실패하면 아무것도 하지 않고, 앱은 원래 순서로 열린다. 받은 예약은 기기에 저장하지 않는다 */
+window.__early=(()=>{const FS='https://firestore.googleapis.com/v1/',E={user:null};
+ const val=v=>'stringValue' in v?v.stringValue:'integerValue' in v?Number(v.integerValue):'doubleValue' in v?Number(v.doubleValue):'booleanValue' in v?v.booleanValue:'mapValue' in v?obj(v.mapValue.fields):'arrayValue' in v?(v.arrayValue.values||[]).map(val):'timestampValue' in v?v.timestampValue:null;
+ const obj=f=>{const o={};for(const k in f||{})o[k]=val(f[k]);return o};
+ const doc=d=>Object.assign(obj(d.fields),{id:d.name.split('/').pop()});
+ const post=async(t,m,b)=>{const c=new AbortController(),z=setTimeout(()=>c.abort(),8000);try{const r=await fetch(FS+t.db+'/documents:'+m,{method:'POST',headers:{Authorization:'Bearer '+t.tok,'Content-Type':'application/json'},body:JSON.stringify(b),signal:c.signal});if(!r.ok)throw new Error('rest '+r.status);return await r.json()}finally{clearTimeout(z)}};
+ E.docs=async(t,paths)=>{const R=await post(t,'batchGet',{documents:paths.map(p=>t.db+'/documents/'+p)}),m={};R.forEach(x=>{if(x.found)m[x.found.name.slice(t.db.length+11)]=doc(x.found)});return paths.map(p=>m[p]||null)};
+ E.query=async(t,c,w,o)=>{o=o||{};const f=(k,op,v)=>({fieldFilter:{field:{fieldPath:k},op,value:{stringValue:v}}}),q={from:[{collectionId:c}]},F=w.map(x=>f(...x));if(F.length)q.where=F.length>1?{compositeFilter:{op:'AND',filters:F}}:F[0];if(o.fields)q.select={fields:o.fields.map(x=>({fieldPath:x}))};if(o.desc)q.orderBy=[{field:{fieldPath:o.desc},direction:'DESCENDING'}];if(o.limit)q.limit=o.limit;return (await post(t,'runQuery',{structuredQuery:q})).filter(x=>x.document).map(x=>doc(x.document))};
+ E.saved=new Promise(res=>{try{const q=indexedDB.open('firebaseLocalStorageDb');q.onupgradeneeded=()=>q.transaction.abort();q.onerror=()=>res(null);q.onsuccess=()=>{const db=q.result;try{const g=db.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage').getAll();g.onsuccess=()=>{db.close();const x=(g.result||[]).find(r=>/^firebase:authUser:.*:\[DEFAULT\]$/.test(r.fbase_key));res(x&&x.value&&x.value.stsTokenManager?{uid:x.value.uid,key:x.fbase_key.split(':')[2],s:x.value.stsTokenManager}:null)};g.onerror=()=>{db.close();res(null)}}catch(e){db.close();res(null)}}}catch(e){res(null)}setTimeout(()=>res(null),1500)});
+ E.token=E.saved.then(async u=>{if(!u)return null;let tok=u.s.accessToken,exp=Number(u.s.expirationTime)||0;
+  if(exp-Date.now()<60000){const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(u.key),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(u.s.refreshToken)});if(!r.ok)return null;const j=await r.json();tok=j.id_token||j.access_token;exp=Date.now()+Number(j.expires_in||3600)*1000}
+  const aud=JSON.parse(atob(tok.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).aud;return {uid:u.uid,tok,exp,db:'projects/'+aud+'/databases/(default)'}}).catch(()=>null);
+ E.data=E.token.then(async t=>{if(!t)return null;const d=new Date();d.setDate(d.getDate()-3);const from=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const [[me],rows]=await Promise.all([E.docs(t,['staff/'+t.uid]),E.query(t,'reservations',[['date','GREATER_THAN_OR_EQUAL',from]])]);return me&&me.status==='active'?{uid:t.uid,me,rows}:null}).catch(()=>null);
+ return E})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#d9541a">
@@ -9,11 +27,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<!-- 앱을 여는 데 꼭 필요한 부품을 차례로가 아니라 한꺼번에 받고, 서버 연결을 미리 열어 둔다 -->
-<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js">
-<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js">
-<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js">
-<link rel="modulepreload" href="fb.js?v=35">
+<link rel="modulepreload" href="fb.js?v=36">
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
 <style>
@@ -331,9 +345,9 @@ html{overflow-x:hidden}
 <body>
 <div class="app"><div id="view"></div></div>
 <div id="modal"></div>
-<script src="firebase-config.js?v=35"></script>
+<script src="firebase-config.js?v=36"></script>
 <script type="module">
-import * as F from "./fb.js?v=35"; window.__fb=F;
+import * as F from "./fb.js?v=36"; window.__fb=F;
 
 const P={
  place:{n:'스마트플레이스',c:'#0a6b35',b:'#dff5e7'},
@@ -344,7 +358,7 @@ const P={
  phone:{n:'전화예약',c:'#333d4b',b:'#e5e8eb'}
 };
 const PK=Object.keys(P), DW=['일','월','화','수','목','금','토'];
-const S={user:null,me:null,staff:[],logs:[],nreads:[],notices:[],got:false,ngot:false,lgot:false,noticeErr:false,nopen:null,pres:{},presErr:false,cap:null,toast:'',install:null,view:'login',date:ymd(new Date()),id:null,q:'',rows:[],loaded:false,dbOk:null,stale:false,form:null,err:''};
+const S={user:null,me:null,staff:[],logs:[],nreads:[],notices:[],got:false,part:false,ngot:false,lgot:false,noticeErr:false,nopen:null,pres:{},presErr:false,cap:null,toast:'',install:null,view:'login',date:ymd(new Date()),id:null,q:'',rows:[],loaded:false,dbOk:null,stale:false,form:null,err:''};
 let fb=null, unsubR=null, unsubS=null, unsubMe=null, unsubL=null, unsubP=null, unsubN=null, beatT=null;
 
 function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -397,7 +411,7 @@ const dst=()=>S.got?'ok':(S.dbOk===false||S.stale)?'fail':'load';
 const skBox=(w,h)=>el('span',{class:'sk',style:'width:'+w+(typeof w==='number'?'px':'')+';height:'+h+'px'});
 const cntNode=(n,w,h)=>{const d=dst();return d==='ok'?n:d==='load'?skBox(w,h):'–'};
 const cntText=n=>{const d=dst();return d==='ok'?n+'건':d==='load'?'불러오는 중':'불러오지 못함'};
-function emptyNode(txt,rows){const d=dst();
+function emptyNode(txt,rows,old){const d=old&&S.part?'load':dst();
  if(d==='load')return el('div',{role:'status','aria-label':'불러오는 중'},Array.from({length:rows||1},()=>el('div',{class:'skl'},el('div',{class:'skr'},skBox(56,20),skBox(70,20)),skBox('78%',17))));
  return el('div',{class:'empty'},d==='fail'?'아직 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.':txt)}
 
@@ -426,7 +440,7 @@ function home(){
  if(upDays.length){v.push(el('h2',{class:'sec'},'다가오는 예약 ('+upDays.reduce((a,d)=>a+up[d],0)+'건)'));
   v.push(el('div',{class:'card'},upDays.map(d=>{const [y,m,dd]=d.split('-').map(Number);return el('button',{class:'row',onclick:()=>go('list',{date:d})},el('span',{class:'w',style:'font-weight:800'},m+'월 '+dd+'일 ('+DW[new Date(y,m-1,dd).getDay()]+')'),el('b',{style:'color:var(--brand-ink)'},up[d]+'건'),el('span',{class:'arr'},'›'))})))}
  const nt=sortRows(S.rows.filter(r=>r.kind!=='inquiry'&&r.status==='open'&&!r.time));
- if(nt.length){v.push(el('h2',{class:'sec'},'일정 확정 필요 · 해피콜 ('+nt.length+'건)'));
+ if(nt.length){v.push(el('h2',{class:'sec'},'일정 확정 필요 · 해피콜'+(S.part?'':' ('+nt.length+'건)')));
   v.push(el('div',{class:'card'},nt.map(r=>{const b=rowLine(r);b.querySelector('.t').textContent=r.date.slice(5).replace('-','/');return b})))}
  const pw=sortRows(S.rows.filter(r=>active(r)&&r.status==='open'&&r.date>=today&&r.date<=addDays(today,3)&&r.kind!=='inquiry'&&(pOf(r)==='need'||pOf(r)==='ordered')));
  if(pw.length){v.push(el('h2',{class:'sec'},'부품 확인 필요 · 4일 안 ('+pw.length+'건)'));
@@ -435,7 +449,7 @@ function home(){
  const inq=sortRows(inqAll.filter(r=>r.date>=addDays(today,-2))).reverse();
  v.push(el('h2',{class:'sec'},'최근 3일 전화문의'+(S.got?' ('+inq.length+'건)':'')));
  v.push(el('div',{class:'card'},inq.length?inq.slice(0,6).map(rowLine):emptyNode('기록된 문의가 없습니다'),
-  inqAll.length?el('button',{class:'row',style:'justify-content:center;font-weight:800;color:var(--brand-ink)',onclick:()=>go('inq')},'전화문의 전체 보기 ('+inqAll.length+'건)'):null));
+  inqAll.length?el('button',{class:'row',style:'justify-content:center;font-weight:800;color:var(--brand-ink)',onclick:()=>go('inq')},'전화문의 전체 보기'+(S.part?'':' ('+inqAll.length+'건)')):null));
  v.push(el('p',{class:'foot'},'기록은 월간 집계를 위해 최근 6개월 동안 보관하고, 오래된 달부터 자동으로 지워집니다. 고객 정보가 들어 있으니 이 주소를 외부에 공유하지 마세요.'));
  v.push(el('button',{class:'fab',onclick:()=>openForm()},'＋ 예약 입력'));
  return v;
@@ -463,7 +477,7 @@ function fillSearch(box){
  const toks=raw.split(/\s+/).map(x=>nr(sq(x))).filter(Boolean), whole=nr(sq(raw));
  const hit=sortRows(S.rows.filter(r=>{const hay=nr(sq([r.carNo,r.name,r.phone,r.carModel,r.work,r.memo,(P[r.platform]||{}).n].join(' ')));
   return toks.every(t=>hay.includes(t))||hay.includes(whole)})).reverse().slice(0,30);
- if(!hit.length){box.append(emptyNode('일치하는 기록이 없습니다'));return}
+ if(!hit.length){box.append(emptyNode('일치하는 기록이 없습니다',1,true));return}
  hit.forEach(r=>{const b=rowLine(r);b.querySelector('.t').textContent=r.date.slice(5).replace('-','/');box.append(b)});
 }
 function notes(v){
@@ -475,7 +489,7 @@ function notes(v){
 function inq(){
  const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('home'))},'←'),el('h1',null,'전화문의 전체'))];
  const rows=sortRows(S.rows.filter(r=>r.kind==='inquiry'&&r.date>=addDays(ymd(new Date()),-14))).reverse();
- v.push(el('div',{class:'card'},rows.length?rows.map(rowLine):emptyNode('기록된 문의가 없습니다',2)));
+ v.push(el('div',{class:'card'},rows.length?rows.map(rowLine):emptyNode('기록된 문의가 없습니다',2,true)));
  v.push(el('p',{class:'foot'},'최근 2주 문의만 보여 줍니다(기록은 6개월 보관, 검색으로 찾을 수 있습니다). 문의를 누르면 내용을 보고 예약으로 전환할 수 있습니다.'));
  return v;
 }
@@ -493,7 +507,7 @@ function list(){
    el('span',{class:'dw'},d===today?'오늘':DW[new Date(y,m-1,dd).getDay()]),el('span',{class:'dd'},dd),el('span',{class:'ct'},c?c+'건':'')));}
  v.push(strip);
  const rows=dayRows(S.date);
- if(!rows.length)v.push(el('div',{class:'card'},emptyNode(fmtDate(S.date)+' 예약이 없습니다',2)));
+ if(!rows.length)v.push(el('div',{class:'card'},emptyNode(fmtDate(S.date)+' 예약이 없습니다',2,S.date<addDays(today,-3))));
  rows.forEach(r=>v.push(resCard(r)));
  v.push(el('button',{class:'fab',onclick:()=>openForm(null,S.date)},'＋ 이 날짜에 입력'));
  setTimeout(()=>{const on=strip.querySelector('.on');if(on){const a=on.getBoundingClientRect(),b=strip.getBoundingClientRect();strip.scrollLeft+=a.left-b.left-(b.width-a.width)/2}},0);
@@ -615,7 +629,7 @@ function dtNode(r,c){const h=x=>c&&x?{class:'hl2'}:null;return el('span',{class:
 function detail(){
  const r=S.rows.find(x=>x.id===S.id);
  const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('list',{date:r?r.date:S.date}))},'←'),el('h1',null,''),r?el('button',{class:'txt',onclick:()=>openForm(r)},'수정'):null)];
- if(!r){v.push(el('div',{class:'card'},emptyNode('예약을 찾을 수 없습니다',2)));return v}
+ if(!r){v.push(el('div',{class:'card'},emptyNode('예약을 찾을 수 없습니다',2,true)));return v}
  const dd=(k,...val)=>[el('dt',null,k),el('dd',null,...(val.some(Boolean)?val:['—']))], chg=chgOf(r);
  if(r.kind!=='inquiry'&&r.status==='open'&&pOf(r)==='need')v.push(el('div',{class:'note',style:'background:#c81e1e;color:#fff;font-weight:800'},'부품 주문 필요 · 아직 주문하지 않았습니다'));
  v.push(el('h2',{class:'sec'},'예약 정보'));
@@ -818,6 +832,7 @@ function pending(){
    el('button',{class:'btn',style:'width:100%',onclick:()=>fb.signOut()},'로그아웃'))];
 }
 function staff(){
+ if(!S.staff.length)preList('staff',null,'',rows=>{if(!S.staff.length){S.staff=rows;if(S.view==='staff')render()}});
  logsOn();
  const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('home'))},'←'),el('h1',null,'사용자 관리'))];
  const lab={pending:'승인 대기',active:'사용 중',out:'중지'};
@@ -1695,7 +1710,7 @@ window.addEventListener('popstate',e=>{const st=e.state||{},was=S.view;NAV.depth
  if(v!=='form')S.form=null;
  render(true);window.scrollTo(0,0);if(was==='sales'&&v==='home')salesSheet()});
 function fail(m){S.err=m;render(true)}
-function stopAll(){Object.assign(SG,{d:null,err:''});S.meLoaded=false;clearInterval(beatT);beatT=null;[unsubR,unsubS,unsubMe,unsubL,unsubP,unsubN].forEach(u=>u&&u());unsubR=unsubS=unsubMe=unsubL=unsubP=unsubN=null;S.notices=[];PIC.ok={};S.pi={};S.pres={};S.rows=[];S.got=S.ngot=S.lgot=false;S.stale=false;S.dbOk=null;S.staff=[];S.logs=[];S.me=null;S.loaded=false;if(STK.unIn){STK.unIn();STK.unIn=null}Object.assign(STK,{d:null,rows:[],err:'',busy:false,at:0,tok:'',inbox:[]})}
+function stopAll(){Object.assign(SG,{d:null,err:''});S.meLoaded=false;clearInterval(beatT);beatT=null;[unsubR,unsubS,unsubMe,unsubL,unsubP,unsubN].forEach(u=>u&&u());unsubR=unsubS=unsubMe=unsubL=unsubP=unsubN=null;S.notices=[];PIC.ok={};S.pi={};S.pres={};S.rows=[];S.nlite=S.got=S.part=S.ngot=S.lgot=false;S.stale=false;S.dbOk=null;S.staff=[];S.logs=[];S.me=null;S.loaded=false;if(STK.unIn){STK.unIn();STK.unIn=null}Object.assign(STK,{d:null,rows:[],err:'',busy:false,at:0,tok:'',inbox:[]})}
 // 지난 기록 자동 정리 — 월간 집계를 위해 지난 6개월(달 단위)은 그대로 두고, 그보다 오래된 달의 기록부터 지운다. 운영자 기기에서 하루 한 번
 const ymOf=d=>String(d).slice(0,7);
 function ymAdd(ym,n){const [y,m]=ym.split('-').map(Number);const d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
@@ -1791,12 +1806,12 @@ function ustSet(k,v){lsS('te_'+k+'_'+S.user.uid,v);UST.d[k]=v;if(fb)fb.set('user
 function ustLoad(){UST.d={};UST.ok=false;UST.snooze=null;UST.mShown=false;const fin=d=>{if(d)UST.d=d;UST.ok=true;checkPopups();if(S.view==='home')render()};fb.get('userstate/'+S.user.uid).then(fin,()=>fin(null))}
 function kindName(r){const x=P[r.platform]||P.phone;return r.kind==='inquiry'?'전화상담':(x.s||x.n)}
 function kindCount(rows){const c={};rows.forEach(r=>{const k=kindName(r);c[k]=(c[k]||0)+1});return Object.keys(c).map(k=>k+' '+c[k]+'건')}
-function newRows(){if(!S.user||!S.me||!UST.ok)return [];const since=ustGet('seen');if(!since)return [];
+function newRows(){if(!S.user||!S.me||!UST.ok||S.part)return [];const since=ustGet('seen');if(!since)return [];
  return S.rows.filter(r=>r.status!=='cancel'&&r.createdAt&&String(r.createdAt)>since&&r.createdBy!==S.me.name).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)))}
 // 신규 등록 세부내용으로 이동 = 확인한 것으로 처리(다시 띄우지 않음)
 function openNew(){const nw=newRows();if(nw.length){S.newIds=nw.map(r=>r.id);ustSet('seen',String(nw[0].createdAt))}UST.snooze=null;document.getElementById('modal').replaceChildren();go('new')}
 function checkPopups(){
- if(!S.user||!S.me||S.me.status!=='active'||!S.loaded||S.stale||S.dbOk===false||!UST.ok||!S.ngot)return;
+ if(!S.user||!S.me||S.me.status!=='active'||!S.loaded||S.stale||S.dbOk===false||!UST.ok||!S.ngot||S.part)return;
  if(!['home','list','inq','new'].includes(S.view))return;
  const m=document.getElementById('modal');if(m.children.length)return;
  const today=ymd(new Date());
@@ -1997,20 +2012,21 @@ const picSize=p=>p.w?Promise.resolve(p):new Promise(r=>{const i=new Image();i.on
 async function noticePin(n,b){setSv(b,'busy');try{await fb.update('notices/'+n.id,{pinned:n.pinned?'':new Date().toISOString()});render(true);const c=document.getElementById('n_'+n.id);if(c)c.scrollIntoView({block:'center'})}
  catch(e){setSv(b,'');ask('바꾸지 못했습니다','잠시 후 다시 시도하세요.',null)}}
 function notice(){
+ if(!S.ngot)preList('notices',NF,'createdAt',rows=>{if(!S.ngot){S.notices=rows.map(n=>Object.assign(n,{lite:true}));S.nlite=true;if(S.view==='notice')render()}});
  const own=S.me&&S.me.role==='owner', rows=noticeRows();
  const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('home'))},'←'),el('h1',null,'공지사항'),own?el('button',{class:'nadd',onclick:()=>noticeForm(null)},'+ 공지 등록'):null)];
  if(S.noticeErr&&own)v.push(el('div',{class:'note'},'공지 저장소가 아직 열리지 않았습니다(Firebase 규칙 게시 전). 게시 전에는 등록한 공지가 저장되지 않고, 기본 공지만 보입니다.'));
- if(!rows.length)v.push(el('div',{class:'card empty'},S.ngot?'등록된 공지가 없습니다':'불러오는 중…'));
+ if(!rows.length)v.push(el('div',{class:'card empty'},S.ngot||S.nlite?'등록된 공지가 없습니다':'불러오는 중…'));
  const d6=iso=>{const d=new Date(iso);return isNaN(d)?'':String(d.getFullYear()).slice(2)+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')};
  const unread=new Set(noticeUnread().map(n=>n.id));
  rows.forEach(n=>{const open=S.nopen===n.id;
   const c=el('div',{class:'card ncard'+(n.pinned?' pin':''),id:'n_'+n.id},el('button',{class:'nt','aria-expanded':open?'true':'false',onclick:()=>{S.nopen=open?'':n.id;if(!open)noticeRead(n);render(true)}},el('b',null,unread.has(n.id)?el('i',{class:'nnew'},'NEW'):null,n.pinned?el('i',{class:'npin'},'고정'):null,n._no+'. '+n.title),el('span',null,d6(n.createdAt)+(open?' ▴':' ▾'))));
-  if(open){const pb=picBox(n);if(pb)c.append(pb);
+  if(open){if(n.lite&&!n.pics)c.append(el('p',{class:'foot',role:'status',style:'margin:8px 0'},'사진이 있으면 곧 나옵니다…'));const pb=picBox(n);if(pb)c.append(pb);
    c.append(noticeBody(n.body,n.id));
    if(own&&n.id!=='_default'){const r=noticeReaders(n);c.append(el('div',{class:'nrd'},el('b',null,'읽음 확인 '+r.read.length+'/'+r.total+'명'),r.read.map(x=>el('div',null,el('span',{class:'ok'},'✓ '+x.name),el('small',null,fmtWhen(x.at)))),r.unread.length?el('div',null,el('span',{class:'no'},'안 읽음: '+r.unread.join(', '))):null,r.total?null:el('div',null,el('small',null,'승인된 사용자가 없습니다'))))}
    if(n.createdAt)c.append(el('div',{class:'nmeta'},'등록 '+(n.createdBy||'')+' · '+fmtWhen(n.createdAt)+(n.updatedAt?' · 수정 '+fmtWhen(n.updatedAt):'')));
    if(own&&n.id==='_default')c.append(el('div',{class:'nmeta'},'기본 공지입니다. 규칙을 게시하면 수정·삭제할 수 있습니다.'));
-   if(own&&n.id!=='_default')c.append(el('div',{class:'nbtn'},el('button',{class:'btn sv',onclick:e=>noticePin(n,e.currentTarget)},n.pinned?'고정 풀기':'맨 위 고정'),el('button',{class:'btn',onclick:()=>noticeForm(n)},'수정'),el('button',{class:'btn red',onclick:()=>ask('"'+n.title+'" 공지를 삭제할까요?','삭제하면 되돌릴 수 없습니다.','삭제',async()=>{try{await fb.del('notices/'+n.id);picsOf(n).forEach(p=>{if(p.id){delete PIC.ok[p.id];fb.del('notices/'+p.id).catch(()=>{})}})}catch(e){ask('삭제하지 못했습니다','잠시 후 다시 시도하세요.',null)}})},'삭제')))}
+   if(own&&n.id!=='_default'&&!n.lite)c.append(el('div',{class:'nbtn'},el('button',{class:'btn sv',onclick:e=>noticePin(n,e.currentTarget)},n.pinned?'고정 풀기':'맨 위 고정'),el('button',{class:'btn',onclick:()=>noticeForm(n)},'수정'),el('button',{class:'btn red',onclick:()=>ask('"'+n.title+'" 공지를 삭제할까요?','삭제하면 되돌릴 수 없습니다.','삭제',async()=>{try{await fb.del('notices/'+n.id);picsOf(n).forEach(p=>{if(p.id){delete PIC.ok[p.id];fb.del('notices/'+p.id).catch(()=>{})}})}catch(e){ask('삭제하지 못했습니다','잠시 후 다시 시도하세요.',null)}})},'삭제')))}
   v.push(c)});
  v.push(el('p',{class:'foot'},own?'공지 등록·수정·삭제·고정은 운영자만 할 수 있고, 사용자는 읽기만 합니다.':'공지는 운영자가 등록합니다.'));
  return v;
@@ -2036,39 +2052,50 @@ function startData(){
   let nr=null,nm;const nOk=()=>{if(!nr||nm===undefined)return;S.notices=nm?nr.concat(nm):nr;S.noticeErr=false;S.ngot=true;if(nm)upgradeNotice();else seedNotice();if(['notice','home','sales'].includes(S.view))render();checkPopups()};
   const nBad=()=>{S.noticeErr=true;S.ngot=true;if(S.view==='notice'||S.view==='sales')render();checkPopups()};
   const un1=fb.listenFrom('notices','createdAt','',r=>{nr=r;nOk()},nBad),un2=fb.listenDoc('notices/_meta',d=>{nm=d;nOk()},nBad);unsubN=()=>{un1();un2()};
-  stkLoad();setTimeout(()=>{if(S.user===u)logsOn(true)},4000)};
+  stkLoad()};
  const wait4=setTimeout(rest,4000);
- const timer=setTimeout(()=>{if(!S.loaded){S.stale=true;S.loaded=true;render()}},10000);
- unsubR=fb.listenFrom('reservations','date',addDays(ymd(new Date()),-60),rows=>{clearTimeout(timer);S.rows=rows;S.got=true;chgScan();S.loaded=true;S.stale=false;S.dbOk=true;render();rest();prune();checkPopups()},()=>{clearTimeout(timer);S.dbOk=false;S.loaded=true;render();rest()});
+ const timer=setTimeout(()=>{if(!S.loaded||S.part){S.stale=true;S.loaded=true;render()}},10000);
+ unsubR=fb.listenFrom('reservations','date',addDays(ymd(new Date()),-60),rows=>{clearTimeout(timer);S.rows=rows;S.got=true;S.part=false;chgScan();S.loaded=true;S.stale=false;S.dbOk=true;render();rest();prune();checkPopups()},()=>{clearTimeout(timer);S.dbOk=false;S.loaded=true;render();rest()});
  ustLoad();
 }
-/* 작업기록(운영자, 60일치라 가장 크다): 나머지가 다 온 뒤에 받는다(all). 그 전에 작업기록·사용자관리 화면을 열면 최근 3일치를 먼저 보여 주고 이어서 60일치로 채운다 */
+/* 작업기록(운영자, 60일치라 가장 크다): 작업기록·사용자관리 화면을 열 때만 받는다. 최근 3일치를 먼저 보여 주고 이어서 60일치로 채운다 */
+const PRE={}, NF=['title','body','pics','pinned','createdAt','createdBy','updatedAt','updatedBy','seedV'];
+function preList(c,fields,by,use){const u=S.user;if(PRE[c]===u||!fb||!fb.list||!u)return;PRE[c]=u;fb.list(c,fields,by).then(rows=>{if(rows&&S.user===u)use(rows)})}
 function logsOn(all){if(unsubL||!fb||!S.me||S.me.role!=='owner')return;let few=null,full=null;
  const on=(d,cb)=>fb.listenFrom('logs','at',new Date(Date.now()-d*864e5).toISOString(),rows=>{cb();S.logs=rows;S.lgot=true;if(S.view==='logs'||S.view==='staff')render()},()=>{S.lgot=true});
  const goFull=()=>{if(!full)full=on(60,()=>{if(few){few();few=null}})};
  unsubL=()=>{if(few)few();if(full)full();few=full=null};
- if(all)goFull();else few=on(3,goFull)}
+ if(all||!fb.recent)return goFull();
+ const u=S.user;fb.recent('logs','at',new Date(Date.now()-3*864e5).toISOString(),300).then(rows=>{if(S.user!==u||!unsubL)return;if(rows&&!S.lgot){S.logs=rows;S.lgot=true;if(S.view==='logs'||S.view==='staff')render()}goFull()})}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.install=e;if(S.view==='home')render()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{
+ const E=window.__early,saved=E&&await E.saved;if(saved)S.view='pending';
  render(true);
  try{fb=window.__fb.create(window.TE_FIREBASE)}catch(e){document.getElementById('view').replaceChildren(el('div',{class:'bar'},el('h1',null,'타이어이글스 예약')),el('div',{class:'note'},'앱 설정이 아직 끝나지 않았습니다. (저장소 연결 정보 없음)'));return}
+ const enter=m=>{
+    /* 새로 고침(당겨서 새로 고침 포함)으로 다시 열렸으면 보던 화면으로 돌아간다. 로그인 직후에는 홈 */
+    const st=(BOOT&&history.state)||{}, RV=['list','detail','staff','logs','inq','new','notice','stock','cap','sales'];BOOT=false;
+    let v=RV.includes(st.view)?st.view:'home';if((v==='staff'||v==='logs')&&m.role!=='owner')v='home';
+    Object.assign(S,{view:v,date:st.date||S.date,id:st.id||null});S.cap=v==='cap'?{platform:st.pf||'phone',busy:false,err:'',items:null,n:0}:null;if(v==='stock'){const qm=st.sm==='quote'&&QT.items.length;STK.mode=qm?'quote':'home';stkFresh(true);try{history.replaceState({view:'stock',sm:STK.mode,date:S.date,id:null},'')}catch(e){}}
+    NAV.depth=0;if(v==='home'){try{history.replaceState({view:'home'},'')}catch(e){}}render(true)};
+ /* 먼저 받은 최근 예약으로 화면부터 연다. 로그인 확인과 전체 예약은 뒤이어 온다 */
+ let early='',seen=false;
+ if(saved)E.data.then(d=>{if(!d||S.got||(seen&&!(S.user&&S.user.uid===d.uid)))return;if(!seen){early=d.uid;S.user={uid:d.uid}}
+  Object.assign(S,{me:S.me||d.me,meLoaded:true,rows:d.rows,got:true,part:true,loaded:true,dbOk:true});startData();if(S.view==='pending')enter(S.me);else render()});
  fb.onAuth(u=>{
-  stopAll();S.user=u;
+  seen=true;const keep=!!u&&u.uid===early;early='';
+  if(keep)S.user.uid=u.uid;else{stopAll();S.user=u}
   if(!u){BOOT=false;S.view='login';render(true);return}
-  S.view='pending';render(true);
-  unsubMe=fb.listenDoc('staff/'+u.uid,m=>{
+  if(!keep){S.view='pending';render(true)}
+  if(unsubMe)unsubMe();unsubMe=fb.listenDoc('staff/'+u.uid,m=>{
    if(!m&&S.signing)return;
    if(m&&m.loginName&&AUTH.typed&&AUTH.typed!==m.loginName){AUTH.typed='';S.err='아이디가 "'+m.loginName+'"(으)로 변경되었습니다. 새 아이디로 로그인하세요.';fb.signOut();return}
    if(m&&AUTH.typed){try{localStorage.setItem('te_name',m.name)}catch(e){}}
    S.meLoaded=true;
    const was=S.me&&S.me.status;S.me=m;
    if(m&&m.status==='active'){startData();if(was!=='active'||S.view==='pending'||S.view==='login'){
-    /* 새로 고침(당겨서 새로 고침 포함)으로 다시 열렸으면 보던 화면으로 돌아간다. 로그인 직후에는 홈 */
-    const st=(BOOT&&history.state)||{}, RV=['list','detail','staff','logs','inq','new','notice','stock','cap','sales'];BOOT=false;
-    let v=RV.includes(st.view)?st.view:'home';if((v==='staff'||v==='logs')&&m.role!=='owner')v='home';
-    Object.assign(S,{view:v,date:st.date||S.date,id:st.id||null});S.cap=v==='cap'?{platform:st.pf||'phone',busy:false,err:'',items:null,n:0}:null;if(v==='stock'){const qm=st.sm==='quote'&&QT.items.length;STK.mode=qm?'quote':'home';stkFresh(true);try{history.replaceState({view:'stock',sm:STK.mode,date:S.date,id:null},'')}catch(e){}}
-    NAV.depth=0;if(v==='home'){try{history.replaceState({view:'home'},'')}catch(e){}}render(true)}else render()}
+enter(m)}else render()}
    else{if(unsubR){unsubR();unsubR=null;S.rows=[]}S.view='pending';render(true)}
   },()=>{S.view='pending';render(true)});
  });
