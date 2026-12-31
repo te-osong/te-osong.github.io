@@ -208,9 +208,18 @@ dl.info a:not(.callb){color:inherit}
 .nrd{margin:4px 0 8px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);font-size:14.5px}.nrd b{display:block;margin-bottom:4px}.nrd div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;padding:2px 0}.nrd .ok{font-weight:700;color:#0a7a3d}.nrd .no{font-weight:700;color:var(--danger)}.nrd small{color:var(--sub)}
 .nlink{color:var(--brand-ink);font-weight:800;text-decoration:underline;word-break:break-all}
 .nimg{display:block;width:100%;padding:0;margin:2px 0 8px}.nimg img{display:block;width:100%;border-radius:12px;border:1px solid var(--line)}.nimg span{display:block;text-align:center;font-size:13px;color:var(--sub);font-weight:700;padding-top:4px}
-.npv{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px}.npv img{width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.npv{margin-bottom:6px}
 .imgv{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.92);overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pinch-zoom pan-x pan-y}.imgv img{display:block;min-width:100%;width:180%;max-width:none}.imgv .btn{position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));background:#fff;color:#191f28;padding:10px 18px}
 @media (min-width:600px){.imgv img{width:100%}}
+.npin{display:inline-block;font-style:normal;font-size:12px;font-weight:800;color:#fff;background:#0a6b35;padding:2px 8px;border-radius:6px;margin-right:6px;vertical-align:2px}
+.ncard.pin{border:1.5px solid #0a6b35}.nbtn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.nbtn .btn{min-height:48px;padding:6px 4px;font-size:14.5px;line-height:1.2;word-break:keep-all}
+.npic{margin:2px 0 10px}.npich{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.npich b{font-size:16px;font-weight:800}.npich .btn{width:56px;height:48px;padding:0;font-size:22px;line-height:1}
+.npic .nimg{margin:0}.npic.many .nimg{touch-action:pan-y pinch-zoom}.nwait{width:100%;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--bg)}.nwait .sk{width:100%!important;height:100%!important;border-radius:0}.nwait .btn{padding:12px 16px;min-height:48px;font-size:15px}
+.imgs{position:fixed;inset:0;z-index:10;background:#000;display:flex;flex-direction:column;outline:none}.imgs .ivb{flex:1;min-height:0;overflow:auto;display:flex;-webkit-overflow-scrolling:touch;touch-action:pan-y pinch-zoom}.imgs .ivb.big{touch-action:pan-x pan-y pinch-zoom}
+.imgs .ivb img{display:block;flex:none;margin:auto;max-width:100%;max-height:100%}.imgs .ivb.tall img{max-height:none}.imgs .ivb.big img{max-width:none;max-height:none;width:180%;margin:0 auto auto 0}.imgs .ivb p{margin:auto;color:#fff;text-align:center;font-weight:700}
+.imgs .ivn{flex:none;display:grid;grid-template-columns:56px minmax(0,1fr) 56px 84px;gap:8px;align-items:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));color:#fff;text-align:center}.imgs .ivn b{font-size:17px}.imgs .ivn .btn{height:48px;padding:0;background:#fff;color:#191f28;border-color:#fff}.imgs .ivn .ar{font-size:24px;line-height:1}
+.npg{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin-bottom:8px}.npg button{position:relative;aspect-ratio:1;padding:0;border-radius:12px;border:1.5px solid var(--line);overflow:hidden;background:var(--bg)}.npg button.on{border:3px solid var(--brand)}.npg img{display:block;width:100%;height:100%;object-fit:cover}.npg .sk{position:absolute;inset:0;width:auto!important;height:auto!important}.npg i{position:absolute;left:4px;top:4px;min-width:24px;height:24px;padding:0 5px;border-radius:12px;background:#191f28;color:#fff;font-style:normal;font-size:13.5px;font-weight:800;line-height:24px;text-align:center}
+.npo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}.npo .btn{min-height:48px;padding:6px 4px;font-size:14.5px;word-break:keep-all}.npa{display:block;width:100%;min-height:48px;padding:8px 12px;font-size:15px;word-break:keep-all}.sheet p.nph{margin:0 0 8px;font-size:14px;word-break:keep-all}.sheet p.err.go{color:var(--sub)}
 .cal{margin:4px 0 8px}.calh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.calh b{font-size:17px;font-weight:800}.calh .btn{padding:6px 16px;font-size:18px;line-height:1}
 .calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.cw{text-align:center;font-size:12.5px;font-weight:800;color:var(--sub);padding:2px 0}.cw.r,.cc b.r{color:var(--danger)}.cw.s,.cc b.s{color:#1257b8}
 .cc{min-height:58px;border:1px solid var(--line);border-radius:8px;padding:3px 2px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1px;overflow:hidden}.cc.off{border:0}.cc b{font-size:13.5px;font-weight:800;line-height:1.1}
@@ -1677,6 +1686,7 @@ function go(view,extra,replace){Object.assign(S,{view,err:''},extra||{});
  render(true);window.scrollTo(0,0);checkPopups()}
 function back(fallback){if(NAV.depth>0)history.back();else fallback()}
 window.addEventListener('popstate',e=>{const st=e.state||{},was=S.view;NAV.depth=Math.max(0,NAV.depth-1);
+ if(IV){IV=false;document.getElementById('modal').replaceChildren();return} /* 크게 보던 사진만 닫는다 */
  if(!S.me||S.me.status!=='active')return;
  document.getElementById('modal').replaceChildren();
  let v=st.view||'home';if(v==='form'&&!S.form)v='home';
@@ -1685,7 +1695,7 @@ window.addEventListener('popstate',e=>{const st=e.state||{},was=S.view;NAV.depth
  if(v!=='form')S.form=null;
  render(true);window.scrollTo(0,0);if(was==='sales'&&v==='home')salesSheet()});
 function fail(m){S.err=m;render(true)}
-function stopAll(){Object.assign(SG,{d:null,err:''});S.meLoaded=false;clearInterval(beatT);beatT=null;[unsubR,unsubS,unsubMe,unsubL,unsubP,unsubN].forEach(u=>u&&u());unsubR=unsubS=unsubMe=unsubL=unsubP=unsubN=null;S.notices=[];S.pres={};S.rows=[];S.got=S.ngot=S.lgot=false;S.stale=false;S.dbOk=null;S.staff=[];S.logs=[];S.me=null;S.loaded=false;if(STK.unIn){STK.unIn();STK.unIn=null}Object.assign(STK,{d:null,rows:[],err:'',busy:false,at:0,tok:'',inbox:[]})}
+function stopAll(){Object.assign(SG,{d:null,err:''});S.meLoaded=false;clearInterval(beatT);beatT=null;[unsubR,unsubS,unsubMe,unsubL,unsubP,unsubN].forEach(u=>u&&u());unsubR=unsubS=unsubMe=unsubL=unsubP=unsubN=null;S.notices=[];PIC.ok={};S.pi={};S.pres={};S.rows=[];S.got=S.ngot=S.lgot=false;S.stale=false;S.dbOk=null;S.staff=[];S.logs=[];S.me=null;S.loaded=false;if(STK.unIn){STK.unIn();STK.unIn=null}Object.assign(STK,{d:null,rows:[],err:'',busy:false,at:0,tok:'',inbox:[]})}
 // 지난 기록 자동 정리 — 월간 집계를 위해 지난 6개월(달 단위)은 그대로 두고, 그보다 오래된 달의 기록부터 지운다. 운영자 기기에서 하루 한 번
 const ymOf=d=>String(d).slice(0,7);
 function ymAdd(ym,n){const [y,m]=ym.split('-').map(Number);const d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
@@ -1841,10 +1851,11 @@ function newView(){
  return v;
 }
 /* ---------- 공지사항: 등록·수정·삭제는 운영자, 사용자는 읽기만 ----------
-   notices/{id} = {title, body, createdAt, createdBy, updatedAt}. 본문은 줄바꿈 그대로, **굵게**, "1. 제목" 줄은 단계 제목, 따옴표로 시작하는 줄은 고객에게 하는 말.
+   notices/{id} = {title, body, pics, pinned, createdAt, createdBy, updatedAt}. 본문은 줄바꿈 그대로, **굵게**, "1. 제목" 줄은 단계 제목, 따옴표로 시작하는 줄은 고객에게 하는 말.
    서버 규칙이 아직 없으면 기본 공지(마이클 고객응대)를 읽기 전용으로 보여 준다. */
 const NOTICE1={id:'_default',v:2,title:'마이클 예약 고객 응대 방법',body:"마이클 설문에서 고객이 \"설명을 들었다\"고 바로 떠올릴 수 있도록, **굵은 말**은 빼지 말고 그대로 말합니다.\n\n1. 접수 — 예약 확인\n\"안녕하세요. **마이클로 엔진오일 예약하셨죠?**\"\n· 차량번호와 예약 내용을 고객과 함께 확인합니다.\n\n2. 작업 전 — 시공 내용 확인\n\"**선택하신 지크 엔진오일로** 교환해 드리겠습니다.\"\n(여러 건일 때)\n\"엔진오일, 브레이크오일, 에어컨필터 **총 3가지 예약하셨습니다.**\"\n· 예약한 작업을 하나씩 이름으로 짚고, 몇 가지인지 숫자로 말합니다.\n· 고객이 고른 제품 이름(지크)을 꼭 말합니다.\n\n3. 작업 전 — 예상 시간\n\"**작업 예상시간은** 40분 정도입니다.\"\n· 여러 건이면 전체 시간을 말합니다.\n· 기다리실 곳을 함께 안내합니다.\n\n4. 작업 중 — 늦어질 때\n\"죄송합니다. **작업 예상시간이** ○분 정도 더 걸릴 것 같습니다.\"\n· 늦어진 뒤가 아니라, 늦어지기 전에 먼저 말합니다.\n\n5. 작업 중 — 다른 부분 설명\n\"점검해 보니 (타이어 / 브레이크 패드 등) 상태가 이렇습니다.\"\n· 실제로 확인한 상태만, 가능하면 직접 보여 드리며 설명합니다.\n· 이상이 없으면 \"다른 부분은 이상 없습니다\"라고 말합니다.\n\n6. 작업 후 — 완료·서비스·추가 시공 안내\n\"**선택하신 지크 엔진오일로** 교환했고, **요청해주신 작업은 시공 완료하였습니다.**\"\n(여러 건일 때)\n\"예약하신 **3가지 모두 완료하였습니다.**\"\n\"**서비스는** 공기압 보충과 워셔액 보충을 **해드렸습니다.**\"\n(추가 시공을 한 경우)\n\"말씀드리고 **추가로 시공한 ○○도 완료하였습니다.**\"\n(추가 시공이 필요한데 오늘 하지 않은 경우)\n\"아까 보여 드린 ○○은 **다음에 교환이 필요합니다.** 원하실 때 예약해 주시면 됩니다.\"\n· 서비스 항목은 하나씩 이름을 말합니다.\n· 추가 시공은 5번에서 설명한 내용만, 권유가 아니라 안내로 말합니다.\n\n7. 배웅\n\"이용해 주셔서 감사합니다. 안녕히 가세요.\"\n\n꼭 말해야 하는 5가지\n① **마이클로 엔진오일 예약하셨죠?**\n② **선택하신 지크 엔진오일로** 교환합니다 (여러 건이면 **총 ○가지 예약하셨습니다**)\n③ **작업 예상시간은** ○○분입니다\n④ **요청해주신 작업은 시공 완료하였습니다**\n⑤ **서비스는** ○○, ○○ **해드렸습니다**",createdBy:'',createdAt:'2026-12-08T05:00:00.000Z'};
-function noticeRows(){const r=(S.notices||[]).filter(n=>n.id!=='_meta');const o=(S.noticeErr?[NOTICE1]:r).slice().sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));o.forEach((n,i)=>n._no=i+1);return o.reverse()}
+function noticeRows(){const r=(S.notices||[]).filter(n=>n.id!=='_meta'&&!n.of);const o=(S.noticeErr?[NOTICE1]:r).slice().sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));o.forEach((n,i)=>n._no=i+1);o.reverse();
+ const at=n=>String(n.pinned||'');return o.filter(at).sort((a,b)=>at(b).localeCompare(at(a))).concat(o.filter(n=>!at(n)))} // 고정한 공지가 맨 위, 번호는 등록 순서 그대로
 /* 공지 읽음: 제목을 눌러 세부내용을 펼치면 읽은 것. 사용자별로 기억하고(nread), 운영자가 볼 수 있게 작업기록(logs)에 '공지읽음' 한 줄을 남긴다.
    공지를 수정하면 새 공지로 보고 다시 알린다. 자기가 올린(고친) 공지는 알리지 않는다. */
 const nver=n=>String(n.updatedAt||n.createdAt||''), nkey=n=>n.id+'@'+nver(n);
@@ -1904,23 +1915,87 @@ function noticeBody(t,id){
  if(slot>=0)out[slot]=calNode(cal,id);
  return el('div',{class:'nbody'},out);
 }
-// 공지 사진: 긴 변 1600px JPEG로 줄여 공지 문서 안에 함께 저장(문서 한도 1MB라 700KB 아래로 맞춘다)
-function noticeImg(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{URL.revokeObjectURL(u);let m=1600,q=.82,out='';
-  for(let i=0;i<6;i++){const r=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<700000)break;m=Math.round(m*.85);q-=.07}
-  out.length<900000?res(out):rej(new Error('big'))};img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};img.src=u})}
-function imgView(src){const m=document.getElementById('modal');m.replaceChildren(el('div',{class:'imgv',onclick:()=>m.replaceChildren()},el('img',{src,alt:'공지 사진'}),el('button',{class:'btn'},'닫기')))}
+// 공지 사진: 긴 변 1600px JPEG로 줄인다. 사진 한 장이 문서 하나(한도 1MB)라 700KB 아래로 맞춘다
+function noticeImg(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{URL.revokeObjectURL(u);let m=1600,q=.82,out='',cw=0,ch=0;
+  for(let i=0;i<6;i++){const r=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);cw=c.width;ch=c.height;if(out.length<700000)break;m=Math.round(m*.85);q-=.07}
+  out.length<900000?res({img:out,w:cw,h:ch}):rej(new Error('big'))};img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};img.src=u})}
+/* 공지 사진(최대 10장): 사진은 한 장씩 따로 notices/{사진 번호} = {of: 공지 번호, img, at, title} 에 두고(title 은 새로 고치지 않은 옛 버전(v76 이하)에 보일 안내), 공지에는 순서와 크기만 pics:[{id,w,h}] 로 적는다.
+   사진 문서에는 createdAt 이 없어 공지 목록(createdAt 으로 조회)에는 딸려 오지 않고, 공지를 펼쳐 그 사진을 볼 때 한 장씩 받는다.
+   예전 공지(img 한 장이 문서 안에 있는 것)는 그대로 보이고, 수정해서 저장하면 새 방식으로 옮겨진다. */
+const PIC_MAX=10,PIC={ok:{},wait:{}};
+const picsOf=n=>Array.isArray(n.pics)&&n.pics.length?n.pics:n.img?[{img:n.img}]:[];
+const picNow=p=>p?p.img||PIC.ok[p.id]:'';
+function picLoad(p){if(!p||picNow(p))return Promise.resolve(picNow(p));return PIC.wait[p.id]||(PIC.wait[p.id]=fb.get('notices/'+p.id).then(d=>{if(!d||!d.img)throw new Error('none');return PIC.ok[p.id]=d.img}).finally(()=>{delete PIC.wait[p.id]}))}
+// 옆으로 밀기: 가로로 45px 넘게, 한 손가락으로, 화면을 확대하지 않았을 때만
+function swipe(node,fn){let x=0,y=0,on=false;const zoomed=()=>window.visualViewport&&visualViewport.scale>1.05;
+ node.addEventListener('touchstart',e=>{on=e.touches.length===1&&!zoomed();if(on){x=e.touches[0].clientX;y=e.touches[0].clientY}},{passive:true});
+ node.addEventListener('touchend',e=>{if(!on)return;on=false;const t=e.changedTouches[0],dx=t.clientX-x,dy=t.clientY-y;if(Math.abs(dx)>45&&Math.abs(dx)>1.5*Math.abs(dy))fn(dx<0?1:-1)},{passive:true})}
+// 펼친 공지 안의 사진. 여러 장이면 ‹ 1 / 7 › 로 넘기고, 넘길 때 화면 전체를 다시 그리지 않는다
+function picBox(n){const ps=picsOf(n);if(!ps.length)return null;S.pi=S.pi||{};const many=ps.length>1,box=el('div',{class:'npic'+(many?' many':'')});
+ const move=d=>{const k=(S.pi[n.id]||0)+d;if(k<0||k>=ps.length)return;S.pi[n.id]=k;draw()};
+ const draw=()=>{const k=S.pi[n.id]=Math.min(S.pi[n.id]||0,ps.length-1),p=ps[k],src=picNow(p),kids=[];
+  if(many)kids.push(el('div',{class:'npich'},el('button',{class:'btn',disabled:k<=0,'aria-label':'이전 사진',onclick:()=>move(-1)},'‹'),el('b',{role:'status'},'사진 '+(k+1)+' / '+ps.length),el('button',{class:'btn',disabled:k>=ps.length-1,'aria-label':'다음 사진',onclick:()=>move(1)},'›')));
+  if(src){const b=el('button',{class:'nimg','aria-label':'사진 크게 보기',onclick:()=>many?picView(ps,k,x=>{S.pi[n.id]=x;if(box.isConnected)draw()}):imgView(src)},el('img',{src,alt:n.title+(many?' '+(k+1)+'번째 사진':'')}),el('span',null,many?'옆으로 밀면 다음 사진 · 누르면 크게 보기':'눌러서 크게 보기'));if(many)swipe(b,move);kids.push(b);
+   if(many&&ps[k+1])picLoad(ps[k+1]).catch(()=>{})}
+  else{const w=el('div',{class:'nwait',style:'aspect-ratio:'+(p.w||4)+'/'+(p.h||5)},skBox('100%',10));kids.push(w);
+   picLoad(p).then(()=>{if(box.isConnected&&S.pi[n.id]===k)draw()},()=>{w.replaceChildren(el('button',{class:'btn',onclick:draw},'사진을 불러오지 못했습니다. 다시 받기'))})}
+  box.replaceChildren(...kids)};
+ draw();return box}
+/* 크게 보기: 휴대폰 뒤로가기를 누르면 사진만 닫히고 공지는 그대로 있다 */
+let IV=false;
+function ivOpen(node){IV=true;try{history.pushState(history.state,'');NAV.depth++}catch(e){IV=false}document.getElementById('modal').replaceChildren(node)}
+function ivClose(){if(IV==='x')return;if(IV){IV='x';history.back()}else document.getElementById('modal').replaceChildren()}
+function imgView(src){ivOpen(el('div',{class:'imgv',onclick:ivClose},el('img',{src,alt:'공지 사진'}),el('button',{class:'btn'},'닫기')))}
+function picView(ps,k,seen){
+ const b=el('div',{class:'ivb'}),t=el('b',{role:'status'}),pr=el('button',{class:'btn ar','aria-label':'이전 사진',onclick:()=>move(-1)},'‹'),nx=el('button',{class:'btn ar','aria-label':'다음 사진',onclick:()=>move(1)},'›');
+ const move=d=>{if(k+d<0||k+d>=ps.length)return;k+=d;seen(k);draw()};
+ const draw=()=>{const p=ps[k],me=k,src=picNow(p);t.textContent=(k+1)+' / '+ps.length;pr.disabled=k<=0;nx.disabled=k>=ps.length-1;b.className='ivb'+(p.h>2*p.w?' tall':'');b.scrollTop=b.scrollLeft=0;
+  if(src){b.replaceChildren(el('img',{src,alt:'공지 사진 '+(k+1)}));if(ps[k+1])picLoad(ps[k+1]).catch(()=>{});return}
+  b.replaceChildren(el('p',null,'불러오는 중…'));picLoad(p).then(()=>{if(b.isConnected&&k===me)draw()},()=>{if(k===me)b.replaceChildren(el('p',null,'사진을 불러오지 못했습니다.',el('br'),el('br'),el('button',{class:'btn',style:'color:#191f28;background:#fff',onclick:draw},'다시 받기')))})};
+ b.addEventListener('click',e=>{if(e.target.tagName==='IMG')b.classList.toggle('big')});
+ swipe(b,d=>{if(!b.classList.contains('big'))move(d)});
+ const root=el('div',{class:'imgs',role:'dialog','aria-modal':'true','aria-label':'공지 사진 크게 보기',tabindex:'-1',onkeydown:e=>{if(e.key==='ArrowLeft')move(-1);else if(e.key==='ArrowRight')move(1);else if(e.key==='Escape')ivClose()}},b,el('div',{class:'ivn'},pr,t,nx,el('button',{class:'btn',onclick:ivClose},'닫기')));
+ ivOpen(root);draw();root.focus()}
 function noticeForm(n){
- const m=document.getElementById('modal');const close=()=>m.replaceChildren();let img=n&&n.img||'';
- const ti=el('input',{value:n?n.title:'',placeholder:'제목 (예: 12월 휴무 일정)',autocomplete:'off'}), bo=el('textarea',{style:'min-height:30vh',placeholder:'내용을 적어 주세요. 사진만 올려도 됩니다.\n**굵게** 표시할 말은 별표 두 개로 감쌉니다.\n"1. 제목"처럼 번호로 시작하면 단계 제목이 됩니다.\n링크(https://…)는 그대로 붙여 넣으면 눌러서 열 수 있습니다.'},n?n.body:''), msg=el('p',{class:'err',style:'min-height:20px'},'');
- const pv=el('div',{class:'npv'}), fi=el('input',{type:'file',accept:'image/*',style:'display:none',onchange:async e=>{const f=e.target.files[0];if(!f)return;msg.textContent='사진을 줄이는 중…';try{img=await noticeImg(f);msg.textContent=''}catch(x){msg.textContent=x.message==='big'?'사진이 너무 큽니다. 화면 캡처로 다시 올려 주세요.':'이 사진 파일을 열 수 없습니다. 화면 캡처(JPG·PNG)로 올려 주세요.'}drawPv();e.target.value=''}});
- const drawPv=()=>pv.replaceChildren(...(img?[el('img',{src:img,alt:'첨부 사진'}),el('button',{class:'btn red',style:'padding:8px 12px;font-size:14px',onclick:()=>{img='';drawPv()}},'사진 빼기')]:[]),el('button',{class:'btn',style:'padding:8px 12px;font-size:14px',onclick:()=>fi.click()},img?'사진 바꾸기':'＋ 사진 첨부 (근무표·휴무표 캡처 등)'));
+ const m=document.getElementById('modal');let busy=false;const old=n?picsOf(n):[],made=new Set();
+ let pics=old.map(p=>({...p})),sel=-1; // {id,w,h} 는 이미 서버에 있는 사진, {img} 는 아직 안 올린 사진
+ const drop=ids=>ids.forEach(id=>{delete PIC.ok[id];fb.del('notices/'+id).catch(()=>{})});
+ const close=()=>{if(busy)return;m.replaceChildren();drop([...made])}; // 올리다 만 사진은 남기지 않는다
+ const ti=el('input',{value:n?n.title:'',placeholder:'제목 (예: 12월 휴무 일정)',autocomplete:'off'}), bo=el('textarea',{style:'min-height:30vh',placeholder:'내용을 적어 주세요. 사진만 올려도 됩니다.\n**굵게** 표시할 말은 별표 두 개로 감쌉니다.\n"1. 제목"처럼 번호로 시작하면 단계 제목이 됩니다.\n링크(https://…)는 그대로 붙여 넣으면 눌러서 열 수 있습니다.'},n?n.body:''), msg=el('p',{class:'err',role:'status',style:'min-height:20px'},'');
+ const okb=el('button',{class:'btn pri sv',onclick:()=>save()},'저장'), cb=el('button',{class:'btn',onclick:close},'닫기');
+ const hold=v=>{busy=v;cb.disabled=v;msg.classList.toggle('go',v);drawPv()}; // 진행 중 안내는 회색, 문제가 있을 때만 빨강
+ const pv=el('div',{class:'npv'}), fi=el('input',{type:'file',accept:'image/*',multiple:true,style:'display:none',onchange:async e=>{
+  const fs=[...e.target.files];e.target.value='';if(!fs.length||busy)return;const room=PIC_MAX-pics.length,use=fs.slice(0,room);let bad=0,big=0;okb.disabled=true;hold(true);
+  for(let i=0;i<use.length;i++){msg.textContent='사진을 줄이는 중… '+(i+1)+' / '+use.length;try{const p=await noticeImg(use[i]);pics.push(p);drawPv()}catch(x){x.message==='big'?big++:bad++}}
+  const say=[];if(fs.length>room)say.push('사진은 '+PIC_MAX+'장까지라 '+(fs.length-room)+'장은 넣지 않았습니다.');if(big)say.push(big+'장은 너무 커서 넣지 못했습니다. 화면 캡처로 다시 올려 주세요.');if(bad)say.push(bad+'장은 열 수 없는 파일입니다. 화면 캡처(JPG·PNG)로 올려 주세요.');
+  msg.textContent=say.join(' ');okb.disabled=false;hold(false)}});
+ const swap=d=>{const k=sel+d;[pics[sel],pics[k]]=[pics[k],pics[sel]];sel=k;drawPv()};
+ const drawPv=()=>{const kids=[];
+  if(pics.length)kids.push(el('p',{class:'nph'},sel<0?'사진을 누르면 순서를 바꾸거나 뺄 수 있습니다.':(sel+1)+'번 사진을 골랐습니다.'),
+   el('div',{class:'npg'},pics.map((p,i)=>{const src=picNow(p),b=el('button',{type:'button',class:i===sel?'on':'',disabled:busy,'aria-pressed':i===sel?'true':'false','aria-label':(i+1)+'번 사진',onclick:()=>{sel=sel===i?-1:i;drawPv()}},src?el('img',{src,alt:''}):skBox('100%',76),el('i',null,String(i+1)));
+    if(!src&&!p.err)picLoad(p).then(()=>{if(b.isConnected)drawPv()},()=>{p.err=true});return b})),
+   sel<0?null:el('div',{class:'npo'},el('button',{type:'button',class:'btn',disabled:busy||sel<=0,onclick:()=>swap(-1)},'‹ 앞으로'),el('button',{type:'button',class:'btn',disabled:busy||sel>=pics.length-1,onclick:()=>swap(1)},'뒤로 ›'),el('button',{type:'button',class:'btn red',disabled:busy,onclick:()=>{pics.splice(sel,1);sel=-1;msg.textContent='';drawPv()}},'빼기')));
+  kids.push(el('button',{type:'button',class:'btn npa',disabled:busy||pics.length>=PIC_MAX,onclick:()=>fi.click()},pics.length>=PIC_MAX?'사진 '+PIC_MAX+'장을 모두 넣었습니다':pics.length?'＋ 사진 더 넣기 ('+pics.length+' / '+PIC_MAX+')':'＋ 사진 넣기 (최대 '+PIC_MAX+'장)'));
+  pv.replaceChildren(...kids.filter(Boolean))};
  drawPv();
- const save=async()=>{const t=ti.value.trim(),b=bo.value.trim();if(!t||(!b&&!img))return msg.textContent='제목과 내용(또는 사진)을 넣어 주세요.';const now=new Date().toISOString();
-  try{if(n)await fb.update('notices/'+n.id,{title:t,body:b,img,updatedAt:now,updatedBy:S.me.name});else await fb.add('notices',{title:t,body:b,img,createdAt:now,createdBy:S.me.name});close()}
-  catch(e){const c=(e&&e.code)||'';msg.textContent=/permission/.test(c)?'아직 저장할 수 없습니다. Firebase 규칙(notices)을 게시한 뒤 다시 눌러 주세요.':'저장하지 못했습니다. ('+(c||'오류')+')'}};
+ const save=async()=>{const t=ti.value.trim(),b=bo.value.trim();if(busy)return;if(!t||(!b&&!pics.length))return msg.textContent='제목과 내용(또는 사진)을 넣어 주세요.';
+  sel=-1;setSv(okb,'busy');hold(true);msg.textContent='';
+  try{const id=n?n.id:(save.id=save.id||fb.newId('notices')),todo=pics.filter(p=>!p.id);let done=0;
+   // 사진을 먼저 다 올린 뒤에 공지를 저장한다. 중간에 끊기면 공지는 그대로이고, 다시 누르면 남은 사진부터 이어서 올린다
+   const up=async()=>{for(let p;p=todo.shift();){const d=await picSize(p),k=fb.newId('notices');await fb.set('notices/'+k,{of:id,img:p.img,at:new Date().toISOString(),title:'(공지 사진) 앱을 닫았다가 다시 열어 주세요'});PIC.ok[k]=p.img;made.add(k);Object.assign(p,{id:k,w:d.w,h:d.h});done++;if(all>1)msg.textContent='사진 올리는 중… '+done+' / '+all}},all=todo.length;
+   if(all>1)msg.textContent='사진 올리는 중… 0 / '+all;const rs=await Promise.allSettled([up(),up(),up()]),er=rs.find(r=>r.status==='rejected');if(er)throw er.reason;
+   const now=new Date().toISOString(),ps=pics.map(p=>({id:p.id,w:p.w,h:p.h}));
+   if(n)await fb.update('notices/'+id,{title:t,body:b,img:'',pics:ps,updatedAt:now,updatedBy:S.me.name});else await fb.set('notices/'+id,{title:t,body:b,pics:ps,createdAt:now,createdBy:S.me.name});
+   const live=new Set(ps.map(p=>p.id));drop(old.map(p=>p.id).concat([...made]).filter(x=>x&&!live.has(x)));made.clear();if(S.pi)delete S.pi[id];
+   msg.textContent='';setSv(okb,'ok');await wait(SV_OK);busy=false;if(okb.isConnected)m.replaceChildren()}
+  catch(e){const c=(e&&e.code)||'';setSv(okb,'');hold(false);msg.textContent=/permission/.test(c)?'저장 권한이 없습니다. 운영자로 로그인했는지 확인해 주세요.':'저장하지 못했습니다. 다시 눌러 주세요. ('+(c||'오류')+')'}};
  m.replaceChildren(el('div',{class:'dim'},el('div',{class:'sheet',role:'dialog','aria-modal':'true'},el('h3',null,n?'공지 수정':'공지 등록'),el('label',{class:'f'},el('span',null,'제목'),ti),el('label',{class:'f',style:'margin:0 0 10px'},el('span',null,'내용'),bo),pv,fi,msg,
-  el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('button',{class:'btn pri',onclick:save},'저장')))));
+  el('div',{class:'btns'},cb,okb))));
 }
+const picSize=p=>p.w?Promise.resolve(p):new Promise(r=>{const i=new Image();i.onload=()=>r({w:i.width,h:i.height});i.onerror=()=>r({w:4,h:5});i.src=p.img});
+// 상단 고정: updatedAt 을 건드리지 않으므로 새 공지로 치지 않는다(직원 알림 없음, 읽음 확인 그대로)
+async function noticePin(n,b){setSv(b,'busy');try{await fb.update('notices/'+n.id,{pinned:n.pinned?'':new Date().toISOString()});render(true);const c=document.getElementById('n_'+n.id);if(c)c.scrollIntoView({block:'center'})}
+ catch(e){setSv(b,'');ask('바꾸지 못했습니다','잠시 후 다시 시도하세요.',null)}}
 function notice(){
  const own=S.me&&S.me.role==='owner', rows=noticeRows();
  const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('home'))},'←'),el('h1',null,'공지사항'),own?el('button',{class:'nadd',onclick:()=>noticeForm(null)},'+ 공지 등록'):null)];
@@ -1929,22 +2004,23 @@ function notice(){
  const d6=iso=>{const d=new Date(iso);return isNaN(d)?'':String(d.getFullYear()).slice(2)+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')};
  const unread=new Set(noticeUnread().map(n=>n.id));
  rows.forEach(n=>{const open=S.nopen===n.id;
-  const c=el('div',{class:'card ncard'},el('button',{class:'nt','aria-expanded':open?'true':'false',onclick:()=>{S.nopen=open?'':n.id;if(!open)noticeRead(n);render(true)}},el('b',null,unread.has(n.id)?el('i',{class:'nnew'},'NEW'):null,n._no+'. '+n.title),el('span',null,d6(n.createdAt)+(open?' ▴':' ▾'))));
-  if(open){if(n.img)c.append(el('button',{class:'nimg','aria-label':'사진 크게 보기',onclick:()=>imgView(n.img)},el('img',{src:n.img,alt:n.title}),el('span',null,'눌러서 크게 보기')));
+  const c=el('div',{class:'card ncard'+(n.pinned?' pin':''),id:'n_'+n.id},el('button',{class:'nt','aria-expanded':open?'true':'false',onclick:()=>{S.nopen=open?'':n.id;if(!open)noticeRead(n);render(true)}},el('b',null,unread.has(n.id)?el('i',{class:'nnew'},'NEW'):null,n.pinned?el('i',{class:'npin'},'고정'):null,n._no+'. '+n.title),el('span',null,d6(n.createdAt)+(open?' ▴':' ▾'))));
+  if(open){const pb=picBox(n);if(pb)c.append(pb);
    c.append(noticeBody(n.body,n.id));
    if(own&&n.id!=='_default'){const r=noticeReaders(n);c.append(el('div',{class:'nrd'},el('b',null,'읽음 확인 '+r.read.length+'/'+r.total+'명'),r.read.map(x=>el('div',null,el('span',{class:'ok'},'✓ '+x.name),el('small',null,fmtWhen(x.at)))),r.unread.length?el('div',null,el('span',{class:'no'},'안 읽음: '+r.unread.join(', '))):null,r.total?null:el('div',null,el('small',null,'승인된 사용자가 없습니다'))))}
    if(n.createdAt)c.append(el('div',{class:'nmeta'},'등록 '+(n.createdBy||'')+' · '+fmtWhen(n.createdAt)+(n.updatedAt?' · 수정 '+fmtWhen(n.updatedAt):'')));
    if(own&&n.id==='_default')c.append(el('div',{class:'nmeta'},'기본 공지입니다. 규칙을 게시하면 수정·삭제할 수 있습니다.'));
-   if(own&&n.id!=='_default')c.append(el('div',{class:'btns',style:'margin-top:12px'},el('button',{class:'btn',style:'padding:10px;font-size:14.5px',onclick:()=>noticeForm(n)},'수정'),el('button',{class:'btn red',style:'padding:10px;font-size:14.5px',onclick:()=>ask('"'+n.title+'" 공지를 삭제할까요?','삭제하면 되돌릴 수 없습니다.','삭제',async()=>{try{await fb.del('notices/'+n.id)}catch(e){ask('삭제하지 못했습니다','잠시 후 다시 시도하세요.',null)}})},'삭제')))}
+   if(own&&n.id!=='_default')c.append(el('div',{class:'nbtn'},el('button',{class:'btn sv',onclick:e=>noticePin(n,e.currentTarget)},n.pinned?'고정 풀기':'맨 위 고정'),el('button',{class:'btn',onclick:()=>noticeForm(n)},'수정'),el('button',{class:'btn red',onclick:()=>ask('"'+n.title+'" 공지를 삭제할까요?','삭제하면 되돌릴 수 없습니다.','삭제',async()=>{try{await fb.del('notices/'+n.id);picsOf(n).forEach(p=>{if(p.id){delete PIC.ok[p.id];fb.del('notices/'+p.id).catch(()=>{})}})}catch(e){ask('삭제하지 못했습니다','잠시 후 다시 시도하세요.',null)}})},'삭제')))}
   v.push(c)});
- v.push(el('p',{class:'foot'},own?'공지 등록·수정·삭제는 운영자만 할 수 있고, 사용자는 읽기만 합니다.':'공지는 운영자가 등록합니다.'));
+ v.push(el('p',{class:'foot'},own?'공지 등록·수정·삭제·고정은 운영자만 할 수 있고, 사용자는 읽기만 합니다.':'공지는 운영자가 등록합니다.'));
  return v;
 }
 function openNotice(){document.getElementById('modal').replaceChildren();UST.nsnooze=null;S.nopen=null;if(S.me&&S.me.role==='owner'&&!S.noticeErr)fb.listWhere('logs','action','공지읽음').then(r=>{S.nreads=r;if(S.view==='notice')render()},()=>{});go('notice')}
 // 처음 한 번: 운영자 기기에서 기본 공지(마이클 고객응대)를 서버에 등록해 둔다. 이후에는 운영자가 고치거나 지울 수 있다
 async function seedNotice(){if(seedNotice.done||!S.me||S.me.role!=='owner'||S.noticeErr)return;seedNotice.done=true;
  if((S.notices||[]).some(n=>n.id==='_meta'))return;
- try{const now=new Date().toISOString();await fb.set('notices/_meta',{seeded:true,at:now});await fb.add('notices',{title:NOTICE1.title,body:NOTICE1.body,seedV:NOTICE1.v,createdAt:now,createdBy:S.me.name})}catch(e){seedNotice.done=false}}
+ try{if(await fb.get('notices/_meta'))return; // 인터넷이 끊겨 비어 보인 것이면 여기서 멈춘다(목표·마감자료를 덮어쓰지 않게)
+  const now=new Date().toISOString();await fb.set('notices/_meta',{seeded:true,at:now});await fb.add('notices',{title:NOTICE1.title,body:NOTICE1.body,seedV:NOTICE1.v,createdAt:now,createdBy:S.me.name})}catch(e){seedNotice.done=false}}
 // 기본 공지 문구가 바뀌면, 운영자가 직접 고친 적 없는(수정 기록 없는) 기본 공지에만 새 문구를 반영한다
 async function upgradeNotice(){if(upgradeNotice.done||!S.me||S.me.role!=='owner'||S.noticeErr)return;
  const n=(S.notices||[]).find(x=>x.id!=='_meta'&&!x.updatedAt&&(x.title===NOTICE1.title||x.title==='마이클 고객응대')&&(x.seedV||1)<NOTICE1.v);if(!n)return;upgradeNotice.done=true;
@@ -1956,7 +2032,10 @@ function startData(){
   startPresence();
   if(S.me.role==='owner'&&!unsubS){unsubS=fb.listenCol('staff',rows=>{S.staff=rows;render()},()=>{});
    unsubP=fb.listenCol('presence',rows=>{S.pres={};rows.forEach(r=>S.pres[r.id]=r);S.presErr=false;if(S.view==='staff')render()},()=>{S.presErr=true;if(S.view==='staff')render()})}
-  unsubN=fb.listenCol('notices',rows=>{S.notices=rows;S.noticeErr=false;S.ngot=true;if(rows.some(n=>n.id==='_meta'))upgradeNotice();else seedNotice();if(['notice','home','sales'].includes(S.view))render();checkPopups()},()=>{S.noticeErr=true;S.ngot=true;if(S.view==='notice'||S.view==='sales')render();checkPopups()});
+  // 공지(createdAt 이 있는 문서)와 _meta 만 받는다. 공지 사진 문서는 여기서 받지 않는다
+  let nr=null,nm;const nOk=()=>{if(!nr||nm===undefined)return;S.notices=nm?nr.concat(nm):nr;S.noticeErr=false;S.ngot=true;if(nm)upgradeNotice();else seedNotice();if(['notice','home','sales'].includes(S.view))render();checkPopups()};
+  const nBad=()=>{S.noticeErr=true;S.ngot=true;if(S.view==='notice'||S.view==='sales')render();checkPopups()};
+  const un1=fb.listenFrom('notices','createdAt','',r=>{nr=r;nOk()},nBad),un2=fb.listenDoc('notices/_meta',d=>{nm=d;nOk()},nBad);unsubN=()=>{un1();un2()};
   stkLoad();setTimeout(()=>{if(S.user===u)logsOn(true)},4000)};
  const wait4=setTimeout(rest,4000);
  const timer=setTimeout(()=>{if(!S.loaded){S.stale=true;S.loaded=true;render()}},10000);

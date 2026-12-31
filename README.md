@@ -14,6 +14,7 @@
 - `stock/price0..n` — 공장도가 목록(시트 '공가' 탭, 바뀔 때만 보냄: rows=[[사이즈키,브랜드,패턴명,영문명,규격,공장도가,등급·시즌,비고]], price0에 alias=패턴 약어표)
 - `stock/parts` — 배터리·패드 재고(시트 '배터리'·'패드' 탭: at, batt=[[용량,AH,매입단가,공가,판매금액,적용차종,현재고,비고]], pad=[[브랜드,코드,호환코드,매입가,대표차종,현재고,메모]] JSON 문자열)
 - `meta/inbox` — 앱 입고함 토큰(재고현황 시트가 만든다), `inbox/<토큰>/items/{id}` — 앱에서 넣은 배터리·패드 입고(at, date, type, code, qty, memo, uid). 시트가 약 10분마다 읽어 '부품입출고' 탭에 적고, 가져간 기록번호를 `stock/parts.seen` 으로 돌려준다
+- `notices/{id}` — 공지(title, body, pinned=상단 고정한 시각, pics=[{id,w,h}] 사진 순서), 공지 사진은 한 장씩 `notices/{사진 번호}`(of=공지 번호, img, at. createdAt 이 없어 목록 조회에 안 걸림), `notices/_meta` — 월 목표·마감자료
 - `reservations/{id}` — 예약·문의(date, time, platform, kind, name, phone, carNo, carModel, work, quote, memo, status)
 
 ## 권한
