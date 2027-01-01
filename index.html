@@ -340,6 +340,7 @@ html{overflow-x:hidden}
  #qtprint p{color:#4e5968;font-size:11pt}#qtprint .qpf{margin-top:18px;padding-top:10px;border-top:1px solid #d1d6db;font-weight:700}}
 @media (max-width:359px){.qtact{grid-template-columns:1fr}.qti{grid-template-columns:80px minmax(0,1fr)}.qtt b{font-size:19px}}
 @media (max-width:359px){.stkb{width:calc(100% - 20px);margin:0 10px 10px}.sthero{padding:18px 14px 22px}.bsel,.bchips{padding:10px 10px 8px}.sttool{margin:0 10px 8px}.card.qc{padding:12px}.qn{font-size:18px}.qpp b{font-size:22px}.qq button,.qq b{width:34px;min-width:34px;height:36px}.qq b{line-height:33px}.cpc{width:44px;height:36px}.qr{gap:6px;flex-wrap:wrap}.qst{flex-basis:100%}.qq{margin-right:auto}.sttool{flex-wrap:wrap}.stbar>b{font-size:17px}.stsw span{display:none}.itr{grid-template-columns:44px minmax(0,1fr) 84px 36px;padding:10px 8px;font-size:14px}.bgrid{gap:6px}.bbtn{font-size:14.5px}}
+.needb{border:1.5px solid #c81e1e;padding:14px 16px}.needb b{font-size:17px;font-weight:800}.needb p{margin:4px 0 12px;font-weight:600;word-break:keep-all;overflow-wrap:anywhere;white-space:pre-line}.needb .btn{width:100%}
 </style>
 </head>
 <body>
@@ -404,6 +405,12 @@ function autoMode(r){
 const pMode=r=>r.pmode||autoMode(r);
 const pOf=r=>{const m=pMode(r);if(m==='none')return 'none';if(m==='arrive')return r.parts==='arrived'?'arrived':'ordered';return (r.parts==='ordered'||r.parts==='arrived')?r.parts:'need'};
 function partBadge(r,short){const x=PSTY[pOf(r)];if(!x||r.status!=='open')return null;const b=el('span',{class:'badge'},short?x[2]:'부품 '+x[2]);b.style.color=x[0];b.style.background=x[1];return b}
+/* 카톡 알림으로 저절로 들어온 예약(마이클 자동)은 보통 예약과 똑같다. 덜 읽혔거나 어느 예약의 취소인지 모를 때만 need='check'(needNote=무엇을 확인할지). 예약을 고쳐서 저장하면 확인한 것으로 본다 */
+function needOf(r){return r.need==='check'&&r.kind!=='inquiry'}
+function needBadge(r){if(!needOf(r))return null;const b=el('span',{class:'badge'},'확인 필요');b.style.color='#fff';b.style.background='#c81e1e';return b}
+function needBox(r){if(!needOf(r))return null;
+ return el('div',{class:'card needb'},el('b',null,'확인해 주세요'),el('p',null,r.needNote||''),
+  el('button',{class:'btn pri',onclick:async e=>{const b=e.currentTarget;setSv(b,'busy');try{await fb.update('reservations/'+r.id,{need:'',needNote:'',updatedBy:S.me.name,updatedAt:new Date().toISOString()});logAct('상태변경',r.id,Object.assign({},r,{need:''}),r)}catch(x){setSv(b,'');ask('변경하지 못했습니다','잠시 후 다시 시도하세요.',null)}}},'확인했어요'))}
 async function setParts(r,v,pm){if(!fb)return;const u={parts:v};if(pm)u.pmode=pm;try{await fb.update('reservations/'+r.id,Object.assign({},u,{updatedBy:S.me.name,updatedAt:new Date().toISOString()}));logAct('상태변경',r.id,Object.assign({},r,u),r)}catch(e){ask('변경하지 못했습니다','잠시 후 다시 시도하세요.',null)}}
 
 /* 자료 상태: 'ok' 서버에서 받음 / 'load' 아직 오는 중 / 'fail' 받지 못함. 받기 전에는 0건·없음으로 보이지 않게 한다 */
@@ -429,6 +436,9 @@ function home(){
  const inp=el('input',{class:'search',type:'search',placeholder:'차량번호·이름·연락처·키워드 등 검색',value:S.q,'aria-label':'예약 검색',oninput:e=>{S.q=e.target.value;fillSearch(box)}});
  v.push(el('div',{style:'margin:0 16px 12px'},inp)); v.push(box); fillSearch(box);
  notes(v); installCard(v);
+ {const nd=sortRows(S.rows.filter(needOf));if(nd.length){v.push(el('h2',{class:'sec'},'마이클 확인 ('+nd.length+'건)'));
+  v.push(el('div',{class:'card'},nd.map(r=>el('button',{class:'tl'+(r.status==='cancel'?' done':''),onclick:()=>go('detail',{id:r.id})},el('span',{class:'l1'},el('span',{class:'t'},r.date===today?'오늘':r.date===tmr?'내일':Number(r.date.slice(5,7))+'/'+Number(r.date.slice(8)),' ',r.time||'미정'),needBadge(r)),
+   el('span',{class:'l2'},wk(r,true)||'(작업내용 없음)',' ',el('small',null,[r.carModel,r.carNo].filter(Boolean).join(' · ')))))))}}
  v.push(el('div',{class:'grid2'},
   stat('오늘 예약',today,t.length),stat('내일 예약',tmr,n.length)));
  v.push(el('h2',{class:'sec'},'플랫폼별 오늘 건수 · 눌러서 등록'));
@@ -464,7 +474,7 @@ function rowLine(r){
 function todayLine(r){
  const who=[r.name,r.carNo].filter(Boolean);
  return el('button',{class:'tl'+(r.status==='done'?' done':''),onclick:()=>go('detail',{id:r.id})},
-  el('span',{class:'l1'},el('span',{class:'t'},r.time||'미정'),badge(r.platform,true),partBadge(r,true)),
+  el('span',{class:'l1'},el('span',{class:'t'},r.time||'미정'),badge(r.platform,true),needBadge(r),partBadge(r,true)),
   el('span',{class:'l2'},wk(r,true)||'(작업내용 없음)',' ',who.length?el('small',null,who.map((x,i)=>[i?' · ':null,el('span',null,x)]).flat()):null));
 }
 // 검색: 띄어 쓴 낱말이 모두 들어 있는 예약. 차량번호·이름·연락처뿐 아니라 작업내용·차종·메모도 본다.
@@ -557,7 +567,7 @@ function resCard(r){
  const c=el('div',{class:'card rc2'+(r.status==='done'?' done':'')+(r.status==='cancel'?' cancel':'')});
  {const x=P[r.platform]||P.phone;c.style.background='color-mix(in srgb, '+x.c+' 13%, var(--card))';c.style.borderLeft='6px solid '+x.c}
  c.append(el('button',{class:'rcb',onclick:()=>go('detail',{id:r.id})},
-  el('div',{class:'l1'},el('span',{class:'tm'},r.time?fmtTime(r.time):'시간 미정'),(()=>{const b=badge(r.platform,true);b.style.background='#fff';return b})(),partBadge(r,true),st?el('span',{class:'badge',style:'background:var(--bg);color:var(--sub)'},st):null),
+  el('div',{class:'l1'},el('span',{class:'tm'},r.time?fmtTime(r.time):'시간 미정'),(()=>{const b=badge(r.platform,true);b.style.background='#fff';return b})(),needBadge(r),partBadge(r,true),st?el('span',{class:'badge',style:'background:var(--bg);color:var(--sub)'},st):null),
   el('div',{class:'l2'},wk(r,true)||'(작업내용 없음)'),
   el('div',{class:'l3'},el('b',null,(r.carNo||'차량번호 없음')+(r.carModel?'('+r.carModel+')':'')),(r.name||r.phone)?el('span',null,(r.name||'')+(r.phone?'('+r.phone+')':'')):null)));
  if(r.kind!=='inquiry'&&r.status==='open')c.append(el('button',{class:'okb','aria-label':'작업 완료로 표시',onclick:()=>doneUndo(r)},'완료'));
@@ -632,6 +642,7 @@ function detail(){
  if(!r){v.push(el('div',{class:'card'},emptyNode('예약을 찾을 수 없습니다',2,true)));return v}
  const dd=(k,...val)=>[el('dt',null,k),el('dd',null,...(val.some(Boolean)?val:['—']))], chg=chgOf(r);
  if(r.kind!=='inquiry'&&r.status==='open'&&pOf(r)==='need')v.push(el('div',{class:'note',style:'background:#c81e1e;color:#fff;font-weight:800'},'부품 주문 필요 · 아직 주문하지 않았습니다'));
+ {const nb=needBox(r);if(nb)v.push(nb)}
  v.push(el('h2',{class:'sec'},'예약 정보'));
  v.push(el('div',{class:'card'},el('dl',{class:'info'},
   r.kind==='inquiry'?dd('문의일',fmtDate(r.date)):dd('예약시간',r.status==='open'?el('button',{class:'tapv'+(r.time?'':' warn'),onclick:()=>editSheet(r.time?'날짜·시간 변경':'일정 확정',r.time?'':'지금 날짜는 고객 희망일입니다. 해피콜로 협의한 날짜와 시간을 넣어 주세요.',[{label:'시공 날짜',type:'date',value:r.date},{label:'시간',type:'time',value:r.time||''}],r.time?'변경 저장':'일정 확정',async([d,t])=>{if(!d)return '날짜를 넣어 주세요.';if(d===r.date&&t===(r.time||''))return '바뀐 내용이 없습니다.';
@@ -1067,9 +1078,9 @@ function pwSheet(){
 }
 async function setStaff(m,status){try{await fb.update('staff/'+m.id,{status})}catch(e){ask('변경하지 못했습니다','잠시 후 다시 시도하세요.',null)}}
 
-const FL={date:'날짜',time:'시간',platform:'플랫폼',kind:'구분',name:'고객명',phone:'연락처',carNo:'차량번호',carModel:'차종',work:'작업내용',quote:'견적',memo:'메모',status:'상태',parts:'부품'};
-const VL={open:'진행 전',done:'작업 완료',cancel:'예약 취소',resv:'예약',inquiry:'단순문의'};
-function showV(k,v){if(k==='parts'&&!v)return PARTS.none;if(v===''||v==null)return '(없음)';if(k==='platform')return (P[v]||P.phone).n;if(k==='status'||k==='kind')return VL[v]||v;if(k==='parts')return PARTS[v]||PARTS.none;return String(v)}
+const FL={date:'날짜',time:'시간',platform:'플랫폼',kind:'구분',name:'고객명',phone:'연락처',carNo:'차량번호',carModel:'차종',work:'작업내용',quote:'견적',memo:'메모',status:'상태',parts:'부품',need:'마이클 확인'};
+const VL={open:'진행 전',done:'작업 완료',cancel:'예약 취소',resv:'예약',inquiry:'단순문의',check:'확인 필요'};
+function showV(k,v){if(k==='parts'&&!v)return PARTS.none;if(v===''||v==null)return '(없음)';if(k==='platform')return (P[v]||P.phone).n;if(k==='status'||k==='kind'||k==='need')return VL[v]||v;if(k==='parts')return PARTS[v]||PARTS.none;return String(v)}
 function sumOf(r){return [r.date,r.time||'시간 미정',(P[r.platform]||P.phone).n,r.work,r.carNo,r.name].filter(Boolean).join(' · ')}
 async function logAct(action,id,r,before){
  try{const ch=[];if(before)for(const k in FL){if(String(before[k]??(k==='parts'?'none':''))!==String(r[k]??(k==='parts'?'none':'')))ch.push(FL[k]+': '+showV(k,before[k])+' → '+showV(k,r[k]))}
@@ -1856,7 +1867,7 @@ function newView(){
  rows.forEach(r=>{const x=P[r.platform]||P.phone,inq=r.kind==='inquiry';
   const c=el('button',{class:'card nw',onclick:()=>go('detail',{id:r.id})});c.style.background='color-mix(in srgb, '+x.c+' 13%, var(--card))';c.style.borderLeft='6px solid '+x.c;
   const b=badge(r.platform,true);b.style.background='#fff';
-  c.append(el('div',{class:'l1'},inq?null:b,inq?el('span',{class:'badge',style:'background:var(--bg);color:var(--sub)'},'전화상담'):null,partBadge(r,true),
+  c.append(el('div',{class:'l1'},inq?null:b,inq?el('span',{class:'badge',style:'background:var(--bg);color:var(--sub)'},'전화상담'):null,needBadge(r),partBadge(r,true),
     el('b',null,inq?'문의 '+fmtDate(r.date).replace(/\s+\(/,'('):fmtDate(r.date).replace(/\s+\(/,'(')+' '+(r.time?fmtTime(r.time):'시간 미정'))),
    el('div',{class:'l2'},wk(r,true)||'(내용 없음)'),
    el('div',{class:'l3'},(r.carNo||r.carModel)?el('b',null,(r.carNo||'')+(r.carModel?'('+r.carModel+')':'')):null,(r.name||r.phone)?el('span',null,(r.name||'')+(r.phone?'('+r.phone+')':'')):null,(r.quote!==''&&r.quote!=null)?el('span',null,'견적 '+won(r.quote)):null),
@@ -1882,7 +1893,7 @@ function noticeRead(n){if(!n||n.id==='_default'||!UST.ok||(n.updatedBy||n.create
  fb.add('logs',{at:new Date().toISOString(),uid:S.user.uid,name:S.me.name,action:'공지읽음',resvId:n.id,summary:n.title,changes:[nver(n)]}).catch(()=>{})}
 // 운영자용: 이 공지(현재 판)를 누가 언제 읽었는지
 function noticeReaders(n){const by={};(S.nreads||[]).concat(S.logs.filter(l=>l.action==='공지읽음')).forEach(l=>{if(l.resvId===n.id&&String(l.at)>=nver(n)&&(!by[l.uid]||String(l.at)<by[l.uid].at))by[l.uid]={at:String(l.at),name:l.name}});
- const mem=S.staff.filter(m=>m.status==='active'&&m.name!==(n.updatedBy||n.createdBy)).sort((a,b)=>String(a.createdAt||'9').localeCompare(String(b.createdAt||'9')));
+ const mem=S.staff.filter(m=>m.status==='active'&&!m.bot&&m.name!==(n.updatedBy||n.createdBy)).sort((a,b)=>String(a.createdAt||'9').localeCompare(String(b.createdAt||'9')));
  return {read:mem.filter(m=>by[m.id]).map(m=>({name:m.name,at:by[m.id].at})),unread:mem.filter(m=>!by[m.id]).map(m=>m.name),total:mem.length}}
 /* 공지 본문 안의 근무표(휴무 달력):
      범례: 황=황인규, 민=민선우, 김=김재우, 점=점장
