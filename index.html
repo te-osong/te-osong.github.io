@@ -108,9 +108,11 @@ button{cursor:pointer;border:0;background:none}
 .tl small{font-size:14px;font-weight:600;color:var(--sub)}.tl small span{display:inline-block;max-width:100%}
 .card.rc2.cancel{opacity:.45}
 .sb{height:54px;border-radius:14px;font-weight:800;font-size:16px;line-height:1.2;word-break:keep-all;padding:0 6px;border:1.5px solid var(--line);background:var(--card);color:var(--sub)}
+.ckd{display:inline-block;animation:ckd .3s .06s ease-out both}@keyframes ckd{from{-webkit-clip-path:inset(-20% 100% -20% 0);clip-path:inset(-20% 100% -20% 0)}to{-webkit-clip-path:inset(-20% 0 -20% 0);clip-path:inset(-20% 0 -20% 0)}}
 .sb.on{background:#0a6b35;border-color:#0a6b35;color:#fff}.sb.no{background:#fdecec;border-color:#c81e1e;color:#c81e1e}.sb.del{color:#c81e1e}.sb:disabled{opacity:.45}
 .salesb{margin-left:2px;margin-right:auto;flex:none;font-size:13.5px;font-weight:800;color:#fff;background:var(--brand);padding:7px 12px;border-radius:999px;white-space:nowrap}
-.sbox{border:1.5px solid var(--line);border-radius:14px;padding:6px 14px}.srow{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 10px;padding:10px 0 2px}.srow span{color:var(--sub);font-size:14px;font-weight:700;word-break:keep-all}.srow b{margin-left:auto;font-size:21px;font-weight:800;white-space:nowrap}
+/* 매출요약·월간 예약 집계: 회색 바탕에 테두리 없는 흰 묶음. 구분줄은 묶음 안에만 */
+.sheet.gs{background:var(--bg)}.gs h3{margin-bottom:12px}.sbox{background:var(--card);border-radius:16px;padding:6px 16px}.sbox+.sbox{margin-top:10px}.sit{padding-bottom:10px}.sit+.sit{border-top:1px solid var(--line)}.srow{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 10px;padding:10px 0 2px}.srow span{color:var(--sub);font-size:14px;font-weight:700;word-break:keep-all}.srow b{margin-left:auto;font-size:21px;font-weight:800;white-space:nowrap}
 /* 매출 그래프 */
 .sgc h2{margin:0;font-size:17px;font-weight:800;word-break:keep-all}.sgc h2 small{font-size:13.5px;font-weight:600;color:var(--sub)}
 .sgc p{margin:6px 0 0;font-size:15px;color:var(--sub);word-break:keep-all;overflow-wrap:anywhere}.sgc p.err{color:var(--danger);font-size:14px}
@@ -125,7 +127,7 @@ button{cursor:pointer;border:0;background:none}
 .sgc p.up,.sgc p.dn{font-weight:800}.sgc p.up{color:var(--up)}.sgc p.dn{color:var(--danger)}
 .btn.sgf{display:block;width:calc(100% - 32px);margin:0 16px}
 @media (max-width:359px){.btn.sgf{width:calc(100% - 20px);margin:0 10px}.sgn{font-size:31px}.sgs text{font-size:13px}.sgs .t.v{font-size:16px}.sgs .t.d,.sgs .t.w{font-size:14px}}
-.ssub{font-size:13.5px;color:var(--sub);padding-bottom:8px;border-bottom:1px solid var(--line)}.sbox .ssub:last-child{border-bottom:0}
+.ssub{font-size:13.5px;color:var(--sub)}
 .rc2.cancel .tm,.rc2.cancel .l2{text-decoration:line-through;opacity:.55}
 .okb{flex:none;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);font-weight:800;font-size:14px;white-space:nowrap}
 .who{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin:0 20px 10px;white-space:nowrap;font-size:14px;overflow:hidden}
@@ -164,6 +166,9 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .row .arr{color:var(--sub)}
 .done{opacity:.55}.cancel .w,.cancel .t{text-decoration:line-through;opacity:.55}
 .empty{color:var(--sub);text-align:center;padding:18px 0;font-size:15px}
+.sq{position:relative;margin:0 16px 12px}.sq .search{display:block}.sq .search:not(:placeholder-shown){padding-right:56px}.sq .search::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+.sqx{position:absolute;right:1px;top:50%;width:48px;height:48px;margin-top:-24px;padding:0;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}.sqx[hidden]{display:none}
+.sqx i{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--sub)}.sqx svg{width:12px;height:12px;fill:none;stroke:var(--card);stroke-width:2.4;stroke-linecap:round}.sqx:active i{opacity:.7}
 .search{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card)}
 .strip{display:flex;gap:4px;overflow-x:auto;padding:4px 12px 14px;scroll-snap-type:x proximity}
 .day{flex:0 0 52px;text-align:center;padding:6px 0;border-radius:16px;scroll-snap-align:center}
@@ -433,8 +438,10 @@ function home(){
    el('button',{class:'me',style:'color:var(--ink)','aria-label':'내 비밀번호 변경',onclick:pwSheet},(S.me?S.me.name:'')+'('+(own?'운영자':'사용자')+')'),el('button',{style:'color:var(--sub)',onclick:()=>ask('로그아웃할까요?',S.me?S.me.name+' 님':'','로그아웃',()=>fb.signOut())},'로그아웃'))];
  {const n=newRows().length;if(n)v.push(el('button',{class:'newbar',onclick:openNew},el('span',null,'신규 등록 '+n+'건 미확인'),el('span',null,'바로가기 ›')))}
  const box=el('div',{class:'card',id:'sres'});
- const inp=el('input',{class:'search',type:'search',placeholder:'차량번호·이름·연락처·키워드 등 검색',value:S.q,'aria-label':'예약 검색',oninput:e=>{S.q=e.target.value;fillSearch(box)}});
- v.push(el('div',{style:'margin:0 16px 12px'},inp)); v.push(box); fillSearch(box);
+ const inp=el('input',{class:'search',type:'search',placeholder:'차량번호·이름·연락처·키워드 등 검색',value:S.q,'aria-label':'예약 검색',oninput:e=>{S.q=e.target.value;sx.hidden=!S.q;fillSearch(box)}});
+ // 글자가 있을 때만 보이는 × : 한 번에 지우고 처음 홈 화면으로
+ const sx=el('button',{class:'sqx',type:'button','aria-label':'검색어 지우기',onclick:()=>{S.q='';render(true);window.scrollTo(0,0)}});sx.innerHTML='<i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg></i>';sx.hidden=!S.q;
+ v.push(el('div',{class:'sq'},inp,sx)); v.push(box); fillSearch(box);
  notes(v); installCard(v);
  {const nd=sortRows(S.rows.filter(needOf));if(nd.length){v.push(el('h2',{class:'sec'},'마이클 확인 ('+nd.length+'건)'));
   v.push(el('div',{class:'card'},nd.map(r=>el('button',{class:'tl'+(r.status==='cancel'?' done':''),onclick:()=>go('detail',{id:r.id})},el('span',{class:'l1'},el('span',{class:'t'},r.date===today?'오늘':r.date===tmr?'내일':Number(r.date.slice(5,7))+'/'+Number(r.date.slice(8)),' ',r.time||'미정'),needBadge(r)),
@@ -636,6 +643,11 @@ function chgOf(r){if(!S.user||r.kind==='inquiry'||r.status!=='open')return null;
 /* ---------- 상세 ---------- */
 // 날짜와 시간은 각각 한 덩어리로: 폭이 모자라면 글자 중간이 아니라 시간 전체가 아랫줄로 내려간다
 function dtNode(r,c){const h=x=>c&&x?{class:'hl2'}:null;return el('span',{class:'dtn'},el('span',h(c&&c.date),fmtDate(r.date).replace(/\s+\(/,'(')),el('span',h(c&&c.time),fmtTime(r.time)))}
+// [작업완료]를 켠 그 순간에만 체크(✓)가 왼쪽부터 그려진다. 저장은 누른 즉시 나가고, 그리는 중에 화면이 다시 그려지면 이어서 그린다
+const CKD={id:null,t:0}, CKD_MS=360;
+function ckNode(r){if(CKD.id!==r.id)return '✓';const now=Date.now();if(!CKD.t)CKD.t=now;const gone=now-CKD.t;
+ if(gone>=CKD_MS){CKD.id=null;return '✓'}
+ return el('span',{class:'ckd',style:gone?'animation-delay:'+(60-gone)+'ms':null},'✓')}
 function detail(){
  const r=S.rows.find(x=>x.id===S.id);
  const v=[el('div',{class:'bar'},el('button',{class:'back','aria-label':'뒤로',onclick:()=>back(()=>go('list',{date:r?r.date:S.date}))},'←'),el('h1',null,''),r?el('button',{class:'txt',onclick:()=>openForm(r)},'수정'):null)];
@@ -673,7 +685,7 @@ function detail(){
               :tb('주문 불필요','na',()=>ask('이 예약은 부품을 직접 주문해야 하나요?','누르면 "부품 주문 필요"(빨강)로 바뀝니다.','주문 필요로 변경',()=>setParts(r,'need','order')),!can),
    m==='none'?tb('부품 확인 불필요','na',()=>ask('부품 도착을 확인해야 하나요?','누르면 "부품 미도착"(빨강)으로 바뀝니다.','도착 확인으로 변경',()=>setParts(r,'ordered','arrive')),!can)
              :tb(p==='arrived'?'✓ 부품도착':'✕ 부품 미도착',p==='arrived'?'on':'no',()=>setParts(r,p==='arrived'?'ordered':'arrived'),!can),
-   tb(r.status==='done'?'✓ 작업완료':'✕ 작업 미완료',r.status==='done'?'on':'no',()=>setStatus(r,r.status==='done'?'open':'done'),!can),
+   tb(r.status==='done'?[ckNode(r),' 작업완료']:'✕ 작업 미완료',r.status==='done'?'on':'no',()=>{const on=r.status!=='done';CKD.id=on?r.id:null;CKD.t=0;setStatus(r,on?'done':'open').then(ok=>{if(!ok&&CKD.id===r.id)CKD.id=null})},!can),
    r.status==='cancel'?tb('취소됨 · 되돌리기','cx',()=>setStatus(r,'open'))
     :holdBtn({cls:'sb na',label:'꾹 눌러 취소',ms:800,color:'#5d6774',msg:cmsg,letgo:'손을 떼서 그대로 두었습니다.',fn:()=>setStatus(r,'cancel'),alt:()=>ask('예약을 취소할까요?',r.work||'','예약 취소',()=>setStatus(r,'cancel'))}));
   v.push(g,cmsg);
@@ -899,22 +911,21 @@ function salesOld(z){return z.cur||z.bad?null:slDate(z.k)+(z.fin?' 최종 값입
 // 매출요약: 매출현황 시트가 보내 주는 값을 읽어 보여 준다(열 때마다 새로 읽는다)
 async function salesSheet(){
  const m=document.getElementById('modal');const close=()=>m.replaceChildren();
- const show=(...kids)=>m.replaceChildren(el('div',{class:'dim',onclick:e=>{if(e.target.classList.contains('dim'))close()}},el('div',{class:'sheet',role:'dialog','aria-modal':'true'},el('h3',null,'매출요약'),...kids,(S.me&&S.me.role==='owner')?el('button',{class:'btn',style:'width:100%;margin-top:12px',onclick:()=>statsSheet()},'월간 예약 집계 (플랫폼별 예약·완료)'):null,el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('button',{class:'btn pri',onclick:salesSheet},'새로 고침')))));
+ const show=(...kids)=>m.replaceChildren(el('div',{class:'dim',onclick:e=>{if(e.target.classList.contains('dim'))close()}},el('div',{class:'sheet gs',role:'dialog','aria-modal':'true'},el('h3',null,'매출요약'),...kids,(S.me&&S.me.role==='owner')?el('button',{class:'btn',style:'width:100%;margin-top:12px',onclick:()=>statsSheet()},'월간 예약 집계 (플랫폼별 예약·완료)'):null,el('div',{class:'btns'},el('button',{class:'btn',onclick:close},'닫기'),el('button',{class:'btn pri',onclick:salesSheet},'새로 고침')))));
  show(el('p',null,'불러오는 중…'));
  let d=null,err='';try{d=await fb.get('meta/sales')}catch(e){err=(e&&e.code)||'오류'}
  if(!d)return show(el('p',null,err?'매출요약을 불러오지 못했습니다. ('+err+')':'아직 매출현황 파일과 연결되지 않았습니다. 매출현황 시트 메뉴 [마감 자동화] → [예약 앱 매출요약 연동 켜기]를 한 번 눌러 주세요.'));
  sgNote(d);
  const num=x=>Number(x||0).toLocaleString(), tot=Number(d.tireG||0)+Number(d.tireR||0)+Number(d.tireE||0);
  const z=slState(d), old=salesOld(z), mon=z.k&&z.k.slice(0,7)!==ymOf(ymd(new Date()))?Number(z.k.slice(5,7))+'월':'이번 달';
- const row=(k,v,big)=>el('div',{class:'srow'+(big?' big':'')},el('span',null,k),el('b',null,v));
- show(old?el('p',{style:'margin:0 0 10px;font-weight:800;color:var(--ink);word-break:keep-all'},old):null,el('div',{class:'sbox'},
-   row('타이어 총량 ('+mon+')',tot+'본',true),
-   el('div',{class:'ssub'},'넥센 '+num(d.tireG)+' · 렌탈 '+num(d.tireR)+' · 기타 '+num(d.tireE)),
-   row(z.day+' 판매',d.dayG==null?'집계 대기':(Number(d.dayG||0)+Number(d.dayR||0)+Number(d.dayE||0))+'본',true),
-   d.dayG==null?null:el('div',{class:'ssub'},'넥센 '+num(d.dayG)+' · 렌탈 '+num(d.dayR)+' · 기타 '+num(d.dayE)),
-   row(z.day+' 총매출'+(z.cur&&z.fin?' (최종)':''),num(d.day)+'원',true),
-   row('누적 매출 ('+mon+')',num(d.tot)+'원',true),
-   el('div',{class:'ssub'},'렌탈수수료 제외 '+num(d.cum)+'원 · '+z.day+' 입차 '+num(d.visits)+'대')),
+ const row=(k,v,sub)=>el('div',{class:'sit'},el('div',{class:'srow'},el('span',null,k),el('b',null,v)),sub?el('div',{class:'ssub'},sub):null);
+ show(old?el('p',{style:'margin:0 0 10px;font-weight:800;color:var(--ink);word-break:keep-all'},old):null,
+  el('div',{class:'sbox'},
+   row('타이어 총량 ('+mon+')',tot+'본','넥센 '+num(d.tireG)+' · 렌탈 '+num(d.tireR)+' · 기타 '+num(d.tireE)),
+   row(z.day+' 판매',d.dayG==null?'집계 대기':(Number(d.dayG||0)+Number(d.dayR||0)+Number(d.dayE||0))+'본',d.dayG==null?'':'넥센 '+num(d.dayG)+' · 렌탈 '+num(d.dayR)+' · 기타 '+num(d.dayE))),
+  el('div',{class:'sbox'},
+   row(z.day+' 총매출'+(z.cur&&z.fin?' (최종)':''),num(d.day)+'원'),
+   row('누적 매출 ('+mon+')',num(d.tot)+'원','렌탈수수료 제외 '+num(d.cum)+'원 · '+z.day+' 입차 '+num(d.visits)+'대')),
   salesAt(d),
   el('button',{class:'btn',style:'width:100%;margin-top:12px',onclick:()=>{close();SG.d=null;SG.err='';go('sales')}},'매출 그래프 보기'));
 }
@@ -1770,7 +1781,7 @@ async function statsSheet(ym,brief){
  const close=()=>{if(brief)ustSet('brief',ym);m.replaceChildren()};
  const [y,mo]=ym.split('-').map(Number), title=(brief?'지난달 예약 집계 · ':'월간 예약 집계 · ')+y+'년 '+mo+'월'+(ym===now?' (진행 중)':'');
  const nav=brief?null:el('div',{class:'mnav'},el('button',{class:'btn',disabled:ym<=ymAdd(now,-KEEP_MONTHS),onclick:()=>statsSheet(ymAdd(ym,-1))},'‹ 이전 달'),el('button',{class:'btn',disabled:ym>=now,onclick:()=>statsSheet(ymAdd(ym,1))},'다음 달 ›'));
- const show=(...kids)=>m.replaceChildren(el('div',{class:'dim',onclick:e=>{if(!brief&&e.target.classList.contains('dim'))close()}},el('div',{class:'sheet',role:'dialog','aria-modal':'true'},el('h3',null,title),...kids,nav,
+ const show=(...kids)=>m.replaceChildren(el('div',{class:'dim',onclick:e=>{if(!brief&&e.target.classList.contains('dim'))close()}},el('div',{class:'sheet gs',role:'dialog','aria-modal':'true'},el('h3',null,title),...kids,nav,
   el('div',{class:'btns'},el('button',{class:'btn'+(brief?' pri':''),onclick:close},brief?'확인':'닫기'),brief?null:el('button',{class:'btn pri',onclick:()=>{delete MST[ym];statsSheet(ym)}},'새로 고침')))));
  show(el('p',null,'집계하는 중…'));
  try{const st=await monthStats(ym);show(statsNode(st),el('p',{style:'font-size:13.5px;margin:10px 0 0'},'예약일 기준 '+mo+'월 1일~말일 · 전화는 문의일 기준 · 기록은 최근 '+KEEP_MONTHS+'개월 보관'))}
